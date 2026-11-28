@@ -168,6 +168,7 @@ describe('TournamentsService max consolations', () => {
             ...structuredCompetition,
             consolationCount: MAX_CONSOLATIONS,
             eliminationSeeding: 'pyramidal',
+            finalPointsPerGame: 15,
         });
     });
 
@@ -195,6 +196,7 @@ describe('TournamentsService max consolations', () => {
             ...structuredCompetition,
             consolationCount: 2,
             eliminationSeeding: 'pyramidal',
+            finalPointsPerGame: 15,
         });
     });
 });

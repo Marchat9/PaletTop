@@ -28,6 +28,8 @@ interface SimulationInput {
     eliminationSeeding?: EliminationSeeding;
     /** Rematches allowed. */
     rematch?: boolean;
+    pointsPerGame?: number;
+    finalPointsPerGame?: number;
 }
 
 /** What the generation produced for one group of one round. */
@@ -164,12 +166,14 @@ async function simulate(input: SimulationInput): Promise<SimulationResult> {
             competitionMode: CompetitionMode.STANDARD,
             scoreCalculation: ScoreCalculation.VICTORY_GOAL_AVERAGE,
             rematch: input.rematch ?? false,
+            pointsPerGame: input.pointsPerGame,
             competitionConfiguration: {
                 numberOfQualifyingRounds: input.numberOfQualifyingRounds,
                 consolationCount: input.consolationCount,
                 hasChallenges: input.hasChallenges,
                 hasThirdPlaceMatch: input.hasThirdPlaceMatch,
                 eliminationSeeding: input.eliminationSeeding,
+                finalPointsPerGame: input.finalPointsPerGame,
             },
         },
     } as unknown as Tournament;
@@ -329,6 +333,59 @@ describe('Structured elimination generated from the frozen plan', () => {
         expect(elimination[2].matches[0].plateNumber).toBe(1);
         expectRoundsToFollowThePlan(result);
         expectFinished(result);
+    });
+
+    describe('Points of the bracket finals', () => {
+        const input: SimulationInput = {
+            teamCount: 120,
+            targetCount: 120,
+            consolationCount: 2,
+            numberOfQualifyingRounds: 4,
+            hasChallenges: true,
+            hasThirdPlaceMatch: true,
+            choice: { consolationCount: 2, eliminatedAfterQualifying: 0 },
+            pointsPerGame: 13,
+        };
+
+        it('plays the final of every bracket, not the 3rd place match, to the final points', async () => {
+            const result = await simulate({ ...input, finalPointsPerGame: 15 });
+
+            const finals = result.allMatches.filter((m) => (m.targetScore ?? null) !== null);
+            expect(finals.every((m) => m.targetScore === 15)).toBe(true);
+            expect(finals.map((m) => m.pool!.name).sort()).toEqual(
+                [
+                    'challenge_consolante_1',
+                    'challenge_consolante_2',
+                    'challenge_principale',
+                    'consolante_1',
+                    'consolante_2',
+                    'principale',
+                ].sort(),
+            );
+            // Each one is the last match of its bracket.
+            for (const final of finals) {
+                const later = result.allMatches.filter(
+                    (m) =>
+                        m.pool?.name === final.pool!.name &&
+                        m.sessionNumber! > final.sessionNumber!,
+                );
+                expect(later).toEqual([]);
+            }
+            const thirdPlace = result.allMatches.find((m) => m.pool?.name === 'third_place_match')!;
+            expect(thirdPlace.targetScore ?? null).toBeNull();
+        });
+
+        it('keeps every match at the points per game when the finals use the same points', async () => {
+            const result = await simulate({ ...input, finalPointsPerGame: 13 });
+
+            expect(result.allMatches.every((m) => (m.targetScore ?? null) === null)).toBe(true);
+        });
+
+        it('keeps the finals at the points per game on a tournament created before the option', async () => {
+            const result = await simulate(input);
+
+            expect(result.allMatches.every((m) => (m.targetScore ?? null) === null)).toBe(true);
+        });
     });
 
     describe('Placement of the first elimination round', () => {

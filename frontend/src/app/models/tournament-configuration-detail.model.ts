@@ -25,6 +25,11 @@ export interface StructuredTournamentConfig extends SpecificTournamentConfig {
   hasThirdPlaceMatch?: boolean;
   /** How the first round of each elimination bracket is placed. Missing: pyramidal. */
   eliminationSeeding?: EliminationSeeding;
+  /**
+   * Points of every bracket final (not the 3rd place match). Missing on tournaments created
+   * before the option: their finals are played to `pointsPerGame`.
+   */
+  finalPointsPerGame?: number;
 }
 
 /** Pyramidal: seeds by qualifying rank, byes to the best. Random: drawn with the draw constraints. */

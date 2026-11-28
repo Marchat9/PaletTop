@@ -103,6 +103,16 @@ describe('TournamentConfigurationDto', () => {
             );
         });
 
+        it('accepts final points from 11 to 15, and rejects the others', () => {
+            expect(validate(structured({ ...base, finalPointsPerGame: 11 }))).toEqual([]);
+            expect(validate(structured({ ...base, finalPointsPerGame: 15 }))).toEqual([]);
+            for (const value of [10, 16, 13.5]) {
+                expect(validate(structured({ ...base, finalPointsPerGame: value }))).toContain(
+                    'competitionConfiguration',
+                );
+            }
+        });
+
         it('rejects the removed table fields', () => {
             expect(validate(structured({ ...base, hasConsolanteTable: true }))).toContain(
                 'competitionConfiguration',

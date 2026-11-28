@@ -52,6 +52,7 @@ function structuredForm(
         hasChallenges: new FormControl(true, { nonNullable: true }),
         hasThirdPlaceMatch: new FormControl(false, { nonNullable: true }),
         eliminationSeeding: new FormControl('random', { nonNullable: true }),
+        finalPointsPerGame: new FormControl(15, { nonNullable: true }),
       }),
     }),
   }) as unknown as TournamentConfigurationForm;
@@ -67,6 +68,7 @@ describe('extractCompetitionConfiguration (structured)', () => {
       hasChallenges: true,
       hasThirdPlaceMatch: false,
       eliminationSeeding: 'random',
+      finalPointsPerGame: 15,
     });
   });
 });

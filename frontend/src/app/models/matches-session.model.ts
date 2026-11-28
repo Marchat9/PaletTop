@@ -36,6 +36,8 @@ export interface SessionMatchDto {
   byeWin?: boolean;
   scoreA: number;
   scoreB: number;
+  /** Points to win this match when they differ from the tournament's (a bracket final). */
+  targetScore?: Nullable<number>;
   plateNumber: Nullable<number>;
   teamA: SessionMatchTeamDto;
   teamB: Nullable<SessionMatchTeamDto>;

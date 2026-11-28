@@ -77,6 +77,7 @@ function structuredForm(target = 128): TournamentConfigurationForm {
         hasChallenges: new FormControl(false, { nonNullable: true }),
         hasThirdPlaceMatch: new FormControl(false, { nonNullable: true }),
         eliminationSeeding: new FormControl('pyramidal', { nonNullable: true }),
+        finalPointsPerGame: new FormControl(15, { nonNullable: true }),
       }),
     }),
   }) as unknown as TournamentConfigurationForm;

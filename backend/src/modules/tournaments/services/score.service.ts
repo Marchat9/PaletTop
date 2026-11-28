@@ -82,7 +82,7 @@ export class ScoreService {
             throw staleScoreError(this.logger, matchId, `tournament ${code}`);
         }
 
-        const max = tournament.configuration.pointsPerGame;
+        const max = match.targetScore ?? tournament.configuration.pointsPerGame;
         this.validateScores(scoreA, scoreB, max);
 
         const isFinished = scoreA >= max || scoreB >= max;
@@ -223,7 +223,7 @@ export class ScoreService {
 
         const wasSessionClosed = match.session?.status === MatchesSessionStatus.CLOSED;
 
-        const max = tournament.configuration.pointsPerGame;
+        const max = match.targetScore ?? tournament.configuration.pointsPerGame;
         this.validateScores(scoreA, scoreB, max);
 
         const isFinished = scoreA >= max || scoreB >= max;

@@ -553,6 +553,8 @@ export class StructuredTournamentStrategy extends TournamentStrategy {
         if (stored.plan) {
             config.plan = stored.plan;
         }
+        // Not defaulted: the finals of a tournament created before the option keep `pointsPerGame`.
+        config.finalPointsPerGame = stored.finalPointsPerGame;
         return config;
     }
 }

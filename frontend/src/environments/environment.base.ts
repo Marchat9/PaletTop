@@ -47,6 +47,12 @@ export const environment = {
       min: 10,
       max: 15,
     },
+    /** Points of the bracket finals of a structured tournament. */
+    finalPointsPerGame: {
+      min: 11,
+      max: 15,
+      default: 15,
+    },
     numberOfQualifyingRounds: {
       min: 1,
       max: 10,

@@ -17,6 +17,8 @@ export interface SessionMatchResponseDto {
     byeWin: boolean;
     scoreA: number;
     scoreB: number;
+    /** Points to win this match when they differ from the tournament's `pointsPerGame`. */
+    targetScore: number | null;
     plateNumber: number | null;
     sessionNumber: number | null;
     poolNumber: number | null;
@@ -54,6 +56,7 @@ export function toSessionMatchResponseDto(match: TournamentMatch): SessionMatchR
         byeWin: !!match.byeWin,
         scoreA: match.scoreA,
         scoreB: match.scoreB,
+        targetScore: match.targetScore ?? null,
         plateNumber: match.plateNumber ?? null,
         sessionNumber: match.sessionNumber ?? null,
         poolNumber: match.pool?.poolNumber ?? null,

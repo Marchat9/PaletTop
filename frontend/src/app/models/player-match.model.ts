@@ -6,6 +6,8 @@ export interface PlayerMatchDto {
   byeWin?: boolean;
   scoreA: number;
   scoreB: number;
+  /** Points to win this match when they differ from the tournament's (a bracket final). */
+  targetScore?: number | null;
   plateNumber: number | null;
   teamA: { id: string; name: string };
   teamB: { id: string; name: string } | null;

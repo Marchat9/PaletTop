@@ -46,6 +46,7 @@ export function toAdminMatchView(match: SessionMatchDto): AdminMatchView {
     teamB: match.teamB?.name ?? null,
     scoreA: match.scoreA,
     scoreB: match.scoreB,
+    targetScore: match.targetScore ?? null,
     startedAt: match.startedAt,
     finishedAt: match.finishedAt,
   };

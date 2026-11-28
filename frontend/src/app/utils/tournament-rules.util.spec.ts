@@ -157,6 +157,21 @@ describe('buildTournamentRules', () => {
     expect(legacy).toContain('Élimination : placement pyramidal');
   });
 
+  it('indique les points des finales, sauf sur un tournoi créé avant l’option', () => {
+    expect(
+      labels(
+        configuration({
+          competitionConfiguration: { numberOfQualifyingRounds: 3, finalPointsPerGame: 15 },
+        }),
+      ),
+    ).toContain('Finales en 15 points');
+
+    const legacy = labels(
+      configuration({ competitionConfiguration: { numberOfQualifyingRounds: 3 } }),
+    );
+    expect(legacy.some((label) => label.startsWith('Finales en'))).toBe(false);
+  });
+
   it('indique les deux clubs du championnat', () => {
     const result = labels(
       configuration({

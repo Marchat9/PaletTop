@@ -4,6 +4,7 @@ import { Tournament } from 'src/entities/tournament.entity';
 import { TournamentConfigurationDto } from '../dto/tournament-configuration.dto';
 import {
     ChampionShipCompetitionConfiguration,
+    FINAL_POINTS_PER_GAME,
     StructuredCompetitionConfiguration,
     TournamentCompetitionConfiguration,
     UpDownCompetitionConfiguration,
@@ -80,6 +81,8 @@ export function extractCompetitionConfiguration(
                 hasThirdPlaceMatch: structuredConfig.hasThirdPlaceMatch,
                 eliminationSeeding:
                     structuredConfig.eliminationSeeding ?? EliminationSeeding.PYRAMIDAL,
+                finalPointsPerGame:
+                    structuredConfig.finalPointsPerGame ?? FINAL_POINTS_PER_GAME.default,
             };
             return extracted;
         }

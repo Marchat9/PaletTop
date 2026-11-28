@@ -7,4 +7,5 @@ export type StructuredTournamentForm = FormGroup<{
   hasChallenges: FormControl<boolean>;
   hasThirdPlaceMatch: FormControl<boolean>;
   eliminationSeeding: FormControl<EliminationSeeding>;
+  finalPointsPerGame: FormControl<number>;
 }>;

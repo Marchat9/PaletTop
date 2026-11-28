@@ -25,7 +25,7 @@ import { DeepPartial } from 'typeorm';
 import { GlobalRankingEntry } from '../../../tournaments/responses/ranking.dto';
 import { BracketSlot } from './bracket/bracket.utils';
 import { EliminationTeamsResolver } from './elimination-teams.utils';
-import { PlanRound } from './plan/plan.types';
+import { PlanGroup, PlanRound } from './plan/plan.types';
 
 const logger = new Logger('StructuredSessionUtils');
 
@@ -88,6 +88,7 @@ function slotToMatch(
     pool: TournamentPool,
     tournament: Tournament,
     session: MatchesSession,
+    targetScore: number | null,
 ): DeepPartial<TournamentMatch> {
     const tournamentRef = toTournamentRef(tournament);
     const sessionRef = toSessionRef(session);
@@ -114,7 +115,26 @@ function slotToMatch(
         isBye: false,
         status: MatchStatus.PENDING,
         bracketPosition: slot.position,
+        targetScore,
     };
+}
+
+/**
+ * Points to win the matches of `group`: the final of a bracket (main, consolation or challenge,
+ * not the 3rd place match) is played to `finalPointsPerGame`; null means `pointsPerGame`. Missing
+ * on tournaments created before the option: their finals keep `pointsPerGame`.
+ */
+export function groupTargetScore(
+    group: PlanGroup,
+    config: StructuredCompetitionConfiguration,
+    pointsPerGame: number,
+): number | null {
+    const isFinal = group.teamCount === 2 && group.kind !== 'third_place';
+    const finalPoints = config.finalPointsPerGame;
+    if (!isFinal || finalPoints === undefined || finalPoints === pointsPerGame) {
+        return null;
+    }
+    return finalPoints;
 }
 
 /**
@@ -160,7 +180,8 @@ export function generateEliminationMatches(
             `${tournament.code} session ${round.number}: ${group.key}, ${slots.length} slots`,
         );
         const pool = virtualPools.find((vp) => vp.name === group.key)!;
-        return slots.map((slot) => slotToMatch(slot, pool, tournament, session));
+        const targetScore = groupTargetScore(group, config, tournament.configuration.pointsPerGame);
+        return slots.map((slot) => slotToMatch(slot, pool, tournament, session, targetScore));
     });
 }
 

@@ -59,6 +59,13 @@ export class TournamentMatch {
     @Column({ type: 'int', nullable: true })
     bracketPosition!: number | null;
 
+    /**
+     * Points a team must reach to win this match, set when it differs from the tournament's
+     * `pointsPerGame` (the bracket finals of a structured tournament). Null: `pointsPerGame`.
+     */
+    @Column({ type: 'int', nullable: true })
+    targetScore!: number | null;
+
     @Column({ default: false })
     isBye!: boolean;
 

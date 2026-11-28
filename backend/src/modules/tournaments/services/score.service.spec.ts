@@ -233,3 +233,52 @@ describe('ScoreService scores in an elimination session', () => {
         );
     });
 });
+
+describe('ScoreService scores of a bracket final', () => {
+    const final: Partial<TournamentMatch> = {
+        id: 'm1',
+        scoreA: 0,
+        scoreB: 0,
+        isBye: false,
+        targetScore: 15,
+        status: MatchStatus.ONGOING,
+        startedAt: new Date(),
+        teamA: { code: 'AAAA' } as TournamentMatch['teamA'],
+        teamB: { code: 'BBBB' } as TournamentMatch['teamB'],
+        session: {
+            status: MatchesSessionStatus.OPEN,
+            sessionNumber: 7,
+        } as TournamentMatch['session'],
+    };
+
+    it('keeps the match going at the tournament points, and ends it at its own target', async () => {
+        const { service, matchRepo } = setup(final, false);
+
+        await service.updateScore('CODE', 'm1', 'AAAA', 13, 9).catch(() => undefined);
+        expect(matchRepo.updateIfStatus).toHaveBeenLastCalledWith(
+            'm1',
+            expect.anything(),
+            expect.objectContaining({ scoreA: 13, scoreB: 9, status: MatchStatus.ONGOING }),
+            null,
+        );
+
+        await service.updateScore('CODE', 'm1', 'AAAA', 15, 9).catch(() => undefined);
+        expect(matchRepo.updateIfStatus).toHaveBeenLastCalledWith(
+            'm1',
+            expect.anything(),
+            expect.objectContaining({ scoreA: 15, scoreB: 9, status: MatchStatus.ENDED }),
+            null,
+        );
+    });
+
+    it('refuses a score above its own target', async () => {
+        const { service } = setup(final, false);
+
+        await expect(service.updateScore('CODE', 'm1', 'AAAA', 16, 9)).rejects.toBeInstanceOf(
+            BadRequestException,
+        );
+        await expect(service.adminUpdateScore('CODE', 'm1', 'pwd', 16, 9)).rejects.toBeInstanceOf(
+            BadRequestException,
+        );
+    });
+});
