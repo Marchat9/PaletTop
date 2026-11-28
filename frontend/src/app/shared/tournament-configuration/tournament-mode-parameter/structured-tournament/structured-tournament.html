@@ -32,6 +32,21 @@
   </div>
 
   <div class="form-group">
+    <label class="form-label" for="tournament-final-points-per-game">Points des finales</label>
+    <p class="form-label-description">
+      Nombre de points à atteindre pour gagner la finale de chaque tableau (principale, consolantes
+      et challenges). Le match pour la 3ème place se joue au nombre de points par partie.
+    </p>
+    <app-input-number
+      id="tournament-final-points-per-game"
+      [formControl]="group().controls.finalPointsPerGame"
+      [min]="finalPointsConfig.min"
+      [max]="finalPointsConfig.max"
+      [step]="1"
+    ></app-input-number>
+  </div>
+
+  <div class="form-group">
     <span class="form-label">Tableaux éliminatoires</span>
     <p class="form-label-description">
       Un tableau principal, puis des consolantes pour les autres équipes.

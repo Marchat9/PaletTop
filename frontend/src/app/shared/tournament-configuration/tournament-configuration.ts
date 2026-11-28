@@ -60,6 +60,7 @@ export const FIELD_LABELS: Record<string, string> = {
   'modeParameter.competitionMode': 'Mode de compétition',
   'modeParameter.scoreCalculation': 'Calcul des scores',
   'modeParameter.structuredMode.numberOfQualifyingRounds': 'Nombre de parties qualificatives',
+  'modeParameter.structuredMode.finalPointsPerGame': 'Points des finales',
   'modeParameter.championshipMode.homeTeam': 'Équipe à domicile',
   'modeParameter.championshipMode.awayTeam': "Équipe à l'extérieur",
 };
@@ -96,6 +97,7 @@ export class TournamentConfiguration implements OnInit {
 
   private readonly teamCapacity = environment.tournamentConfiguration.maxTeamCapacity;
   private readonly qualifyingRounds = environment.tournamentConfiguration.numberOfQualifyingRounds;
+  private readonly finalPoints = environment.tournamentConfiguration.finalPointsPerGame;
 
   private readonly selectedCompetitionMode = signal<CompetitionMode>('standard');
   /** Calculation stored on the edited tournament: kept selectable even if no longer offered. */
@@ -220,6 +222,17 @@ export class TournamentConfiguration implements OnInit {
           eliminationSeeding: new FormControl(structuredConfig.eliminationSeeding ?? 'pyramidal', {
             nonNullable: true,
           }),
+          finalPointsPerGame: new FormControl(
+            structuredConfig.finalPointsPerGame ?? this.finalPoints.default,
+            {
+              nonNullable: true,
+              validators: [
+                Validators.required,
+                Validators.min(this.finalPoints.min),
+                Validators.max(this.finalPoints.max),
+              ],
+            },
+          ),
         }),
         upDownMode: new FormGroup({
           numberOfRound: new FormControl(upDownConfig.numberOfRound ?? undefined, {

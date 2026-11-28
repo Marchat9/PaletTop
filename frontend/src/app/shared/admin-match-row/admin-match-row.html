@@ -20,7 +20,7 @@
     <app-score-stepper
       class="score-a"
       [value]="draftScoreA()"
-      [max]="pointsPerGame()"
+      [max]="maxScore()"
       [teamName]="match().teamA"
       (valueChange)="draftScoreA.set($event)"
     />
@@ -28,7 +28,7 @@
     <app-score-stepper
       class="score-b"
       [value]="draftScoreB()"
-      [max]="pointsPerGame()"
+      [max]="maxScore()"
       [teamName]="match().teamB ?? ''"
       (valueChange)="draftScoreB.set($event)"
     />

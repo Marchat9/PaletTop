@@ -16,6 +16,8 @@ export interface AdminMatchView {
   teamB: Nullable<string>;
   scoreA: number;
   scoreB: number;
+  /** Points to win this match when they differ from the event's (a bracket final). */
+  targetScore?: Nullable<number>;
   startedAt: Nullable<string>;
   finishedAt: Nullable<string>;
 }

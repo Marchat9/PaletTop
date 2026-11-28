@@ -112,6 +112,17 @@ describe('AdminMatchRow', () => {
     expect(submitted).toEqual([{ matchId: 'm6', scoreA: 13, scoreB: 9 }]);
   });
 
+  it('lets a final be scored up to its own target, in the line and in the sheet', () => {
+    const final: AdminMatchView = { ...MATCH, targetScore: 15 };
+    const { root, dialog } = render({ match: final, mobile: true });
+
+    (root.querySelector('button.match-row') as HTMLElement).click();
+    expect(dialog.open).toHaveBeenCalledWith(
+      MatchScoreSheet,
+      expect.objectContaining({ data: { match: final, pointsPerGame: 15 } }),
+    );
+  });
+
   it('submits nothing when the sheet is cancelled', () => {
     const { root, sheetClosed, submitted } = render({ mobile: true });
 

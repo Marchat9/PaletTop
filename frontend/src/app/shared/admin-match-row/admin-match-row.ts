@@ -63,6 +63,7 @@ export class AdminMatchRow {
 
   // ======= Input / Output =======
   public readonly match = input.required<AdminMatchView>();
+  /** Points per game of the event; a match with its own target (a bracket final) uses that. */
   public readonly pointsPerGame = input.required<number>();
   /** The line can be corrected: current round, or a previous round whose scores stay correctable. */
   public readonly editable = input<boolean>(true);
@@ -88,6 +89,8 @@ export class AdminMatchRow {
     computation: ({ score }) => score,
   });
 
+  /** Highest score of the match: its own target when it has one (a bracket final). */
+  protected readonly maxScore = computed(() => this.match().targetScore ?? this.pointsPerGame());
   private readonly hasResult = computed(() => RESULT_STATUSES.includes(this.match().status));
   public readonly isWinnerA = computed(
     () => this.hasResult() && this.match().scoreA > this.match().scoreB,
@@ -148,7 +151,7 @@ export class AdminMatchRow {
   private openScoreSheet(): void {
     this.dialog
       .open<ScoreUpdate, MatchScoreSheetData>(MatchScoreSheet, {
-        data: { match: this.match(), pointsPerGame: this.pointsPerGame() },
+        data: { match: this.match(), pointsPerGame: this.maxScore() },
         positionStrategy: this.overlay.position().global().bottom('0').width('100%'),
         panelClass: 'match-score-sheet-panel',
         backdropClass: 'dialog-backdrop-light',

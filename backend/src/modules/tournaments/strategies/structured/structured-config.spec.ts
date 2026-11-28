@@ -136,7 +136,21 @@ describe('StructuredTournamentStrategy configuration', () => {
                 hasChallenges: true,
                 hasThirdPlaceMatch: false,
                 eliminationSeeding: 'pyramidal',
+                finalPointsPerGame: 15,
             });
+        });
+
+        it('keeps the final points, 15 when missing', () => {
+            const extract = (competitionConfiguration: object): unknown =>
+                extractCompetitionConfiguration({
+                    competitionMode: CompetitionMode.STANDARD,
+                    competitionConfiguration,
+                } as unknown as TournamentConfigurationDto);
+
+            expect(extract({ ...structuredConfig(), finalPointsPerGame: 11 })).toMatchObject({
+                finalPointsPerGame: 11,
+            });
+            expect(extract(structuredConfig())).toMatchObject({ finalPointsPerGame: 15 });
         });
 
         it('keeps the elimination seeding, pyramidal when missing', () => {

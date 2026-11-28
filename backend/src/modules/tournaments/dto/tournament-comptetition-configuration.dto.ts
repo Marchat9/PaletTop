@@ -6,6 +6,7 @@ import {
     IsNotEmpty,
     IsOptional,
     IsString,
+    Max,
     Min,
     Validate,
     validateSync,
@@ -13,6 +14,7 @@ import {
     ValidatorConstraint,
     ValidatorConstraintInterface,
 } from 'class-validator';
+import { FINAL_POINTS_PER_GAME } from 'src/entities/tournament-competition-configuration.entity';
 import { CompetitionMode, EliminationSeeding, PairingMode } from 'src/enum/tounament.enum';
 
 export abstract class SpecificTournamentConfig {}
@@ -42,6 +44,14 @@ export class StructuredTournamentConfig extends SpecificTournamentConfig {
     @IsEnum(EliminationSeeding)
     @IsOptional()
     eliminationSeeding?: EliminationSeeding;
+
+    /** Missing: `FINAL_POINTS_PER_GAME.default`. */
+    @Type(() => Number)
+    @IsInt()
+    @Min(FINAL_POINTS_PER_GAME.min)
+    @Max(FINAL_POINTS_PER_GAME.max)
+    @IsOptional()
+    finalPointsPerGame?: number;
 }
 
 @ValidatorConstraint({ name: 'lastRoundByRanking', async: false })

@@ -85,6 +85,10 @@ function buildStructuredRules(config: StructuredTournamentConfig): TournamentRul
   if (config.hasThirdPlaceMatch) {
     rules.push({ icon: 'military_tech', label: 'Match pour la 3e place' });
   }
+  // Absent on the tournaments created before the choice: their finals keep the points per game.
+  if (config.finalPointsPerGame) {
+    rules.push({ icon: 'emoji_events', label: `Finales en ${config.finalPointsPerGame} points` });
+  }
   // Absent on the tournaments created before the choice: the backend places them pyramidally.
   rules.push(
     (config.eliminationSeeding ?? 'pyramidal') === 'random'

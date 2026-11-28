@@ -54,6 +54,7 @@ export class StructuredTournament {
   public readonly numberOfQualifyingRoundsConfig =
     environment.tournamentConfiguration.numberOfQualifyingRounds;
   public readonly targetCountConfig = environment.tournamentConfiguration.maxTeamCapacity;
+  public readonly finalPointsConfig = environment.tournamentConfiguration.finalPointsPerGame;
   public readonly eliminationSeedingOptions = computed(() =>
     withRecommended(configuration.eliminationSeedingOptions, this.recommendedEliminationSeeding()),
   );

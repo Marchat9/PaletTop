@@ -60,6 +60,7 @@ export function extractCompetitionConfiguration(
         hasChallenges: structuredConfigControls.hasChallenges.value,
         hasThirdPlaceMatch: structuredConfigControls.hasThirdPlaceMatch.value,
         eliminationSeeding: structuredConfigControls.eliminationSeeding.value,
+        finalPointsPerGame: structuredConfigControls.finalPointsPerGame.value,
       };
     case 'up_down':
       const upDownConfigControls = tournamentModeParameter.controls.upDownMode.controls;
@@ -97,12 +98,13 @@ export function buildPlanPreviewBody(
     return null;
   }
 
-  // The plan does not depend on how the first round of a bracket is placed: changing it must not
-  // ask for a new preview.
+  // The plan depends neither on how the first round of a bracket is placed nor on the points of the
+  // finals: changing them must not ask for a new preview.
   const planConfiguration: StructuredTournamentConfig = {
     ...(extractCompetitionConfiguration(modeParameter) as StructuredTournamentConfig),
   };
   delete planConfiguration.eliminationSeeding;
+  delete planConfiguration.finalPointsPerGame;
 
   const targetCount = targetControl.value;
   return {

@@ -40,6 +40,15 @@ function incrementMyScore(fixture: ComponentFixture<PlayerMatchCard>): void {
 }
 
 describe('PlayerMatchCard', () => {
+  it('affiche le nombre de points du match, celui de la finale quand il diffère', () => {
+    const fixture = setup(buildMatch());
+    expect(element(fixture).querySelector('.points-pill')?.textContent?.trim()).toBe('13 points');
+
+    fixture.componentRef.setInput('pointsPerGame', 15);
+    fixture.detectChanges();
+    expect(element(fixture).querySelector('.points-pill')?.textContent?.trim()).toBe('15 points');
+  });
+
   it('émet les deux scores dans le sens du joueur', () => {
     const fixture = setup(buildMatch({ myScore: 4, opponentScore: 7 }));
     const emitted = vi.fn();

@@ -28,6 +28,7 @@ Plates are numbered 1, 2, 3… after each generation; byes get none.
 | `hasChallenges`             | One challenge per bracket, for its first-round losers            |
 | `hasThirdPlaceMatch`        | Third-place match between the main semi-final losers             |
 | `eliminationSeeding`        | `pyramidal` (default, also when missing) or `random`: see Elimination |
+| `finalPointsPerGame`        | Points of every bracket final, 11 to 15 (15 by default): see Finals |
 | `eliminatedAfterQualifying` | Written at launch: the last X teams of the qualifiers stop       |
 | `plan`                      | Written at launch: the frozen plan the elimination rounds follow |
 
@@ -112,6 +113,14 @@ Who plays whom in the first round of a bracket (qualifiers are always drawn with
   shuffled over the positions with the same seed (`buildRandomFirstRound`). The same tournament
   always gives the same tree, but it is fixed after the first round: a rematch or two teams of the
   same club can meet later.
+
+### Finals (`finalPointsPerGame`)
+
+The final of every bracket (main, consolations, challenges: a plan group of 2 teams) is played to
+`finalPointsPerGame`; the 3rd place match keeps `pointsPerGame`. The generation stores it in the
+match's `targetScore` (`groupTargetScore`), left null when it equals `pointsPerGame`; the score
+service and the screens use `targetScore ?? pointsPerGame`. Missing on tournaments created before
+the option: their finals keep `pointsPerGame` (`getConfig` does not default it).
 
 ### Who plays where (`EliminationTeamsResolver.slotsOf`, `elimination-teams.utils.ts`)
 

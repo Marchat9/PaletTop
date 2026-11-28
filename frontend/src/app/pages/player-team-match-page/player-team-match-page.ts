@@ -247,8 +247,11 @@ export class PlayerTeamMatchPageComponent {
   public readonly phaseName = computed(
     () => this.tournamentData()?.tournamentStatus?.phaseName || null,
   );
-  public readonly pointsPerGame = computed(() =>
-    Number(this.tournamentData()?.configuration.pointsPerGame ?? 13),
+  /** Points to win the current match: its own target (a bracket final), else the tournament's. */
+  public readonly pointsPerGame = computed(
+    () =>
+      this.currentMatch()?.targetScore ??
+      Number(this.tournamentData()?.configuration.pointsPerGame ?? 13),
   );
 
   public readonly wins = computed(() => {
