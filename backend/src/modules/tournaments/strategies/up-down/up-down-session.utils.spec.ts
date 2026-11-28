@@ -148,6 +148,12 @@ describe('computeFrozenStandings', () => {
         expect(standings[1]).toMatchObject({ teamId: 'A', rank: 2, wins: 4 });
     });
 
+    it('flags every entry as ranked by the last round', () => {
+        const ranking = [entry('A', 1), entry('B', 2), entry('C', 3)];
+        const standings = computeFrozenStandings(ranking, [played(1, 'B', 'A', 13, 4)]);
+        expect(standings.every((e) => e.rankedByLastRound === true)).toBe(true);
+    });
+
     it('breaks a rank tie among the teams missing from the last round by team id', () => {
         const tied = [entry('D', 1), entry('C', 1), entry('B', 1), entry('A', 1)];
         const standings = computeFrozenStandings(tied, [played(1, 'B', 'A', 13, 2)]);

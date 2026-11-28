@@ -23,4 +23,9 @@ export interface GlobalRankingEntry {
     section?: RankingSection | null;
     /** French label of `section`; null without section or for teams that never reached a bracket. */
     sectionLabel?: string | null;
+    /**
+     * True when the rank comes from the frozen last round of an up-down tournament (plate order)
+     * rather than from the stats. Absent otherwise.
+     */
+    rankedByLastRound?: boolean;
 }

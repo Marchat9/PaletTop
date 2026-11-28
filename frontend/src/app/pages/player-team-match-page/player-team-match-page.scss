@@ -25,6 +25,10 @@
       font-size: 1.65rem;
     }
 
+    .current-match-bracket {
+      color: var(--color-primary);
+    }
+
     // Content projected into the card when there is no match: the box is the card's, what we put in
     // it stays ours.
     p {
