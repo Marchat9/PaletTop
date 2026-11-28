@@ -41,6 +41,7 @@
               <app-status-pill [tone]="statusTone(currentMatch.status)">
                 <app-match-status [status]="currentMatch.status" />
               </app-status-pill>
+              <app-status-pill class="points-pill">{{ pointsPerGame() }} points</app-status-pill>
               <app-match-timer
                 [startedAt]="currentMatch.startedAt"
                 [finishedAt]="currentMatch.finishedAt"
