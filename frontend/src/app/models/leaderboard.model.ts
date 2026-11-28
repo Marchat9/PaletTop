@@ -45,6 +45,8 @@ export interface LeaderboardTable {
   rows: LeaderboardRow[];
   /** Explains the abbreviations under the table, when there are any. */
   legend: Nullable<string>;
+  /** Shown above the ranking, when its order needs explaining (frozen last round...). */
+  notice?: Nullable<string>;
 }
 
 /** One step of the podium: everyone tied at this rank stands on it. */

@@ -29,6 +29,10 @@
   } @else if (!hasRows()) {
     <p class="empty">{{ emptyLabel() }}</p>
   } @else {
+    @if (table().notice; as notice) {
+      <app-inline-notice icon="lock" role="note">{{ notice }}</app-inline-notice>
+    }
+
     @if (podium().length > 0) {
       <app-leaderboard-podium [steps]="podium()" [large]="fillHeight()" />
     }

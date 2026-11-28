@@ -22,4 +22,9 @@ export interface GlobalRankingEntry {
   section?: Nullable<RankingSection>;
   /** French label of `section`; null without section or for a team that never reached a bracket. */
   sectionLabel?: Nullable<string>;
+  /**
+   * True when the rank comes from the frozen last round of an up-down tournament (plate order)
+   * rather than from the stats.
+   */
+  rankedByLastRound?: boolean;
 }

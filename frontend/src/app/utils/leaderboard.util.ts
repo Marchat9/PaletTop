@@ -56,6 +56,12 @@ export const VICTORY_RANKING_LEGEND =
   'Égalité sur tous les critères : départage par l’écart de la dernière partie jouée, puis de la ' +
   'précédente, etc., puis par un tirage au sort figé.';
 
+/** Why the order does not follow the stats once the frozen last round of an up-down is played. */
+export const FROZEN_LAST_ROUND_NOTICE =
+  'Classement figé par la dernière partie : le vainqueur de chaque plateau passe devant son ' +
+  'adversaire (plateau 1 → rangs 1 et 2, plateau 2 → rangs 3 et 4…). Les statistiques cumulent ' +
+  'toutes les parties.';
+
 /** « 39-20 »: the points scored then conceded. */
 function pointsForAgainst(entry: GlobalRankingEntry): string {
   return `${entry.pointsFor}-${entry.pointsAgainst}`;
@@ -139,6 +145,7 @@ export function toTournamentLeaderboard(
     nameLabel: 'Équipe',
     columns: layout.columns,
     legend: layout.legend,
+    notice: ranking.some((entry) => entry.rankedByLastRound) ? FROZEN_LAST_ROUND_NOTICE : null,
     rows: withRankLabels(
       ranking.map((entry) => ({
         id: entry.teamId,

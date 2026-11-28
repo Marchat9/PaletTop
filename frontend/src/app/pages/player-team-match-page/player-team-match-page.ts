@@ -195,7 +195,10 @@ export class PlayerTeamMatchPageComponent {
    */
   public readonly matchTitle = computed(() => {
     if (this.matchView()?.isBye) {
-      return 'Au repos ce round';
+      return {
+        title: 'Au repos ce round',
+        bracket: null,
+      };
     }
     if (!this.matchView()) {
       return null;
@@ -203,7 +206,10 @@ export class PlayerTeamMatchPageComponent {
     // Not started yet: "en cours" would contradict the "En attente" status shown on the card.
     const title = this.matchView()!.status === 'PENDING' ? 'Prochain match' : 'Match en cours';
     const bracket = this.currentBracketLabel();
-    return bracket ? `${title} · ${bracket}` : title;
+    return {
+      title,
+      bracket,
+    };
   });
 
   public readonly awaitingResync = this.store.selectSignal(selectMatchAwaitingResync);

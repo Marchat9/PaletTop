@@ -14,6 +14,7 @@ import { itemTables, leaderboardItems, podiumSteps } from 'src/app/utils/leaderb
 import { CardCollapsible } from '../card-collapsible/card-collapsible';
 import { FitCountDirective } from '../fit-count/fit-count.directive';
 import { Icon } from '../icon/icon';
+import { InlineNotice } from '../inline-notice/inline-notice';
 import { LeaderboardPodium, PodiumStepView } from '../leaderboard-podium/leaderboard-podium';
 import { Skeleton } from '../skeleton/skeleton';
 
@@ -38,6 +39,7 @@ const EMPTY_TABLE: LeaderboardTable = { nameLabel: '', columns: [], rows: [], le
   imports: [
     CardCollapsible,
     Icon,
+    InlineNotice,
     LeaderboardPodium,
     Skeleton,
     NgTemplateOutlet,

@@ -60,7 +60,7 @@ export function isNeighborRound(
  * Final standings of a tournament whose last round is frozen: the winner of plate 1 is 1st, its
  * opponent 2nd, the winner of plate 2 3rd, and so on; the team with the bye is last. The stats are
  * those of the aggregate `ranking`, only the rank is rewritten (1..n). A team missing from the last
- * round goes after the others, in ranking order.
+ * round goes after the others, in ranking order. Every entry is flagged `rankedByLastRound`.
  */
 export function computeFrozenStandings(
     ranking: GlobalRankingEntry[],
@@ -91,7 +91,7 @@ export function computeFrozenStandings(
     return [...orderedIds, ...missing, ...byeIds]
         .map((teamId) => entries.get(teamId))
         .filter((entry): entry is GlobalRankingEntry => !!entry)
-        .map((entry, index) => ({ ...entry, rank: index + 1 }));
+        .map((entry, index) => ({ ...entry, rank: index + 1, rankedByLastRound: true }));
 }
 
 export function computePhaseName(

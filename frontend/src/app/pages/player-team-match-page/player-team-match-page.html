@@ -25,8 +25,13 @@
       />
 
       <section class="current-match">
-        @if (matchTitle(); as title) {
-          <h3>{{ title }}</h3>
+        @if (matchTitle(); as titleObj) {
+          <h3>
+            {{ titleObj.title }}
+            @if (titleObj.bracket) {
+              · <span class="current-match-bracket">{{ titleObj.bracket }}</span>
+            }
+          </h3>
         }
         <app-player-match-card
           [match]="matchView()"

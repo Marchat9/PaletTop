@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
 import { LeaderboardRow } from 'src/app/models/leaderboard.model';
 import {
+  FROZEN_LAST_ROUND_NOTICE,
   itemTables,
   leaderboardItems,
   pageRankLabel,
@@ -106,6 +107,17 @@ describe('toTournamentLeaderboard', () => {
       ['B', 1, '1='],
       ['C', 3, '3'],
     ]);
+  });
+
+  it('explique le classement figé par la dernière partie, sinon aucun bandeau', () => {
+    const frozen = toTournamentLeaderboard(
+      [team(1, 'A', { rankedByLastRound: true }), team(2, 'B', { rankedByLastRound: true })],
+      'victory_goal_average',
+    );
+    const aggregate = toTournamentLeaderboard([team(1, 'A'), team(2, 'B')], 'victory_goal_average');
+
+    expect(frozen.notice).toBe(FROZEN_LAST_ROUND_NOTICE);
+    expect(aggregate.notice).toBeNull();
   });
 });
 
