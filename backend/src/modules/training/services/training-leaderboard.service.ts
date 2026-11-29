@@ -19,7 +19,11 @@ interface RankedPlayer {
 
 interface RankedEntry extends RankedPlayer {
     wins: number;
+    losses: number;
     points: number;
+    pointsAgainst: number;
+    /** Points scored minus points conceded. */
+    goalAverage: number;
 }
 
 @Injectable()
@@ -46,7 +50,7 @@ export class TrainingLeaderboardService {
     }
 
     /**
-     * Club leaderboard seen from a session: wins and points of every roster member added up over
+     * Club leaderboard seen from a session: results of every roster member added up over
      * all the club's sessions up to this one (current one included, later ones left out). A guest,
      * or a member since removed from the roster, does not appear.
      */
@@ -172,8 +176,10 @@ export class TrainingLeaderboardService {
     }
 
     /**
-     * Wins and points of validated matches, credited to whoever `creditedTo` returns for each
-     * player (none: not ranked), sorted by wins then points.
+     * Wins, losses, points scored and conceded of validated matches, credited to whoever
+     * `creditedTo` returns for each player (none: not ranked), sorted by wins, then goal-average,
+     * then points scored. A bye (no opposing team) only counts towards wins and points, never as a
+     * loss nor in the goal-average.
      *
      * Aggregates over ALL members of the team as it was at match time (no leftAt filter): a fixed
      * team dissolved after this match keeps that match in the credit history of its former members,
@@ -184,7 +190,12 @@ export class TrainingLeaderboardService {
         creditedTo: (participant: TrainingParticipant) => RankedPlayer | null | undefined,
     ): RankedEntry[] {
         const totals = new Map<string, RankedEntry>();
-        const creditTeam = (team: TrainingTeam, score: number, won: boolean) => {
+        const creditTeam = (
+            team: TrainingTeam,
+            score: number,
+            won: boolean,
+            conceded: number | null,
+        ) => {
             for (const teamMember of team.members ?? []) {
                 const player = creditedTo(teamMember.participant);
                 if (!player) {
@@ -194,19 +205,32 @@ export class TrainingLeaderboardService {
                     id: player.id,
                     name: player.name,
                     wins: 0,
+                    losses: 0,
                     points: 0,
+                    pointsAgainst: 0,
+                    goalAverage: 0,
                 };
                 entry.wins += won ? 1 : 0;
                 entry.points += score;
+                if (conceded !== null) {
+                    entry.losses += won ? 0 : 1;
+                    entry.pointsAgainst += conceded;
+                }
+                entry.goalAverage = entry.points - entry.pointsAgainst;
                 totals.set(player.id, entry);
             }
         };
         for (const match of matches) {
-            creditTeam(match.teamA, match.scoreA, match.scoreA > match.scoreB);
-            if (match.teamB) {
-                creditTeam(match.teamB, match.scoreB, match.scoreB > match.scoreA);
+            const won = match.scoreA > match.scoreB;
+            if (!match.teamB) {
+                creditTeam(match.teamA, match.scoreA, won, null);
+                continue;
             }
+            creditTeam(match.teamA, match.scoreA, won, match.scoreB);
+            creditTeam(match.teamB, match.scoreB, match.scoreB > match.scoreA, match.scoreA);
         }
-        return [...totals.values()].sort((a, b) => b.wins - a.wins || b.points - a.points);
+        return [...totals.values()].sort(
+            (a, b) => b.wins - a.wins || b.goalAverage - a.goalAverage || b.points - a.points,
+        );
     }
 }

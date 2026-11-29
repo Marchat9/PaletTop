@@ -10,7 +10,10 @@ const players = (count: number) =>
     participantId: `P${index + 1}`,
     name: `Joueur ${index + 1}`,
     wins: count - index,
+    losses: index,
     points: 10 * (count - index),
+    pointsAgainst: 10 * index,
+    goalAverage: 10 * (count - 2 * index),
   }));
 
 function setup(inputs: Record<string, unknown>) {
@@ -34,10 +37,10 @@ describe('Leaderboard', () => {
     const headers = Array.from(element.querySelectorAll('thead th')).map((th) =>
       th.textContent?.trim(),
     );
-    expect(headers).toEqual(['Rang#', 'Joueur', 'V', 'Pts']);
+    expect(headers).toEqual(['Rang#', 'Joueur', 'V', 'GA', 'Pts']);
     expect(bodyRows(element)).toEqual([
-      ['1', 'Joueur 1', '2', '20'],
-      ['2', 'Joueur 2', '1', '10'],
+      ['1', 'Joueur 1', '2', '+20', '20'],
+      ['2', 'Joueur 2', '1', '0', '10'],
     ]);
   });
 
@@ -56,7 +59,10 @@ describe('Leaderboard', () => {
       participantId: name,
       name,
       wins: 2,
+      losses: 1,
       points: 26,
+      pointsAgainst: 20,
+      goalAverage: 6,
     }));
     const element = setup({ table: toSessionLeaderboard(tied), showPodium: true });
 

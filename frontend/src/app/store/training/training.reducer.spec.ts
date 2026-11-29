@@ -160,7 +160,17 @@ describe('trainingReducer', () => {
       ...initialTrainingState,
       currentSession: { data: buildSession([JEAN]), isLoading: false, error: null },
       leaderboard: {
-        data: [{ participantId: 'p1', name: 'Jean Dubois', wins: 2, points: 27 }],
+        data: [
+          {
+            participantId: 'p1',
+            name: 'Jean Dubois',
+            wins: 2,
+            losses: 1,
+            points: 27,
+            pointsAgainst: 23,
+            goalAverage: 4,
+          },
+        ],
         isLoading: false,
         error: null,
       },
@@ -443,7 +453,18 @@ describe('trainingReducer', () => {
   });
 
   describe('classement du club', () => {
-    const entries = [{ memberId: 'M1', name: 'Jean', wins: 3, points: 39, sessionsPlayed: 1 }];
+    const entries = [
+      {
+        memberId: 'M1',
+        name: 'Jean',
+        wins: 3,
+        losses: 1,
+        points: 39,
+        pointsAgainst: 33,
+        goalAverage: 6,
+        sessionsPlayed: 1,
+      },
+    ];
 
     it('le charge, sans montrer celui lu depuis une autre séance', () => {
       const loaded = trainingReducer(
@@ -490,7 +511,17 @@ describe('trainingReducer', () => {
       currentSession: { data: buildSession([]), isLoading: false, error: null },
       rounds: { data: [{ roundNumber: 4 } as TrainingRoundDto], isLoading: false, error: null },
       leaderboard: {
-        data: [{ participantId: 'p1', name: 'Jean', wins: 2, points: 26 }],
+        data: [
+          {
+            participantId: 'p1',
+            name: 'Jean',
+            wins: 2,
+            losses: 1,
+            points: 26,
+            pointsAgainst: 22,
+            goalAverage: 4,
+          },
+        ],
         isLoading: false,
         error: null,
       },

@@ -8,6 +8,7 @@ import { Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { resyncRequested } from 'src/app/store/realtime/realtime.actions';
 import { loadTrainingRounds } from 'src/app/store/training/training.round.actions';
+import { TRAINING_RANKING_LEGEND } from 'src/app/utils/leaderboard.util';
 import {
   leaveTrainingSession,
   loadTrainingClubLeaderboard,
@@ -96,7 +97,16 @@ function setup(
           {
             selector: selectTrainingClubLeaderboard,
             value: [
-              { memberId: 'M1', name: 'Jean Dubois', wins: 5, points: 61, sessionsPlayed: 3 },
+              {
+                memberId: 'M1',
+                name: 'Jean Dubois',
+                wins: 5,
+                losses: 1,
+                points: 61,
+                pointsAgainst: 51,
+                goalAverage: 10,
+                sessionsPlayed: 3,
+              },
             ],
           },
           { selector: selectTrainingClubLeaderboardIsLoading, value: false },
@@ -235,11 +245,35 @@ describe('SpectatorTrainingPage', () => {
     expect(element.querySelector('app-live-match-board')).toBeNull();
     expect(element.querySelector('.board .club app-leaderboard')).not.toBeNull();
     expect(element.querySelector('.board .club')?.textContent).toContain('Jean Dubois');
+    const clubHeaders = Array.from(element.querySelectorAll('.board .club thead th')).map((th) =>
+      th.textContent?.trim(),
+    );
+    expect(clubHeaders.slice(-5)).toEqual(['Séances', 'V', 'D', 'GA', 'Pts']);
+    expect(element.querySelector('.board .club .legend')?.textContent?.trim()).toBe(
+      TRAINING_RANKING_LEGEND,
+    );
     expect(element.querySelector('.board .ranking app-leaderboard')).not.toBeNull();
     expect(element.textContent).toContain('Séance terminée');
     expect(dispatchSpy).toHaveBeenCalledWith(
       loadTrainingClubLeaderboard({ sessionCode: '123456' }),
     );
+  });
+
+  it('explique le cumul dans l’onglet club, l’ordre du classement restant dans la légende', () => {
+    const { fixture } = setup({ session: session({ status: 'CLOSED' }), rounds: [round(1)] });
+    fixture.componentInstance.isMobile.set(true);
+    fixture.componentInstance.showTab('club');
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.header-description')?.textContent?.trim()).toBe(
+      "Cumul de toutes les séances du club jusqu'à celle-ci.",
+    );
+    const legends = Array.from(element.querySelectorAll('.legend')).map((legend) =>
+      legend.textContent?.trim(),
+    );
+    expect(legends).toEqual([TRAINING_RANKING_LEGEND]);
+    expect(element.textContent?.split(TRAINING_RANKING_LEGEND)).toHaveLength(2);
   });
 
   it('rafraîchit le classement du club sans le vider à la resynchronisation', () => {

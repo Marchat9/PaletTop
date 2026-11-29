@@ -22,9 +22,10 @@ const PODIUM_ORDER = [2, 1, 3];
 /** A row before its rank label is known (it depends on the other rows sharing the rank). */
 type UnlabelledRow = Omit<LeaderboardRow, 'rankLabel'>;
 
-/** What a session or club line is ranked on. */
-interface WinsAndPoints {
+/** What a session or club line is ranked on, in this order. */
+interface TrainingRankingCriteria {
   wins: number;
+  goalAverage: number;
   points: number;
 }
 
@@ -55,6 +56,10 @@ export const VICTORY_RANKING_LEGEND =
   'V = victoires · D = défaites · GA = Goal average · PP-PC = points pour - points contre.\n' +
   'Égalité sur tous les critères : départage par l’écart de la dernière partie jouée, puis de la ' +
   'précédente, etc., puis par un tirage au sort figé.';
+
+/** How the session and club leaderboards of a training are ordered (same order as the server). */
+export const TRAINING_RANKING_LEGEND =
+  'Classement : victoires, puis goal-average, puis points marqués.';
 
 /** Why the order does not follow the stats once the frozen last round of an up-down is played. */
 export const FROZEN_LAST_ROUND_NOTICE =
@@ -98,8 +103,11 @@ function competitionRanks<T>(sorted: T[], isTied: (a: T, b: T) => boolean): numb
   return ranks;
 }
 
-function sameWinsAndPoints(a: WinsAndPoints, b: WinsAndPoints): boolean {
-  return a.wins === b.wins && a.points === b.points;
+function sameWinsGoalAverageAndPoints(
+  a: TrainingRankingCriteria,
+  b: TrainingRankingCriteria,
+): boolean {
+  return a.wins === b.wins && a.goalAverage === b.goalAverage && a.points === b.points;
 }
 
 function tournamentLayout(scoreCalculation: ScoreCalculation): TournamentLayout {
@@ -159,14 +167,18 @@ export function toTournamentLeaderboard(
   };
 }
 
-/** Session leaderboard: sorted by the server (wins, then points), ranked here with ties. */
+/**
+ * Session leaderboard: sorted by the server (wins, then goal average, then points scored) and kept
+ * in that order, ranked here with ties.
+ */
 export function toSessionLeaderboard(entries: TrainingLeaderboardEntryDto[]): LeaderboardTable {
-  const ranks = competitionRanks(entries, sameWinsAndPoints);
+  const ranks = competitionRanks(entries, sameWinsGoalAverageAndPoints);
   return {
     nameLabel: 'Joueur',
     columns: [
       { label: 'V', title: 'Victoires' },
-      { label: 'Pts', title: 'Points' },
+      { label: 'GA', title: 'Goal average' },
+      { label: 'Pts', title: 'Points marqués' },
     ],
     legend: null,
     rows: withRankLabels(
@@ -174,8 +186,8 @@ export function toSessionLeaderboard(entries: TrainingLeaderboardEntryDto[]): Le
         id: entry.participantId,
         rank: ranks[index],
         name: entry.name,
-        cells: [plain(entry.wins), plain(entry.points)],
-        summary: `${entry.wins} V · ${entry.points} pts`,
+        cells: [plain(entry.wins), goalAverage(entry.goalAverage), plain(entry.points)],
+        summary: `${entry.wins} V · ${signed(entry.goalAverage)} · ${entry.points} pts`,
         section: null,
       })),
     ),
@@ -184,22 +196,30 @@ export function toSessionLeaderboard(entries: TrainingLeaderboardEntryDto[]): Le
 
 /** Club leaderboard: every session of the club added up, sorted by the server like a session. */
 export function toClubLeaderboard(entries: TrainingClubLeaderboardEntryDto[]): LeaderboardTable {
-  const ranks = competitionRanks(entries, sameWinsAndPoints);
+  const ranks = competitionRanks(entries, sameWinsGoalAverageAndPoints);
   return {
     nameLabel: 'Membre',
     columns: [
-      { label: 'Nb séances', title: 'Séances jouées' },
+      { label: 'Séances', title: 'Séances jouées' },
       { label: 'V', title: 'Victoires' },
-      { label: 'Pts', title: 'Points' },
+      { label: 'D', title: 'Défaites' },
+      { label: 'GA', title: 'Goal average' },
+      { label: 'Pts', title: 'Points marqués' },
     ],
-    legend: null,
+    legend: TRAINING_RANKING_LEGEND,
     rows: withRankLabels(
       entries.map((entry, index) => ({
         id: entry.memberId,
         rank: ranks[index],
         name: entry.name,
-        cells: [plain(entry.sessionsPlayed), plain(entry.wins), plain(entry.points)],
-        summary: `${entry.wins} V · ${entry.points} pts`,
+        cells: [
+          plain(entry.sessionsPlayed),
+          plain(entry.wins),
+          plain(entry.losses),
+          goalAverage(entry.goalAverage),
+          plain(entry.points),
+        ],
+        summary: `${entry.wins} V · ${entry.losses} D · ${signed(entry.goalAverage)} · ${entry.points} pts`,
         section: null,
       })),
     ),

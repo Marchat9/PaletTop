@@ -135,9 +135,36 @@ describe('TrainingLeaderboardService.getClubLeaderboard', () => {
         expect(sessionRepo.findIdsByTrainingUpTo).toHaveBeenCalledWith(current);
         expect(matchRepo.findValidatedBySessions).toHaveBeenCalledWith(['S1', 'S2']);
         expect(leaderboard).toEqual([
-            { memberId: 'M2', name: 'Marie', wins: 2, points: 33, sessionsPlayed: 2 },
-            { memberId: 'M1', name: 'Jean', wins: 1, points: 24, sessionsPlayed: 2 },
-            { memberId: 'M3', name: 'Luc', wins: 0, points: 2, sessionsPlayed: 1 },
+            {
+                memberId: 'M2',
+                name: 'Marie',
+                wins: 2,
+                losses: 1,
+                points: 33,
+                pointsAgainst: 26,
+                goalAverage: 7,
+                sessionsPlayed: 2,
+            },
+            {
+                memberId: 'M1',
+                name: 'Jean',
+                wins: 1,
+                losses: 1,
+                points: 24,
+                pointsAgainst: 20,
+                goalAverage: 4,
+                sessionsPlayed: 2,
+            },
+            {
+                memberId: 'M3',
+                name: 'Luc',
+                wins: 0,
+                losses: 1,
+                points: 2,
+                pointsAgainst: 13,
+                goalAverage: -11,
+                sessionsPlayed: 1,
+            },
         ]);
     });
 
@@ -157,8 +184,108 @@ describe('TrainingLeaderboardService.getClubLeaderboard', () => {
         const leaderboard = await service.getClubLeaderboard('123456');
 
         expect(leaderboard).toEqual([
-            { memberId: 'M1', name: 'Jean', wins: 1, points: 13, sessionsPlayed: 1 },
-            { memberId: 'M2', name: 'Marie', wins: 0, points: 4, sessionsPlayed: 1 },
+            {
+                memberId: 'M1',
+                name: 'Jean',
+                wins: 1,
+                losses: 0,
+                points: 13,
+                pointsAgainst: 4,
+                goalAverage: 9,
+                sessionsPlayed: 1,
+            },
+            {
+                memberId: 'M2',
+                name: 'Marie',
+                wins: 0,
+                losses: 1,
+                points: 4,
+                pointsAgainst: 13,
+                goalAverage: -9,
+                sessionsPlayed: 1,
+            },
+        ]);
+    });
+});
+
+describe('TrainingLeaderboardService.getLeaderboardBySessionId', () => {
+    function named(participantId: string) {
+        return { participant: { id: participantId, name: participantId, member: null } };
+    }
+
+    function bye(team: ReturnType<typeof named>[]): TrainingMatch {
+        return {
+            isBye: true,
+            status: MatchStatus.VALIDATED,
+            scoreA: 0,
+            scoreB: 0,
+            teamA: { members: team },
+            teamB: null,
+        } as unknown as TrainingMatch;
+    }
+
+    async function leaderboardOf(matches: TrainingMatch[]) {
+        const matchRepo = { findValidatedBySession: vi.fn().mockResolvedValue(matches) };
+        const service = new TrainingLeaderboardService({} as never, matchRepo as never);
+        return service.getLeaderboardBySessionId('S');
+    }
+
+    it('ranks equal wins by goal-average before points', async () => {
+        // A: 2 wins, GA +1, 32 points. B: 2 wins, GA +6, 22 points.
+        const leaderboard = await leaderboardOf([
+            match([named('A')], 11, [named('X')], 10),
+            match([named('A')], 11, [named('X')], 10),
+            match([named('A')], 10, [named('X')], 11),
+            match([named('B')], 11, [named('Y')], 0),
+            match([named('B')], 11, [named('Y')], 5),
+            match([named('B')], 0, [named('Y')], 11),
+        ]);
+
+        const names = leaderboard.map((entry) => entry.name).filter((name) => 'AB'.includes(name));
+        expect(names).toEqual(['B', 'A']);
+    });
+
+    it('ranks equal wins and goal-average by points scored', async () => {
+        // A: 1 win, GA +2, 11 points. B: 1 win, GA +2, 13 points.
+        const leaderboard = await leaderboardOf([
+            match([named('A')], 11, [named('X')], 9),
+            match([named('B')], 13, [named('Y')], 11),
+        ]);
+
+        const names = leaderboard.map((entry) => entry.name).filter((name) => 'AB'.includes(name));
+        expect(names).toEqual(['B', 'A']);
+    });
+
+    it('reports losses, points against and goal-average', async () => {
+        const leaderboard = await leaderboardOf([
+            match([named('A')], 11, [named('X')], 7),
+            match([named('A')], 5, [named('Y')], 11),
+        ]);
+
+        expect(leaderboard.find((entry) => entry.name === 'A')).toEqual({
+            participantId: 'A',
+            name: 'A',
+            wins: 1,
+            losses: 1,
+            points: 16,
+            pointsAgainst: 18,
+            goalAverage: -2,
+        });
+    });
+
+    it('ignores byes for losses and goal-average', async () => {
+        const leaderboard = await leaderboardOf([bye([named('A')])]);
+
+        expect(leaderboard).toEqual([
+            {
+                participantId: 'A',
+                name: 'A',
+                wins: 0,
+                losses: 0,
+                points: 0,
+                pointsAgainst: 0,
+                goalAverage: 0,
+            },
         ]);
     });
 });

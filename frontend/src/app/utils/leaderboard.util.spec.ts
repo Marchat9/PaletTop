@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
 import { LeaderboardRow } from 'src/app/models/leaderboard.model';
+import { TrainingLeaderboardEntryDto } from 'src/app/store/training/training.models';
 import {
   FROZEN_LAST_ROUND_NOTICE,
   itemTables,
@@ -11,6 +12,7 @@ import {
   toClubLeaderboard,
   toSessionLeaderboard,
   toTournamentLeaderboard,
+  TRAINING_RANKING_LEGEND,
   VICTORY_RANKING_LEGEND,
 } from './leaderboard.util';
 
@@ -121,39 +123,142 @@ describe('toTournamentLeaderboard', () => {
   });
 });
 
+function sessionEntry(
+  participantId: string,
+  wins: number,
+  goalAverage: number,
+  points: number,
+): TrainingLeaderboardEntryDto {
+  return {
+    participantId,
+    name: participantId,
+    wins,
+    losses: 0,
+    points,
+    pointsAgainst: points - goalAverage,
+    goalAverage,
+  };
+}
+
 describe('toSessionLeaderboard', () => {
-  it('classe à égalité les joueurs aux mêmes victoires et points, le suivant saute un rang', () => {
+  it('session leaderboard shows GA with a sign', () => {
     const table = toSessionLeaderboard([
-      { participantId: 'P1', name: 'Julie', wins: 2, points: 26 },
-      { participantId: 'P2', name: 'Loïc', wins: 2, points: 26 },
-      { participantId: 'P3', name: 'Pierre', wins: 1, points: 26 },
-      { participantId: 'P4', name: 'Léa', wins: 1, points: 20 },
+      sessionEntry('P1', 2, 5, 26),
+      sessionEntry('P2', 1, 0, 20),
+      sessionEntry('P3', 0, -3, 10),
     ]);
 
     expect(table.nameLabel).toBe('Joueur');
-    expect(table.columns.map((column) => column.label)).toEqual(['V', 'Pts']);
+    expect(table.columns.map((column) => column.label)).toEqual(['V', 'GA', 'Pts']);
+    expect(table.columns.map((column) => column.title)).toEqual([
+      'Victoires',
+      'Goal average',
+      'Points marqués',
+    ]);
+    expect(table.rows.map((entry) => entry.cells[1])).toEqual([
+      { value: '+5', tone: 'positive' },
+      { value: '0', tone: 'neutral' },
+      { value: '-3', tone: 'negative' },
+    ]);
+    expect(table.rows[0].cells.map((cell) => cell.value)).toEqual(['2', '+5', '26']);
+    expect(table.rows[0].summary).toBe('2 V · +5 · 26 pts');
+  });
+
+  it('equal wins and points but different GA are not tied', () => {
+    const table = toSessionLeaderboard([
+      sessionEntry('P1', 2, 6, 26),
+      sessionEntry('P2', 2, 2, 26),
+    ]);
+
+    expect(table.rows.map((entry) => [entry.id, entry.rankLabel])).toEqual([
+      ['P1', '1'],
+      ['P2', '2'],
+    ]);
+  });
+
+  it('equal wins, GA and points share the rank', () => {
+    const table = toSessionLeaderboard([
+      sessionEntry('P1', 2, 4, 26),
+      sessionEntry('P2', 2, 4, 26),
+      sessionEntry('P3', 1, 4, 26),
+      sessionEntry('P4', 1, 4, 20),
+    ]);
+
     expect(table.rows.map((entry) => [entry.id, entry.rankLabel])).toEqual([
       ['P1', '1='],
       ['P2', '1='],
       ['P3', '3'],
       ['P4', '4'],
     ]);
-    expect(table.rows[0].summary).toBe('2 V · 26 pts');
+  });
+
+  it('keeps the order of the server', () => {
+    const table = toSessionLeaderboard([
+      sessionEntry('P2', 2, 8, 20),
+      sessionEntry('P1', 2, 1, 30),
+    ]);
+
+    expect(table.rows.map((entry) => entry.id)).toEqual(['P2', 'P1']);
   });
 });
 
 describe('toClubLeaderboard', () => {
-  it('affiche séances, victoires et points de chaque membre', () => {
+  it('club leaderboard columns are Séances, V, D, GA, Pts', () => {
     const table = toClubLeaderboard([
-      { memberId: 'M1', name: 'Jean', wins: 3, points: 39, sessionsPlayed: 2 },
-      { memberId: 'M2', name: 'Marie', wins: 1, points: 20, sessionsPlayed: 1 },
+      {
+        memberId: 'M1',
+        name: 'Jean',
+        wins: 3,
+        losses: 1,
+        points: 39,
+        pointsAgainst: 30,
+        goalAverage: 9,
+        sessionsPlayed: 2,
+      },
+      {
+        memberId: 'M2',
+        name: 'Marie',
+        wins: 1,
+        losses: 3,
+        points: 30,
+        pointsAgainst: 39,
+        goalAverage: -9,
+        sessionsPlayed: 2,
+      },
     ]);
 
     expect(table.nameLabel).toBe('Membre');
-    expect(table.columns.map((column) => column.label)).toEqual(['Nb séances', 'V', 'Pts']);
-    expect(table.rows[0].cells.map((cell) => cell.value)).toEqual(['2', '3', '39']);
+    expect(table.columns.map((column) => column.label)).toEqual(['Séances', 'V', 'D', 'GA', 'Pts']);
+    expect(table.rows[0].cells).toEqual([
+      { value: '2', tone: 'neutral' },
+      { value: '3', tone: 'neutral' },
+      { value: '1', tone: 'neutral' },
+      { value: '+9', tone: 'positive' },
+      { value: '39', tone: 'neutral' },
+    ]);
+    expect(table.rows[1].cells[3]).toEqual({ value: '-9', tone: 'negative' });
     expect(table.rows.map((entry) => entry.rankLabel)).toEqual(['1', '2']);
-    expect(table.rows[0].summary).toBe('3 V · 39 pts');
+    expect(table.rows[0].summary).toBe('3 V · 1 D · +9 · 39 pts');
+    expect(table.legend).toBe(TRAINING_RANKING_LEGEND);
+    expect(TRAINING_RANKING_LEGEND).toBe(
+      'Classement : victoires, puis goal-average, puis points marqués.',
+    );
+  });
+
+  it('shares the rank only on equal wins, GA and points', () => {
+    const member = (memberId: string, goalAverage: number) => ({
+      memberId,
+      name: memberId,
+      wins: 2,
+      losses: 1,
+      points: 30,
+      pointsAgainst: 30 - goalAverage,
+      goalAverage,
+      sessionsPlayed: 1,
+    });
+    const table = toClubLeaderboard([member('M1', 4), member('M2', 4), member('M3', 1)]);
+
+    expect(table.rows.map((entry) => entry.rankLabel)).toEqual(['1=', '1=', '3']);
   });
 });
 
