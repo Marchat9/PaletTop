@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { DragScrollDirective } from 'src/app/shared/drag-scroll/drag-scroll.directive';
 import { Icon } from 'src/app/shared/icon/icon';
 import {
   FillLevel,
@@ -67,7 +68,7 @@ function plural(count: number, singular: string): string {
  */
 @Component({
   selector: 'app-plan-table',
-  imports: [Icon],
+  imports: [Icon, DragScrollDirective],
   templateUrl: './plan-table.html',
   styleUrl: './plan-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,10 +82,6 @@ export class PlanTable {
   public readonly currentRound = input<number | null>(null);
   /** The table always shows at least this many elimination columns (empty ones are padded). */
   public readonly minColumns = input<number>(0);
-
-  protected readonly dragging = signal(false);
-  private dragStartX = 0;
-  private dragStartScroll = 0;
 
   protected readonly eliminationRounds = computed<PlanRound[]>(() =>
     this.plan().rounds.filter((round) => round.kind === 'elimination'),
@@ -163,24 +160,6 @@ export class PlanTable {
       return { plates: round ? String(plates) : '', done: column.done, now: column.now };
     });
   });
-
-  protected onMouseDown(event: MouseEvent): void {
-    const scroller = event.currentTarget as HTMLElement;
-    this.dragging.set(true);
-    this.dragStartX = event.clientX;
-    this.dragStartScroll = scroller.scrollLeft;
-  }
-
-  protected onMouseMove(event: MouseEvent): void {
-    if (!this.dragging()) return;
-    event.preventDefault();
-    const scroller = event.currentTarget as HTMLElement;
-    scroller.scrollLeft = this.dragStartScroll + (this.dragStartX - event.clientX);
-  }
-
-  protected onMouseUp(): void {
-    this.dragging.set(false);
-  }
 
   private buildCells(
     rounds: PlanRound[],
