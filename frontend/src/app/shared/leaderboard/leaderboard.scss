@@ -185,6 +185,19 @@
       color: var(--color-primary);
     }
 
+    &.is-selectable {
+      cursor: pointer;
+
+      &:hover td {
+        background: var(--color-hover-surface-default);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--color-primary);
+        outline-offset: -2px;
+      }
+    }
+
     &.is-highlighted td {
       background: var(--color-status-draft-bg);
       font-weight: 700;
@@ -220,6 +233,16 @@
 
     &.tone-negative {
       color: var(--color-error);
+    }
+  }
+
+  .col-chevron {
+    width: 1.75rem;
+    text-align: right;
+
+    ::ng-deep .chevron {
+      font-size: 1.1rem;
+      color: var(--color-on-surface-variant);
     }
   }
 

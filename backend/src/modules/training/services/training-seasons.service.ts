@@ -4,13 +4,16 @@ import { TrainingManualSeason } from 'src/entities/training-manual-season.entity
 import { TrainingManualSeasonRepository } from '../repositories/training-manual-season.repository';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 import { toTrainingSeasonDto, TrainingSeasonDto } from '../responses/training-season.dto';
-import { frenchDay, todayInParis } from '../utils/paris-date.utils';
+import { frenchDay, oneYearBefore, todayInParis } from '../utils/paris-date.utils';
 import {
     addDays,
     ALL_SEASONS_ID,
     findSeason,
     isAutomatic,
+    numberedSeasonName,
     resolveSeasons,
+    SEASON_NUMBER_SUFFIX,
+    seasonNumber,
     TrainingSeason,
 } from '../utils/season.utils';
 import { TrainingAuthService } from './training-auth.service';
@@ -33,9 +36,6 @@ export interface StartManualSeasonInput {
     /** Null for the default name: the season it starts in, numbered. */
     name: string | null;
 }
-
-/** ` (n)` numbering at the end of a season name. */
-const NUMBER_SUFFIX = / \((\d+)\)$/;
 
 @Injectable()
 export class TrainingSeasonsService {
@@ -87,9 +87,9 @@ export class TrainingSeasonsService {
     }
 
     /**
-     * Starts a manual season. It may start in the past (not in the future), but only after the
-     * latest manual one: the history is not rewritten. The manual season still running at its
-     * start ends the day before.
+     * Starts a manual season. It may start in the past (one year back at most, not in the future),
+     * but only after the latest manual one: the history is not rewritten. The manual season still
+     * running at its start ends the day before.
      */
     async startManualSeason(
         code: string,
@@ -103,6 +103,15 @@ export class TrainingSeasonsService {
                 `Manual season refused for training ${code}: start ${input.startsOn} is in the future`,
             );
             throw new BadRequestException('Une saison ne peut pas commencer dans le futur.');
+        }
+        const earliestStart = oneYearBefore(today);
+        if (input.startsOn < earliestStart) {
+            this.logger.warn(
+                `Manual season refused for training ${code}: start ${input.startsOn} before ${earliestStart}, more than one year back`,
+            );
+            throw new BadRequestException(
+                `Une saison ne peut pas commencer plus d'un an dans le passé : au plus tôt le ${frenchDay(earliestStart)}.`,
+            );
         }
         if (input.endsOn !== null && input.endsOn < input.startsOn) {
             this.logger.warn(
@@ -205,11 +214,10 @@ export class TrainingSeasonsService {
      * `Saison 2026-2027 (2)`, then `(3)`.
      */
     private defaultName(seasons: TrainingSeason[], input: StartManualSeasonInput): string {
-        const base = findSeason(seasons, input.startsOn).name.replace(NUMBER_SUFFIX, '');
+        const base = findSeason(seasons, input.startsOn).name.replace(SEASON_NUMBER_SUFFIX, '');
         const numbers = seasons
-            .map((season) => season.name)
-            .filter((name) => name.replace(NUMBER_SUFFIX, '') === base)
-            .map((name) => Number(NUMBER_SUFFIX.exec(name)?.[1] ?? 1));
-        return `${base} (${Math.max(1, ...numbers) + 1})`;
+            .map((season) => seasonNumber(season.name, base))
+            .filter((number) => number !== null);
+        return numberedSeasonName(base, Math.max(1, ...numbers) + 1);
     }
 }

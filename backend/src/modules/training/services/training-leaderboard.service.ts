@@ -17,6 +17,14 @@ import { rankTrainingPlayers } from '../utils/training-ranking.utils';
 import { ALL_SEASONS_ID, findSeason, isAutomatic, TrainingSeason } from '../utils/season.utils';
 import { TrainingSeasonsService } from './training-seasons.service';
 
+/** A club ranking and the sessions it adds up (those with a validated match). */
+interface ClubRankingFigures {
+    entries: TrainingClubLeaderboardEntryDto[];
+    sessionCount: number;
+    /** Paris day of the latest of those sessions, null when there is none. */
+    lastSessionDate: string | null;
+}
+
 @Injectable()
 export class TrainingLeaderboardService {
     constructor(
@@ -69,12 +77,7 @@ export class TrainingLeaderboardService {
         training: Training,
         season: TrainingSeason | null,
     ): Promise<TrainingClubLeaderboardEntryDto[]> {
-        const sessionIds = await this.trainingSessionRepo.findIdsByTrainingBetween(
-            training.id,
-            season?.from ?? null,
-            season?.to ?? null,
-        );
-        return this.clubEntries(sessionIds);
+        return (await this.clubRankingFigures(training, season)).entries;
     }
 
     /** Club ranking for the admin: the season asked for (the newest by default) or `all`. */
@@ -88,26 +91,59 @@ export class TrainingLeaderboardService {
             password,
             seasonId,
         );
+        const { entries, sessionCount, lastSessionDate } = await this.clubRankingFigures(
+            training,
+            season,
+        );
         return {
             seasons: seasons.map(toTrainingSeasonDto),
             seasonId: season?.id ?? ALL_SEASONS_ID,
             automatic: isAutomatic(seasons),
-            entries: await this.getClubRanking(training, season),
+            sessionCount,
+            lastSessionDate,
+            entries,
         };
     }
 
+    private async clubRankingFigures(
+        training: Training,
+        season: TrainingSeason | null,
+    ): Promise<ClubRankingFigures> {
+        const sessionIds = await this.trainingSessionRepo.findIdsByTrainingBetween(
+            training.id,
+            season?.from ?? null,
+            season?.to ?? null,
+        );
+        return this.clubFigures(sessionIds);
+    }
+
     private async clubEntries(sessionIds: string[]): Promise<TrainingClubLeaderboardEntryDto[]> {
+        return (await this.clubFigures(sessionIds)).entries;
+    }
+
+    private async clubFigures(sessionIds: string[]): Promise<ClubRankingFigures> {
         const matches = await this.trainingMatchRepo.findValidatedBySessions(sessionIds);
 
         const sessionsByMember = this.sessionsPlayedByMember(matches);
         // Credited to the roster member, so that their sessions add up; a guest has none.
-        return rankTrainingPlayers(matches, (participant) => participant.member).map(
+        const entries = rankTrainingPlayers(matches, (participant) => participant.member).map(
             ({ id, ...entry }) => ({
                 memberId: id,
                 ...entry,
                 sessionsPlayed: sessionsByMember.get(id)?.size ?? 0,
             }),
         );
+        const sessions = new Map(
+            matches
+                .filter((match) => match.session)
+                .map((match) => [match.session.id, match.session]),
+        );
+        const lastSessionDate =
+            [...sessions.values()]
+                .map((session) => toParisDate(session.date))
+                .sort()
+                .at(-1) ?? null;
+        return { entries, sessionCount: sessions.size, lastSessionDate };
     }
 
     /** Distinct sessions in which each roster member played at least one of these matches. */

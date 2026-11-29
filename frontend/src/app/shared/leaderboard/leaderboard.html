@@ -59,6 +59,9 @@
                   <abbr [title]="column.title">{{ column.label }}</abbr>
                 </th>
               }
+              @if (selectable()) {
+                <th class="col-chevron" aria-hidden="true"></th>
+              }
             </tr>
           </thead>
           <tbody>
@@ -68,7 +71,13 @@
                   <th scope="colgroup" [attr.colspan]="columnCount()">{{ item.label }}</th>
                 </tr>
               } @else {
-                <tr [class.is-highlighted]="item.row.id === highlightedId()">
+                <tr
+                  [class.is-highlighted]="item.row.id === highlightedId()"
+                  [class.is-selectable]="selectable()"
+                  [attr.tabindex]="selectable() ? 0 : null"
+                  (click)="onRowSelect(item.row.id)"
+                  (keydown.enter)="onRowSelect(item.row.id)"
+                >
                   <td class="col-rank">{{ item.row.rankLabel }}</td>
                   <td class="col-name">
                     <span class="max-two-lines">{{ item.row.name }}</span>
@@ -80,6 +89,11 @@
                       [class.tone-negative]="cell.tone === 'negative'"
                     >
                       {{ cell.value }}
+                    </td>
+                  }
+                  @if (selectable()) {
+                    <td class="col-chevron">
+                      <app-icon name="chevron_right" iconClass="chevron" [ariaHidden]="true" />
                     </td>
                   }
                 </tr>

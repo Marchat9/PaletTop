@@ -1,0 +1,114 @@
+:host {
+  display: contents;
+}
+
+// Medal colours: the tier, or a dimmed outline while the badge is still to earn. `$medal` is the
+// medal inside the element carrying the tier class (empty when it is the medal itself).
+@mixin tier-colours($medal: null) {
+  &.bronze #{$medal} {
+    background: var(--color-medal-bronze);
+  }
+
+  &.silver #{$medal} {
+    background: var(--color-medal-silver);
+  }
+
+  &.gold #{$medal} {
+    background: var(--color-medal-gold);
+  }
+
+  &.locked #{$medal} {
+    background: var(--color-surface-container-high);
+    color: var(--color-on-surface-variant);
+    opacity: 0.6;
+
+    ::ng-deep .medal-icon {
+      font-variation-settings: 'FILL' 0;
+    }
+  }
+}
+
+.mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  color: var(--color-on-medal);
+
+  ::ng-deep .medal-icon {
+    font-size: 0.85rem;
+    font-variation-settings: 'FILL' 1;
+  }
+
+  @include tier-colours;
+}
+
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 1rem 0.6rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--color-border-subtle);
+  background: var(--color-surface-container-low);
+  text-align: center;
+
+  .medal {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 50%;
+    color: var(--color-on-medal);
+    box-shadow: inset 0 -3px 0 rgb(0 0 0 / 15%);
+
+    ::ng-deep .medal-icon {
+      font-size: 1.8rem;
+      font-variation-settings: 'FILL' 1;
+    }
+
+    .level {
+      position: absolute;
+      right: -0.35rem;
+      bottom: -0.35rem;
+      padding: 0.05rem 0.35rem;
+      border-radius: 1rem;
+      border: 1px solid var(--color-border-default);
+      background: var(--color-surface);
+      color: var(--color-on-surface);
+      font: 700 0.65rem var(--font-label);
+    }
+  }
+
+  @include tier-colours('.medal');
+
+  &.locked {
+    .name {
+      color: var(--color-on-surface-variant);
+    }
+  }
+
+  .name {
+    margin-top: 0.3rem;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--color-on-surface);
+  }
+
+  .description {
+    min-height: 2em;
+    font-size: 0.72rem;
+    color: var(--color-on-surface-variant);
+  }
+
+  .progress {
+    font: 600 0.68rem var(--font-label);
+    color: var(--color-on-surface-variant);
+  }
+}

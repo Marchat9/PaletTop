@@ -650,6 +650,8 @@ describe('trainingReducer', () => {
       seasons: [],
       seasonId: 'all',
       automatic: true,
+      sessionCount: 8,
+      lastSessionDate: '2026-10-21',
       entries: [],
     } as TrainingClubRankingDto;
     const stats = { memberId: 'member-1', name: 'Jean' } as TrainingMemberStatsDto;

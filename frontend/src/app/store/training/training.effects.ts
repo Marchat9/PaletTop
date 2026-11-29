@@ -875,7 +875,7 @@ export class TrainingEffects {
         validateTrainingMatchFailure,
         adminUpdateTrainingScoreFailure,
         loadClubRankingFailure,
-        manageSeasonFailure,
+        // No manageSeasonFailure: the season popup shows it, open on the form it refused.
         loadMemberStatsFailure,
       ),
       map(({ error }) =>

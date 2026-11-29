@@ -26,3 +26,12 @@ export function frenchDay(day: string): string {
     const [year, month, date] = day.split('-');
     return `${date}/${month}/${year}`;
 }
+
+/** The same calendar day one year back (`YYYY-MM-DD`); 29 February falls back to the 28th. */
+export function oneYearBefore(day: string): string {
+    const [year, month, date] = day.split('-');
+    const previousYear = `${Number(year) - 1}`.padStart(4, '0');
+    return month === '02' && date === '29'
+        ? `${previousYear}-02-28`
+        : `${previousYear}-${month}-${date}`;
+}

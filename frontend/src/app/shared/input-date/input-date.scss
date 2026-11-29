@@ -4,6 +4,42 @@
 
 .input-date-wrapper {
   position: relative;
+
+  .input-date-clear {
+    position: absolute;
+    right: 2.25rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-on-surface-variant);
+    font-size: 1.1rem;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-surface-container-high);
+      color: var(--color-on-surface);
+    }
+
+    &:focus-visible {
+      outline: 2px solid color-mix(in srgb, var(--color-primary) 60%, transparent);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.input-date-error {
+  margin: 0.25rem 0 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-error);
 }
 
 .input-date {
@@ -18,6 +54,11 @@
 
   &.with-icon {
     padding: 0 2.5rem 0 0.5rem;
+
+    // Room for the clear button, left of the calendar icon.
+    &.with-clear {
+      padding-right: 4.5rem;
+    }
   }
 
   &::placeholder {
@@ -34,6 +75,10 @@
   &:disabled {
     opacity: 0.7;
     cursor: not-allowed;
+  }
+
+  &.invalid {
+    border-color: var(--color-error);
   }
 
   // Hide native calendar icon (we use custom icon)
@@ -55,118 +100,5 @@
 
   &:hover {
     color: var(--color-on-surface);
-  }
-}
-
-// Datepicker popup styling
-::ng-deep {
-  .mat-mdc-menu-panel {
-    &.mat-datepicker-popup {
-      .mat-mdc-menu-content {
-        background-color: var(--color-surface-container) !important;
-        padding: 0.5rem;
-      }
-    }
-  }
-
-  .mat-calendar {
-    background-color: var(--color-surface-container);
-    color: var(--color-on-surface);
-    font-family: var(--font-body);
-
-    .mat-calendar-header {
-      background-color: transparent;
-      padding: 0.5rem;
-    }
-
-    .mat-calendar-header-label {
-      color: var(--color-on-surface);
-      font-family: var(--font-headline);
-      font-weight: 600;
-      font-size: 0.95rem;
-    }
-
-    .mat-calendar-body-cell {
-      color: var(--color-on-surface);
-      font-family: var(--font-body);
-      font-size: 0.875rem;
-
-      &:hover:not(.mat-calendar-body-disabled) {
-        background-color: var(--color-surface-container-high);
-        border-radius: 0.5rem;
-      }
-
-      &.mat-calendar-body-today:not(.mat-calendar-body-selected) {
-        border: 2px solid var(--color-primary);
-        border-radius: 0.5rem;
-      }
-    }
-
-    .mat-calendar-body-selected {
-      background-color: var(--color-primary);
-      color: var(--color-on-primary);
-      border-radius: 0.5rem;
-      font-weight: 600;
-
-      &:hover {
-        background-color: color-mix(in srgb, var(--color-primary) 90%, var(--color-on-primary));
-      }
-    }
-
-    .mat-calendar-body-disabled {
-      color: var(--color-on-surface-variant);
-      opacity: 0.3;
-      cursor: not-allowed;
-    }
-
-    .mat-calendar-body-preview {
-      background-color: color-mix(in srgb, var(--color-primary) 20%, transparent);
-      border-radius: 0.5rem;
-    }
-
-    .mat-calendar-period-button {
-      color: var(--color-on-surface);
-      font-family: var(--font-headline);
-      font-weight: 600;
-
-      &:hover {
-        background-color: var(--color-surface-container-high);
-        border-radius: 0.5rem;
-      }
-    }
-
-    // Navigation buttons
-    .mat-calendar-previous-button,
-    .mat-calendar-next-button {
-      color: var(--color-on-surface-variant);
-
-      &:hover:not(:disabled) {
-        background-color: var(--color-surface-container-high);
-      }
-
-      &:active:not(:disabled) {
-        background-color: color-mix(
-          in srgb,
-          var(--color-primary) 20%,
-          var(--color-surface-container-high)
-        );
-      }
-    }
-  }
-
-  // Month/Year view
-  .mat-calendar-table {
-    border-collapse: separate;
-    border-spacing: 0.25rem;
-  }
-
-  .mat-calendar-table-header {
-    th {
-      color: var(--color-on-surface-variant);
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
   }
 }

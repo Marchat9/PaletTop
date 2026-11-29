@@ -1,0 +1,70 @@
+<app-card>
+  <div class="club-ranking-card">
+    <div class="header">
+      <div class="header-title">
+        <app-icon name="military_tech" iconClass="icon" [ariaHidden]="true" />
+        <h2>Classement du club</h2>
+      </div>
+      <div class="header-actions">
+        <app-button
+          title="PDF"
+          icon="picture_as_pdf"
+          variant="secondary"
+          [loading]="pdfLoading()"
+          [disabled]="!hasEntries()"
+          (clicked)="exportPdf.emit()"
+        />
+        <app-button
+          title="CSV"
+          icon="table_view"
+          variant="secondary"
+          [disabled]="!hasEntries()"
+          (clicked)="exportCsv.emit()"
+        />
+        <app-button
+          title="Statistiques"
+          icon="insights"
+          variant="primary"
+          [disabled]="!hasEntries()"
+          (clicked)="openStats.emit(null)"
+        />
+      </div>
+    </div>
+
+    <p class="description">{{ legend }} Cumul des séances de la période, invités non comptés.</p>
+
+    <div class="toolbar">
+      <div class="period">
+        <label class="period-label" for="club-ranking-period">Période</label>
+        <app-input-select
+          id="club-ranking-period"
+          icon="calendar_month"
+          [options]="seasonOptions()"
+          [value]="selectedSeasonId()"
+          [disabled]="!ranking()"
+          (valueChange)="onSeasonChange($event)"
+        />
+      </div>
+      <app-button
+        title="Gérer la saison"
+        icon="event_repeat"
+        variant="secondary"
+        [disabled]="!ranking()"
+        (clicked)="manageSeason.emit()"
+      />
+      <p class="hint">
+        <app-icon name="info" iconClass="hint-icon" [ariaHidden]="true" />
+        <span class="hint-text">{{ hint() }}</span>
+      </p>
+    </div>
+
+    <app-leaderboard
+      [framed]="false"
+      [table]="table()"
+      [isLoading]="isLoading()"
+      [selectable]="true"
+      emptyLabel="Aucun match validé sur cette période."
+      (rowSelected)="openStats.emit($event)"
+    />
+  </div>
+</app-card>

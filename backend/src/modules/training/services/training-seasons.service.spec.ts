@@ -129,6 +129,37 @@ describe('TrainingSeasonsService', () => {
             expect(manualSeasonRepo.saveAll).not.toHaveBeenCalled();
         });
 
+        it('refuses a start more than one year back', async () => {
+            const { service, manualSeasonRepo } = makeService([], null);
+
+            await expect(
+                service.startManualSeason('CLUB-1', 'secret', {
+                    startsOn: '2025-11-28',
+                    endsOn: null,
+                    name: 'Hiver',
+                }),
+            ).rejects.toThrow(
+                new BadRequestException(
+                    "Une saison ne peut pas commencer plus d'un an dans le passé : au plus tôt le 29/11/2025.",
+                ),
+            );
+            expect(manualSeasonRepo.saveAll).not.toHaveBeenCalled();
+        });
+
+        it('accepts a start exactly one year back', async () => {
+            const { service, manualSeasonRepo } = makeService([], null);
+
+            await service.startManualSeason('CLUB-1', 'secret', {
+                startsOn: '2025-11-29',
+                endsOn: null,
+                name: 'Hiver',
+            });
+
+            expect(manualSeasonRepo.saveAll).toHaveBeenCalledWith([
+                expect.objectContaining({ name: 'Hiver', startsOn: '2025-11-29' }),
+            ]);
+        });
+
         it('refuses an end before the start', async () => {
             const { service, manualSeasonRepo } = makeService();
 
@@ -256,6 +287,23 @@ describe('TrainingSeasonsService', () => {
                 to: null,
                 manual: false,
             });
+        });
+
+        it('names the resumed season after a default-named manual one: (2) then (3)', async () => {
+            const { service } = makeService();
+
+            await service.startManualSeason('CLUB-1', 'secret', {
+                startsOn: '2026-11-01',
+                endsOn: null,
+                name: null,
+            });
+            const seasons = await service.resumeAutomatic('CLUB-1', 'secret');
+
+            expect(seasons.map((season) => season.name)).toEqual([
+                'Saison 2026-2027 (3)',
+                'Saison 2026-2027 (2)',
+                'Saison 2026-2027',
+            ]);
         });
 
         it('deletes the running manual season when it started today', async () => {

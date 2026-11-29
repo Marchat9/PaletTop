@@ -17,6 +17,7 @@ import {
 } from './training.models';
 import {
   loadClubRanking,
+  loadClubRankingFailure,
   loadClubRankingSuccess,
   loadMemberStatsSuccess,
   loadOwnStats,
@@ -333,7 +334,14 @@ describe('TrainingEffects', () => {
     });
 
     it('loads the club ranking with the admin code and password', () => {
-      const ranking = { seasons: [], seasonId: 'all', automatic: true, entries: [] };
+      const ranking = {
+        seasons: [],
+        seasonId: 'all',
+        automatic: true,
+        sessionCount: 0,
+        lastSessionDate: null,
+        entries: [],
+      };
       const statsService = { getClubRanking: vi.fn(() => of(ranking)) };
       const { actions$, effects } = setupStats(statsService);
       const emitted: Action[] = [];
@@ -370,14 +378,17 @@ describe('TrainingEffects', () => {
       ]);
     });
 
-    it('shows the season refusal to the admin', () => {
+    it('leaves the season refusal to the season popup, without a toast', () => {
       const { actions$, effects } = setupStats({});
       const emitted: Action[] = [];
       effects.trainingActionErrors$.subscribe((action) => emitted.push(action));
 
       actions$.next(manageSeasonFailure({ error: 'Une saison commence déjà à cette date.' }));
+      actions$.next(loadClubRankingFailure({ error: 'Classement indisponible.' }));
 
+      expect(emitted).toHaveLength(1);
       expect(emitted[0].type).toBe(addNotification.type);
+      expect(JSON.stringify(emitted[0])).toContain('Classement indisponible.');
     });
   });
 });

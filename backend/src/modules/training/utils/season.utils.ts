@@ -117,24 +117,53 @@ function splitAtSchoolYears(period: SeasonPeriod, today: string): SeasonPeriod[]
     return pieces;
 }
 
-function automaticSeasons(periods: SeasonPeriod[], today: string): TrainingSeason[] {
-    const pieceCountBySchoolYear = new Map<number, number>();
-    return periods
+/** ` (n)` numbering at the end of a season name. */
+export const SEASON_NUMBER_SUFFIX = / \((\d+)\)$/;
+
+/** Number of a season name (1 without ` (n)`), null when it is not named after `base`. */
+export function seasonNumber(name: string, base: string): number | null {
+    if (name.replace(SEASON_NUMBER_SUFFIX, '') !== base) return null;
+    return Number(SEASON_NUMBER_SUFFIX.exec(name)?.[1] ?? 1);
+}
+
+/** `base`, numbered ` (n)` from 2 on. */
+export function numberedSeasonName(base: string, number: number): string {
+    return number > 1 ? `${base} (${number})` : base;
+}
+
+/**
+ * Automatic pieces named after their school year, numbered after every earlier season named after
+ * it (manual ones included), and never with the name of a manual season.
+ */
+function automaticSeasons(
+    periods: SeasonPeriod[],
+    manualSeasons: TrainingSeason[],
+    today: string,
+): TrainingSeason[] {
+    const automatic: TrainingSeason[] = [];
+    const pieces = periods
         .flatMap((period) => splitAtSchoolYears(period, today))
-        .filter((piece) => !isEmpty(piece))
-        .map((piece) => {
-            const year = schoolYear(piece.from);
-            const count = (pieceCountBySchoolYear.get(year) ?? 0) + 1;
-            pieceCountBySchoolYear.set(year, count);
-            const suffix = count > 1 ? ` (${count})` : '';
-            return {
-                id: piece.from,
-                name: `Saison ${year}-${year + 1}${suffix}`,
-                from: piece.from,
-                to: piece.to,
-                manual: false,
-            };
+        .filter((piece) => !isEmpty(piece));
+    for (const piece of pieces) {
+        const year = schoolYear(piece.from);
+        const base = `Saison ${year}-${year + 1}`;
+        const earlierNumbers = [...manualSeasons, ...automatic]
+            .filter((season) => season.from < piece.from)
+            .map((season) => seasonNumber(season.name, base))
+            .filter((number) => number !== null);
+        let number = Math.max(0, ...earlierNumbers) + 1;
+        while (manualSeasons.some((season) => season.name === numberedSeasonName(base, number))) {
+            number++;
+        }
+        automatic.push({
+            id: piece.from,
+            name: numberedSeasonName(base, number),
+            from: piece.from,
+            to: piece.to,
+            manual: false,
         });
+    }
+    return automatic;
 }
 
 /**
@@ -156,7 +185,7 @@ export function resolveSeasons(
     const automaticStart = firstStart < currentStart ? firstStart : currentStart;
     const start =
         manual.length > 0 && manual[0].from < automaticStart ? manual[0].from : automaticStart;
-    const automatic = automaticSeasons(uncoveredPeriods(start, manual), today);
+    const automatic = automaticSeasons(uncoveredPeriods(start, manual), manual, today);
 
     return [...manual, ...automatic].sort((first, second) => second.from.localeCompare(first.from));
 }

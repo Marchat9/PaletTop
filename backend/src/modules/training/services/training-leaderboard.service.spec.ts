@@ -347,6 +347,14 @@ describe('TrainingLeaderboardService club ranking by season', () => {
             createdAt: new Date('2026-09-08T18:00:00Z'),
             training,
         },
+        // Open, no validated match yet: neither counted nor dating the ranking.
+        {
+            id: 'S-OCT',
+            code: '333333',
+            date: new Date('2026-10-13T18:00:00Z'),
+            createdAt: new Date('2026-10-13T18:00:00Z'),
+            training,
+        },
     ];
 
     function named(participantId: string, memberId: string) {
@@ -357,11 +365,11 @@ describe('TrainingLeaderboardService club ranking by season', () => {
     const matches = [
         {
             ...match([named('a1', 'Jean')], 13, [named('a2', 'Marie')], 5),
-            session: { id: 'S-AUG' },
+            session: sessions[0],
         },
         {
             ...match([named('b2', 'Marie')], 13, [named('b1', 'Jean')], 9),
-            session: { id: 'S-SEP' },
+            session: sessions[1],
         },
     ] as TrainingMatch[];
 
@@ -452,6 +460,8 @@ describe('TrainingLeaderboardService club ranking by season', () => {
         expect(ranking.seasonId).toBe('2026-09-01');
         expect(ranking.seasons.map((season) => season.id)).toEqual(['2026-09-01', '2025-09-01']);
         expect(ranking.automatic).toBe(true);
+        expect(ranking.sessionCount).toBe(1);
+        expect(ranking.lastSessionDate).toBe('2026-09-08');
         expect(ranking.entries.map((entry) => [entry.memberId, entry.wins])).toEqual([
             ['Marie', 1],
             ['Jean', 0],
@@ -462,6 +472,8 @@ describe('TrainingLeaderboardService club ranking by season', () => {
         const ranking = await makeService().getClubRankingForAdmin('CLUB-1', 'secret', 'all');
 
         expect(ranking.seasonId).toBe('all');
+        expect(ranking.sessionCount).toBe(2);
+        expect(ranking.lastSessionDate).toBe('2026-09-08');
         expect(ranking.entries.map((entry) => [entry.memberId, entry.wins])).toEqual([
             ['Jean', 1],
             ['Marie', 1],
@@ -476,5 +488,7 @@ describe('TrainingLeaderboardService club ranking by season', () => {
         expect(ranking.automatic).toBe(false);
         expect(ranking.seasonId).toBe('2026-11-01');
         expect(ranking.entries).toEqual([]);
+        expect(ranking.sessionCount).toBe(0);
+        expect(ranking.lastSessionDate).toBeNull();
     });
 });

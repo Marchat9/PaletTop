@@ -146,6 +146,65 @@ describe('resolveSeasons', () => {
         expect(seasons.map((season) => season.id)).toEqual(['2026-10-01', '2026-09-01']);
         expect(seasons[0]).toMatchObject({ name: 'A', to: null });
     });
+
+    it('numbers an automatic piece after a manual season named after the school year', () => {
+        const seasons = resolveSeasons(
+            '2026-09-10',
+            [{ name: 'Saison 2026-2027 (2)', startsOn: '2026-11-29', endsOn: '2027-01-09' }],
+            '2027-01-10',
+        );
+
+        expect(seasons.map((season) => season.name)).toEqual([
+            'Saison 2026-2027 (3)',
+            'Saison 2026-2027 (2)',
+            'Saison 2026-2027',
+        ]);
+    });
+
+    it('numbers automatic pieces after every earlier season of the school year', () => {
+        const seasons = resolveSeasons(
+            '2026-09-10',
+            [
+                { name: 'Saison 2026-2027 (3)', startsOn: '2026-10-01', endsOn: '2026-10-31' },
+                { name: 'Hiver', startsOn: '2026-12-01', endsOn: '2026-12-31' },
+            ],
+            '2027-01-10',
+        );
+
+        expect(seasons.map((season) => season.name)).toEqual([
+            'Saison 2026-2027 (5)',
+            'Hiver',
+            'Saison 2026-2027 (4)',
+            'Saison 2026-2027 (3)',
+            'Saison 2026-2027',
+        ]);
+    });
+    it('never gives an automatic piece the name of a later manual season', () => {
+        const seasons = resolveSeasons(
+            '2026-09-10',
+            [{ name: 'Saison 2026-2027 (2)', startsOn: '2026-11-01', endsOn: null }],
+            TODAY,
+        );
+        const withEarlierPiece = resolveSeasons(
+            '2026-09-10',
+            [
+                { name: 'Hiver', startsOn: '2026-10-01', endsOn: '2026-10-15' },
+                { name: 'Saison 2026-2027 (2)', startsOn: '2026-11-01', endsOn: null },
+            ],
+            TODAY,
+        );
+
+        expect(seasons.map((season) => season.name)).toEqual([
+            'Saison 2026-2027 (2)',
+            'Saison 2026-2027',
+        ]);
+        expect(withEarlierPiece.map((season) => season.name)).toEqual([
+            'Saison 2026-2027 (2)',
+            'Saison 2026-2027 (3)',
+            'Hiver',
+            'Saison 2026-2027',
+        ]);
+    });
 });
 
 describe('findSeason', () => {

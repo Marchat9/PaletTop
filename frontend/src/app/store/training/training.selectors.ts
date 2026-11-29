@@ -354,3 +354,7 @@ export const selectManageSeasonLoading = createSelector(
   selectTrainingState,
   (state) => state.manageSeason.isLoading,
 );
+export const selectManageSeasonError = createSelector(
+  selectTrainingState,
+  (state) => state.manageSeason.error,
+);

@@ -1,0 +1,51 @@
+:host {
+  display: block;
+}
+
+// The shell (background, header, close button, fields) comes from `.popup-surface`, in
+// styles/dialog.scss: only this popup's own layout is left here.
+.popup-container {
+  width: min(100vw - 2rem, 30rem);
+  max-height: 90dvh;
+  overflow: auto;
+
+  .season-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+
+    .dates {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+
+      @media (width < 480px) {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .optional {
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: normal;
+      color: var(--color-on-surface-variant);
+    }
+
+    .field-error {
+      margin: 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-error);
+    }
+  }
+
+  .actions {
+    display: flex;
+    gap: 1rem;
+    width: 100%;
+
+    app-button {
+      flex: 1;
+    }
+  }
+}

@@ -204,6 +204,10 @@ export interface TrainingClubRankingDto {
   seasonId: string;
   /** True when the training is on automatic seasons (no manual season running). */
   automatic: boolean;
+  /** Sessions of the period with at least one validated match: the ones the ranking adds up. */
+  sessionCount: number;
+  /** Paris day (`YYYY-MM-DD`) of the latest of those sessions, null when there is none. */
+  lastSessionDate: string | null;
   entries: TrainingClubLeaderboardEntryDto[];
 }
 

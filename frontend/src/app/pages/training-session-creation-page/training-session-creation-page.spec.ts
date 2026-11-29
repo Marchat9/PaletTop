@@ -235,4 +235,73 @@ describe('TrainingSessionCreationPage', () => {
       }),
     );
   });
+
+  describe('date de la séance', () => {
+    function typeDate(fixture: ReturnType<typeof setup>['fixture'], text: string) {
+      const element = fixture.nativeElement as HTMLElement;
+      const input = element.querySelector<HTMLInputElement>('app-input-date input')!;
+      input.value = text;
+      input.dispatchEvent(new Event('input'));
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+      return element;
+    }
+
+    function inTwoDays(): Date {
+      const date = new Date();
+      date.setDate(date.getDate() + 2);
+      return date;
+    }
+
+    function frenchDay(date: Date): string {
+      const day = `${date.getDate()}`.padStart(2, '0');
+      const month = `${date.getMonth() + 1}`.padStart(2, '0');
+      return `${day}/${month}/${date.getFullYear()}`;
+    }
+
+    it('effacée au clavier, elle est obligatoire et bloque la création', () => {
+      const { fixture, store } = setup();
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      const element = typeDate(fixture, '');
+
+      expect(element.textContent).toContain('Date obligatoire.');
+      expect(fixture.componentInstance.canSubmit()).toBe(false);
+      fixture.componentInstance.submit();
+      expect(dispatchSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: createTrainingSession.type }),
+      );
+    });
+
+    it('illisible, elle bloque la création au lieu de garder la date précédente', () => {
+      const { fixture } = setup();
+      typeDate(fixture, frenchDay(inTwoDays()));
+
+      const element = typeDate(fixture, '32/13/2026');
+
+      expect(element.textContent).toContain('Date invalide : utilisez le format jj/mm/aaaa.');
+      expect(fixture.componentInstance.canSubmit()).toBe(false);
+    });
+
+    it('tapée, elle est celle envoyée', () => {
+      const { fixture, store } = setup();
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+      const target = inTwoDays();
+
+      typeDate(fixture, frenchDay(target));
+      fixture.componentInstance.submit();
+
+      const day = [
+        target.getFullYear(),
+        `${target.getMonth() + 1}`.padStart(2, '0'),
+        `${target.getDate()}`.padStart(2, '0'),
+      ].join('-');
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: createTrainingSession.type,
+          configuration: expect.objectContaining({ date: new Date(day) }),
+        }),
+      );
+    });
+  });
 });

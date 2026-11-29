@@ -45,6 +45,14 @@
     font-size: 0.9rem;
   }
 
+  // A dashed line under the list: lighter than the actions of the card.
+  .more-toggle ::ng-deep .button {
+    width: 100%;
+    background: transparent;
+    border: 1px dashed var(--color-border-default);
+    color: var(--color-primary);
+  }
+
   .sessions {
     display: flex;
     flex-direction: column;

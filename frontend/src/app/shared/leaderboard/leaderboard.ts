@@ -81,10 +81,14 @@ export class Leaderboard {
    * and `capacityChange` tells how many items below the podium that is.
    */
   public readonly fillHeight = input<boolean>(false);
+  /** Rows open something (a member's statistics): clickable, focusable, with a chevron. */
+  public readonly selectable = input<boolean>(false);
   // =====================
 
   // ======= Output =======
   public readonly capacityChange = output<number>();
+  /** Id of the row clicked, when `selectable`. */
+  public readonly rowSelected = output<string>();
   // ======================
 
   protected readonly rowRem = LEADERBOARD_ROW_REM;
@@ -119,8 +123,10 @@ export class Leaderboard {
       this.listColumns(),
     ),
   );
-  /** Rank, name and statistics: what a section heading spans. */
-  protected readonly columnCount = computed(() => 2 + this.table().columns.length);
+  /** Rank, name, statistics and the chevron of selectable rows: what a section heading spans. */
+  protected readonly columnCount = computed(
+    () => 2 + this.table().columns.length + (this.selectable() ? 1 : 0),
+  );
 
   private readonly hasSections = computed(() => this.table().rows.some((row) => !!row.section));
   private readonly fitRows = signal<number | null>(null);
@@ -134,6 +140,12 @@ export class Leaderboard {
         this.capacityChange.emit(Math.max(1, fit - reserved));
       }
     });
+  }
+
+  protected onRowSelect(id: string): void {
+    if (this.selectable()) {
+      this.rowSelected.emit(id);
+    }
   }
 
   protected onFitCount(count: number): void {
