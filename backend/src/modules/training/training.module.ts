@@ -8,14 +8,17 @@ import { TrainingTeam } from '../../entities/training-team.entity';
 import { TrainingTeamMember } from '../../entities/training-team-member.entity';
 import { TrainingRound } from '../../entities/training-round.entity';
 import { TrainingMatch } from '../../entities/training-match.entity';
+import { TrainingManualSeason } from '../../entities/training-manual-season.entity';
 import { TrainingController } from './controllers/training.controller';
 import { TrainingParticipantController } from './controllers/training-participant.controller';
 import { TrainingRoundController } from './controllers/training-round.controller';
 import { TrainingScoreController } from './controllers/training-score.controller';
 import { TrainingSessionController } from './controllers/training-session.controller';
+import { TrainingStatsController } from './controllers/training-stats.controller';
 import { TrainingTeamController } from './controllers/training-team.controller';
 import { DefaultMatchmakingStrategy } from './domain/matchmaking/default-matchmaking.strategy';
 import { MATCHMAKING_PORT } from './domain/matchmaking/matchmaking.types';
+import { TrainingManualSeasonRepository } from './repositories/training-manual-season.repository';
 import { TrainingMatchRepository } from './repositories/training-match.repository';
 import { TrainingMemberRepository } from './repositories/training-member.repository';
 import { TrainingParticipantRepository } from './repositories/training-participant.repository';
@@ -31,6 +34,7 @@ import { TrainingLeaderboardService } from './services/training-leaderboard.serv
 import { TrainingParticipantViewService } from './services/training-participant-view.service';
 import { TrainingRoundsService } from './services/training-rounds.service';
 import { TrainingScoreService } from './services/training-score.service';
+import { TrainingSeasonsService } from './services/training-seasons.service';
 import { TrainingSessionAuthService } from './services/training-session-auth.service';
 import { TrainingSessionsService } from './services/training-sessions.service';
 import { TrainingTeamsService } from './services/training-teams.service';
@@ -48,6 +52,7 @@ import { TrainingRealtimeGateway } from './training-realtime.gateway';
             TrainingTeamMember,
             TrainingRound,
             TrainingMatch,
+            TrainingManualSeason,
         ]),
     ],
     controllers: [
@@ -57,6 +62,7 @@ import { TrainingRealtimeGateway } from './training-realtime.gateway';
         TrainingRoundController,
         TrainingScoreController,
         TrainingParticipantController,
+        TrainingStatsController,
     ],
     providers: [
         TrainingRepository,
@@ -67,6 +73,7 @@ import { TrainingRealtimeGateway } from './training-realtime.gateway';
         TrainingTeamMemberRepository,
         TrainingRoundRepository,
         TrainingMatchRepository,
+        TrainingManualSeasonRepository,
         TrainingAuthService,
         TrainingSessionAuthService,
         TrainingsService,
@@ -75,6 +82,7 @@ import { TrainingRealtimeGateway } from './training-realtime.gateway';
         TrainingRoundsService,
         TrainingScoreService,
         TrainingLeaderboardService,
+        TrainingSeasonsService,
         TrainingParticipantViewService,
         TrainingAutoCloseService,
         TrainingCleanupService,

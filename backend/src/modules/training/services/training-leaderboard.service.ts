@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Training } from 'src/entities/training.entity';
 import { TrainingMatch } from 'src/entities/training-match.entity';
 import { TrainingSession } from 'src/entities/training-session.entity';
 import { TrainingTeam } from 'src/entities/training-team.entity';
@@ -10,6 +11,11 @@ import {
     TrainingClubLeaderboardEntryDto,
     TrainingLeaderboardEntryDto,
 } from '../responses/training-leaderboard.dto';
+import { TrainingClubRankingDto } from '../responses/training-club-ranking.dto';
+import { toTrainingSeasonDto } from '../responses/training-season.dto';
+import { toParisDate } from '../utils/paris-date.utils';
+import { ALL_SEASONS_ID, findSeason, isAutomatic, TrainingSeason } from '../utils/season.utils';
+import { TrainingSeasonsService } from './training-seasons.service';
 
 /** Who a leaderboard line is for: a session participant, or a club roster member. */
 interface RankedPlayer {
@@ -31,6 +37,7 @@ export class TrainingLeaderboardService {
     constructor(
         private readonly trainingSessionRepo: TrainingSessionRepository,
         private readonly trainingMatchRepo: TrainingMatchRepository,
+        private readonly trainingSeasonsService: TrainingSeasonsService,
     ) {}
 
     async getLeaderboard(sessionCode: string): Promise<TrainingLeaderboardEntryDto[]> {
@@ -50,13 +57,59 @@ export class TrainingLeaderboardService {
     }
 
     /**
-     * Club leaderboard seen from a session: results of every roster member added up over
-     * all the club's sessions up to this one (current one included, later ones left out). A guest,
-     * or a member since removed from the roster, does not appear.
+     * Club leaderboard seen from a session: results of every roster member added up over the
+     * club's sessions of the session's season, up to this one (current one included, later ones
+     * left out). A guest, or a member since removed from the roster, does not appear.
      */
     async getClubLeaderboard(sessionCode: string): Promise<TrainingClubLeaderboardEntryDto[]> {
         const session = await this.trainingSessionRepo.findByCodeOrThrow(sessionCode);
-        const sessionIds = await this.trainingSessionRepo.findIdsByTrainingUpTo(session);
+        const { seasons } = await this.trainingSeasonsService.resolve(session.training);
+        const season = findSeason(seasons, toParisDate(session.date));
+        const [upToSession, inSeason] = await Promise.all([
+            this.trainingSessionRepo.findIdsByTrainingUpTo(session),
+            this.trainingSessionRepo.findIdsByTrainingBetween(
+                session.training.id,
+                season.from,
+                season.to,
+            ),
+        ]);
+        const seasonIds = new Set(inSeason);
+        return this.clubEntries(upToSession.filter((id) => seasonIds.has(id)));
+    }
+
+    /** Club leaderboard over a season, or over every session when `season` is null. */
+    async getClubRanking(
+        training: Training,
+        season: TrainingSeason | null,
+    ): Promise<TrainingClubLeaderboardEntryDto[]> {
+        const sessionIds = await this.trainingSessionRepo.findIdsByTrainingBetween(
+            training.id,
+            season?.from ?? null,
+            season?.to ?? null,
+        );
+        return this.clubEntries(sessionIds);
+    }
+
+    /** Club ranking for the admin: the season asked for (the newest by default) or `all`. */
+    async getClubRankingForAdmin(
+        code: string,
+        password: string,
+        seasonId?: string,
+    ): Promise<TrainingClubRankingDto> {
+        const { training, seasons, season } = await this.trainingSeasonsService.resolveForAdmin(
+            code,
+            password,
+            seasonId,
+        );
+        return {
+            seasons: seasons.map(toTrainingSeasonDto),
+            seasonId: season?.id ?? ALL_SEASONS_ID,
+            automatic: isAutomatic(seasons),
+            entries: await this.getClubRanking(training, season),
+        };
+    }
+
+    private async clubEntries(sessionIds: string[]): Promise<TrainingClubLeaderboardEntryDto[]> {
         const matches = await this.trainingMatchRepo.findValidatedBySessions(sessionIds);
 
         const sessionsByMember = this.sessionsPlayedByMember(matches);
