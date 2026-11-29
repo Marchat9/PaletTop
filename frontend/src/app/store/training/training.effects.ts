@@ -152,6 +152,7 @@ import {
   loadMemberStatsFailure,
   loadMemberStatsSuccess,
   loadOwnStats,
+  loadOwnStatsUnavailable,
   manageSeasonFailure,
   manageSeasonSuccess,
   resumeAutomaticSeasons,
@@ -160,6 +161,7 @@ import {
 import {
   selectCurrentTrainingAdminInformations,
   selectCurrentTrainingParticipantInformations,
+  selectOwnStatsSeasonId,
   selectTrainingParticipantCurrentMatch,
   selectTrainingRounds,
 } from './training.selectors';
@@ -794,9 +796,14 @@ export class TrainingEffects {
         this.trainingStatsService
           .getMemberStats(adminInfo?.code ?? '', adminInfo?.password ?? '', memberId, seasonId)
           .pipe(
-            map((stats) => loadMemberStatsSuccess({ stats })),
+            map((stats) => loadMemberStatsSuccess({ stats, live: false })),
             catchError((error) =>
-              of(loadMemberStatsFailure({ error: convertErrorToString(error) })),
+              of(
+                loadMemberStatsFailure({
+                  error: convertErrorToString(error),
+                  status: httpStatusOf(error),
+                }),
+              ),
             ),
           ),
       ),
@@ -806,10 +813,28 @@ export class TrainingEffects {
   loadOwnStats$ = createEffect(() =>
     this.actions$.pipe(
       ofType(loadOwnStats),
-      switchMap(({ sessionCode, participantCode, seasonId }) =>
+      // In order, none cancelled: a resync's silent load must neither drop a live answer (its
+      // toast) nor let it land first (it would toast tiers missed while away, the silent one
+      // syncing the seen badges too late).
+      concatMap(({ sessionCode, participantCode, seasonId, live }) =>
         this.trainingStatsService.getOwnStats(sessionCode, participantCode, seasonId).pipe(
-          map((stats) => loadMemberStatsSuccess({ stats })),
-          catchError((error) => of(loadMemberStatsFailure({ error: convertErrorToString(error) }))),
+          map((stats) => loadMemberStatsSuccess({ stats, live: live ?? false })),
+          // A guest has no statistics: not an error worth a toast on their session page.
+          catchError((error) =>
+            of(
+              error instanceof HttpErrorResponse && error.status === 404
+                ? loadOwnStatsUnavailable()
+                : loadMemberStatsFailure({
+                    error: convertErrorToString(error),
+                    status: httpStatusOf(error),
+                  }),
+            ),
+          ),
+          // Another season picked since: this answer (or failure) is for a pick the player left,
+          // the page keeps loading the last one. The session page never picks one: unaffected.
+          withLatestFrom(this.store.select(selectOwnStatsSeasonId)),
+          filter(([, lastSeasonId]) => lastSeasonId === (seasonId ?? null)),
+          map(([result]) => result),
         ),
       ),
     ),
@@ -899,4 +924,9 @@ function hasUnvalidatedMatchInLatestRound(rounds: TrainingRoundDto[]): boolean {
     null,
   );
   return !!latest?.matches.some((match) => !match.isBye && match.status !== 'VALIDATED');
+}
+
+/** HTTP status of a refusal from the server; null for anything else (network, code error). */
+function httpStatusOf(error: unknown): number | null {
+  return error instanceof HttpErrorResponse && error.status > 0 ? error.status : null;
 }

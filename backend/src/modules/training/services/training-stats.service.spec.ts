@@ -3,7 +3,8 @@ import { NotFoundException } from '@nestjs/common';
 import { Training } from 'src/entities/training.entity';
 import { TrainingMatch } from 'src/entities/training-match.entity';
 import { MatchStatus } from 'src/enum/status.enum';
-import { TrainingBadgeKey } from 'src/enum/training.enum';
+import { TrainingBadgeKey, TrainingSessionStatus } from 'src/enum/training.enum';
+import { TrainingBadgeDto } from '../responses/training-badge.dto';
 import { TrainingClubLeaderboardEntryDto } from '../responses/training-leaderboard.dto';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 import { TrainingSeason } from '../utils/season.utils';
@@ -15,6 +16,7 @@ interface FakeSession {
     code: string;
     date: Date;
     createdAt: Date;
+    status: TrainingSessionStatus;
 }
 
 const training = { id: 'T', code: 'CLUB-1' } as Training;
@@ -34,9 +36,13 @@ const THIS_SEASON: TrainingSeason = {
     manual: true,
 };
 
-function fakeSession(id: string, day: string): FakeSession {
+function fakeSession(
+    id: string,
+    day: string,
+    status: TrainingSessionStatus = TrainingSessionStatus.CLOSED,
+): FakeSession {
     const date = new Date(`${day}T18:00:00Z`);
-    return { id, code: `C-${id}`, date, createdAt: date };
+    return { id, code: `C-${id}`, date, createdAt: date, status };
 }
 
 const JUNE = fakeSession('june', '2026-06-10');
@@ -100,7 +106,7 @@ const clubRanking: TrainingClubLeaderboardEntryDto[] = [
     },
 ];
 
-function makeService(memberTrainingId = 'T') {
+function makeService(memberTrainingId = 'T', history: TrainingMatch[] = matches) {
     const memberRepo = {
         findById: vi.fn((id: string) =>
             Promise.resolve(
@@ -111,11 +117,13 @@ function makeService(memberTrainingId = 'T') {
         ),
     };
     const sessionRepo = {
-        findIdsByTrainingBetween: vi.fn(() => Promise.resolve([JUNE.id, OCTOBER.id])),
+        findIdsByTrainingBetween: vi.fn(() =>
+            Promise.resolve([...new Set(history.map((played) => played.session.id))]),
+        ),
     };
     const matchRepo = {
         findValidatedBySessions: vi.fn((ids: string[]) =>
-            Promise.resolve(matches.filter((played) => ids.includes(played.session.id))),
+            Promise.resolve(history.filter((played) => ids.includes(played.session.id))),
         ),
     };
     const seasonsService = {
@@ -192,6 +200,22 @@ describe('TrainingStatsService.getMemberStats', () => {
         expect(streak).toMatchObject({ tier: 0, value: 3 });
         const marathon = stats.badges.find((badge) => badge.key === TrainingBadgeKey.MARATHON);
         expect(marathon?.value).toBe(4);
+    });
+
+    it('counts « Roi de la soirée » only once the session where the member is first is closed', async () => {
+        const tonight = fakeSession('tonight', '2026-10-14', TrainingSessionStatus.OPEN);
+        const openHistory = [match(tonight, 'ME', 'O')];
+        const { service: openService } = makeService('T', openHistory);
+
+        const whileOpen = await openService.getMemberStats(training, 'ME');
+
+        const king = (badges: TrainingBadgeDto[]) =>
+            badges.find((badge) => badge.key === TrainingBadgeKey.KING);
+        expect(king(whileOpen.badges)).toMatchObject({ tier: -1, value: 0 });
+
+        tonight.status = TrainingSessionStatus.CLOSED;
+        const afterClose = await openService.getMemberStats(training, 'ME');
+        expect(king(afterClose.badges)).toMatchObject({ tier: 0, value: 1 });
     });
 
     it('describes the member, the season and their club rank', async () => {

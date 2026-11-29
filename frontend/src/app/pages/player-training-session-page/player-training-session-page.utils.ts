@@ -1,6 +1,11 @@
 import { PlayerMatchResult, PlayerMatchView } from 'src/app/models/player-match-view.model';
 import { Nullable } from 'src/app/models/nullable.model';
-import { TrainingMatchDto, TrainingTeamDto } from 'src/app/store/training/training.models';
+import {
+  TrainingMatchDto,
+  TrainingRoundDto,
+  TrainingSessionStatus,
+  TrainingTeamDto,
+} from 'src/app/store/training/training.models';
 import { isInTeam, teamLabel } from 'src/app/utils/training-team.util';
 
 /** The team of the participant in this match, to list their team-mates. */
@@ -76,4 +81,36 @@ export function historyToResults(
       isBye: match.isBye,
     };
   });
+}
+
+/** Last end of round (or close) the player page has seen, see `liveStatsCheckpoint`. */
+export interface LiveStatsBaseline {
+  /** False until the data loaded with the page is in: what already happened then is not news. */
+  baselineSet: boolean;
+  key: string | null;
+}
+
+/** No baseline yet: the next checkpoint seen is only remembered. */
+export const NO_LIVE_STATS_BASELINE: LiveStatsBaseline = { baselineSet: false, key: null };
+
+/**
+ * The last point of the session after which the player's own statistics change: the closed
+ * session, or else the last round once all its matches are validated (byes are never validated).
+ * Null in between: a round still being played.
+ */
+export function liveStatsCheckpoint(
+  sessionStatus: Nullable<TrainingSessionStatus>,
+  rounds: TrainingRoundDto[],
+): string | null {
+  if (sessionStatus === 'CLOSED') {
+    return 'closed';
+  }
+  const last = rounds.reduce<Nullable<TrainingRoundDto>>(
+    (latest, round) => (!latest || round.roundNumber > latest.roundNumber ? round : latest),
+    null,
+  );
+  const played = last?.matches.filter((match) => !match.isBye) ?? [];
+  return last && played.length > 0 && played.every((match) => match.status === 'VALIDATED')
+    ? `round:${last.id}`
+    : null;
 }

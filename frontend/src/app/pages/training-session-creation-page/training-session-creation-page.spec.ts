@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { of } from 'rxjs';
@@ -237,7 +237,7 @@ describe('TrainingSessionCreationPage', () => {
   });
 
   describe('date de la séance', () => {
-    function typeDate(fixture: ReturnType<typeof setup>['fixture'], text: string) {
+    function typeDate(fixture: ComponentFixture<TrainingSessionCreationPage>, text: string) {
       const element = fixture.nativeElement as HTMLElement;
       const input = element.querySelector<HTMLInputElement>('app-input-date input')!;
       input.value = text;

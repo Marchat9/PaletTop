@@ -1,5 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { Actions } from '@ngrx/effects';
 import { Action } from '@ngrx/store';
@@ -12,7 +12,12 @@ import { resyncRequested } from 'src/app/store/realtime/realtime.actions';
 import { updateTrainingScore } from 'src/app/store/training/training.match.actions';
 import {
   TrainingAdminSession,
+  TrainingClubLeaderboardEntryDto,
   TrainingCurrentMatchDto,
+  TrainingMatchDto,
+  TrainingMatchStatus,
+  TrainingMemberStatsDto,
+  TrainingRoundDto,
   TrainingSessionPublicDto,
 } from 'src/app/store/training/training.models';
 import {
@@ -30,9 +35,21 @@ import {
   selectValidateTrainingMatchError,
   selectTrainingParticipantAwaitingResync,
   selectValidateTrainingMatchLoading,
+  selectMemberStats,
+  selectMemberStatsLive,
+  selectCurrentTrainingSessionIsLoading,
+  selectTrainingRounds,
+  selectTrainingRoundsIsLoading,
 } from 'src/app/store/training/training.selectors';
+import { loadOwnStats } from 'src/app/store/training/training.stats.actions';
+import { addNotification, setLocalStorageData } from 'src/app/store/app-config/app-config.actions';
+import { Notification, SeenTrainingBadgesEntry } from 'src/app/store/app-config/app-config.model';
+import {
+  SEEN_TRAINING_BADGES_STORAGE_KEY,
+  selectSeenTrainingBadges,
+} from 'src/app/store/app-config/app-config.selectors';
 import { PlayerTrainingSessionPage } from './player-training-session-page';
-import { historyToResults } from './player-training-session-page.utils';
+import { historyToResults, liveStatsCheckpoint } from './player-training-session-page.utils';
 
 const ME = { id: 'p1', name: 'Jean Dubois', memberId: 'mb1' };
 
@@ -88,11 +105,39 @@ function buildCurrentMatch(): TrainingCurrentMatchDto {
   };
 }
 
+function roundMatch(id: string, status: TrainingMatchStatus, isBye = false): TrainingMatchDto {
+  return {
+    id,
+    status,
+    isBye,
+    scoreA: 0,
+    scoreB: 0,
+    teamA: { id: `${id}-A`, kind: 'EPHEMERAL', members: [] },
+    teamB: isBye ? null : { id: `${id}-B`, kind: 'EPHEMERAL', members: [] },
+  };
+}
+
+/** A round whose matches have these statuses. */
+function buildRound(roundNumber: number, statuses: TrainingMatchStatus[]): TrainingRoundDto {
+  return {
+    id: `r${roundNumber}`,
+    roundNumber,
+    status: 'OPEN',
+    matches: statuses.map((status, index) => roundMatch(`r${roundNumber}m${index}`, status)),
+  };
+}
+
+/** Query string of the page URL: the training whose admin page sent the player here, if any. */
+interface PlayerPageQuery {
+  adminTraining?: string;
+}
+
 function setup(
   currentMatch: TrainingCurrentMatchDto | null = buildCurrentMatch(),
   session: TrainingSessionPublicDto = buildSession(),
-  queryParams: Record<string, string> = {},
+  queryParams: PlayerPageQuery = {},
   adminInformations: TrainingAdminSession | null = null,
+  rounds: TrainingRoundDto[] = [buildRound(1, ['VALIDATED', 'VALIDATED'])],
 ) {
   const activatedRoute = {
     paramMap: of(convertToParamMap({ sessionCode: '1234', participantCode: '4821' })),
@@ -179,6 +224,12 @@ function setup(
           { selector: selectValidateTrainingMatchError, value: null },
           { selector: selectTrainingParticipantAwaitingResync, value: false },
           { selector: selectCurrentTrainingAdminInformations, value: adminInformations },
+          { selector: selectMemberStats, value: null },
+          { selector: selectMemberStatsLive, value: false },
+          { selector: selectSeenTrainingBadges, value: [] },
+          { selector: selectTrainingRounds, value: rounds },
+          { selector: selectTrainingRoundsIsLoading, value: false },
+          { selector: selectCurrentTrainingSessionIsLoading, value: false },
         ],
       }),
     ],
@@ -191,12 +242,134 @@ function setup(
   return { fixture, store, routerMock, actions$ };
 }
 
+function buildOwnStats(): TrainingMemberStatsDto {
+  return {
+    memberId: 'mb1',
+    name: 'Jean Dubois',
+    season: {
+      id: '2026-09-01',
+      name: 'Saison 2026-2027',
+      from: '2026-09-01',
+      to: null,
+      manual: false,
+    },
+    seasons: [],
+    clubRank: 2,
+    clubSize: 3,
+    badges: [
+      { key: 'streak', tier: 0, value: 3, next: 5 },
+      { key: 'social', tier: 1, value: 10, next: 15 },
+      { key: 'unbeaten', tier: -1, value: 0, next: 1 },
+    ],
+    sessionsPlayed: 4,
+    sessionsTotal: 5,
+    played: 8,
+    wins: 7,
+    losses: 1,
+    points: 95,
+    pointsAgainst: 81,
+    goalAverage: 14,
+    bestStreak: 5,
+    currentStreak: 3,
+    form: [],
+    partners: [],
+    opponents: [],
+    history: [],
+  };
+}
+
+interface PageContext {
+  fixture: ComponentFixture<PlayerTrainingSessionPage>;
+  store: MockStore;
+}
+
+/** The own stats arrive after the page opened, with what the device has already seen. */
+function receiveOwnStats(
+  context: PageContext,
+  seen: SeenTrainingBadgesEntry[],
+  stats: TrainingMemberStatsDto = buildOwnStats(),
+  live = false,
+) {
+  const dispatchSpy = vi.spyOn(context.store, 'dispatch');
+  context.store.overrideSelector(selectSeenTrainingBadges, seen);
+  context.store.overrideSelector(selectMemberStats, stats);
+  context.store.overrideSelector(selectMemberStatsLive, live);
+  context.store.refreshState();
+  context.fixture.detectChanges();
+  return dispatchSpy;
+}
+
+/** What the websocket brings in: new rounds and match statuses, or the session status. */
+function receiveLive(
+  context: PageContext,
+  rounds: TrainingRoundDto[],
+  session: TrainingSessionPublicDto = buildSession(),
+) {
+  context.store.overrideSelector(selectTrainingRounds, rounds);
+  context.store.overrideSelector(selectCurrentTrainingSessionData, session);
+  context.store.refreshState();
+  context.fixture.detectChanges();
+}
+
+/** What the tests read from a `dispatch` spy: the actions it was called with. */
+interface DispatchCalls {
+  mock: { calls: unknown[][] };
+}
+
+/** The payload of a dispatched `addNotification`. */
+interface NotificationAction extends Action {
+  notification: Notification;
+}
+
+function countOf(dispatchSpy: DispatchCalls, type: string): number {
+  return dispatchSpy.mock.calls.filter(([action]) => (action as Action).type === type).length;
+}
+
+function clubEntry(
+  memberId: string,
+  wins: number,
+  goalAverage: number,
+  points: number,
+): TrainingClubLeaderboardEntryDto {
+  return {
+    memberId,
+    name: memberId,
+    wins,
+    losses: 1,
+    points,
+    pointsAgainst: points - goalAverage,
+    goalAverage,
+    sessionsPlayed: 3,
+  };
+}
+
 describe('historyToResults', () => {
   it('nomme toute mon équipe, coéquipiers compris', () => {
     const [result] = historyToResults([buildCurrentMatch().match!], ME.id);
 
     expect(result.myLabel).toBe('Jean Dubois · Marie Lefèvre');
     expect(result.opponentLabel).toBe('Luc Béguin · Claire Ozanne');
+  });
+});
+
+describe('liveStatsCheckpoint', () => {
+  it('is the finished last round, or the closed session', () => {
+    expect(liveStatsCheckpoint('OPEN', [])).toBeNull();
+    expect(liveStatsCheckpoint('OPEN', [buildRound(1, ['VALIDATED'])])).toBe('round:r1');
+    expect(
+      liveStatsCheckpoint('OPEN', [
+        buildRound(2, ['VALIDATED', 'ENDED']),
+        buildRound(1, ['VALIDATED']),
+      ]),
+    ).toBeNull();
+    expect(liveStatsCheckpoint('CLOSED', [buildRound(1, ['ONGOING'])])).toBe('closed');
+  });
+
+  it('is not reached by a round made only of byes', () => {
+    const round = buildRound(1, []);
+    expect(
+      liveStatsCheckpoint('OPEN', [{ ...round, matches: [roundMatch('bye', 'PENDING', true)] }]),
+    ).toBeNull();
   });
 });
 
@@ -467,6 +640,286 @@ describe('PlayerTrainingSessionPage', () => {
     expect(openSpy).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ data: { scope: 'club', highlightedId: 'mb1' } }),
+    );
+  });
+  describe('Ma saison', () => {
+    it('loads the own stats of a club member and shows « Ma saison »', () => {
+      const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+      const context = setup();
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadOwnStats({ sessionCode: '1234', participantCode: '4821' }),
+      );
+      dispatchSpy.mockRestore();
+      receiveOwnStats(context, [{ memberId: 'mb1', tiers: ['streak:0', 'social:1'] }]);
+      const element = context.fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('app-player-season-card')).not.toBeNull();
+    });
+
+    it('hides « Ma saison » for a guest', () => {
+      const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+      const guestMatch = buildCurrentMatch();
+      const context = setup({ ...guestMatch, participant: { ...ME, memberId: null } });
+
+      expect(dispatchSpy).not.toHaveBeenCalledWith(
+        loadOwnStats({ sessionCode: '1234', participantCode: '4821' }),
+      );
+      dispatchSpy.mockRestore();
+      receiveOwnStats(context, []);
+      const element = context.fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('app-player-season-card')).toBeNull();
+    });
+
+    it('ignores the stats of another member still in memory', () => {
+      const context = setup();
+      context.store.overrideSelector(selectMemberStats, { ...buildOwnStats(), memberId: 'mb9' });
+      context.store.refreshState();
+      context.fixture.detectChanges();
+
+      const element = context.fixture.nativeElement as HTMLElement;
+      expect(element.querySelector('app-player-season-card')).toBeNull();
+    });
+
+    it('opens the own stats page', () => {
+      const { fixture, routerMock } = setup();
+
+      fixture.componentInstance.openStats();
+
+      expect(routerMock.navigate).toHaveBeenCalledWith([
+        '/player/training',
+        '1234',
+        '4821',
+        'stats',
+      ]);
+    });
+  });
+
+  describe('Nouveau badge', () => {
+    const SEEN_BEFORE: SeenTrainingBadgesEntry[] = [
+      { memberId: 'mb2', tiers: [] },
+      { memberId: 'mb1', tiers: ['streak:0', 'social:0'] },
+    ];
+
+    /** The page is open and its first stats synced; the spy only sees what follows. */
+    function openPage(rounds: TrainingRoundDto[]) {
+      const context = setup(undefined, undefined, undefined, undefined, rounds);
+      const dispatchSpy = receiveOwnStats(context, SEEN_BEFORE);
+      dispatchSpy.mockClear();
+      return { context, dispatchSpy };
+    }
+
+    it('only syncs the cache when the page opens, even with a tier not seen yet', () => {
+      const dispatchSpy = receiveOwnStats(setup(), SEEN_BEFORE);
+
+      expect(countOf(dispatchSpy, addNotification.type)).toBe(0);
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        setLocalStorageData({
+          key: SEEN_TRAINING_BADGES_STORAGE_KEY,
+          value: [
+            { memberId: 'mb2', tiers: [] },
+            { memberId: 'mb1', tiers: ['streak:0', 'social:0', 'social:1'] },
+          ],
+        }),
+      );
+    });
+
+    it('shows no toast on the first visit (only seeds the cache)', () => {
+      const dispatchSpy = receiveOwnStats(setup(), []);
+
+      expect(countOf(dispatchSpy, addNotification.type)).toBe(0);
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        setLocalStorageData({
+          key: SEEN_TRAINING_BADGES_STORAGE_KEY,
+          value: [{ memberId: 'mb1', tiers: ['streak:0', 'social:1'] }],
+        }),
+      );
+    });
+
+    it('shows no toast and writes nothing when every tier was already seen', () => {
+      const dispatchSpy = receiveOwnStats(setup(), [
+        { memberId: 'mb1', tiers: ['streak:0', 'social:1'] },
+      ]);
+
+      expect(dispatchSpy).not.toHaveBeenCalled();
+    });
+
+    it('reloads the own stats once the round is over, then toasts each new tier', () => {
+      const { context, dispatchSpy } = openPage([buildRound(1, ['VALIDATED'])]);
+      const seen: SeenTrainingBadgesEntry[] = [
+        { memberId: 'mb1', tiers: ['streak:0', 'social:1'] },
+      ];
+      context.store.overrideSelector(selectSeenTrainingBadges, seen);
+      const withRound2 = (statuses: TrainingMatchStatus[]) => [
+        buildRound(1, ['VALIDATED']),
+        buildRound(2, statuses),
+      ];
+
+      receiveLive(context, withRound2(['ONGOING', 'PENDING']));
+      receiveLive(context, withRound2(['VALIDATED', 'ENDED']));
+      expect(countOf(dispatchSpy, loadOwnStats.type)).toBe(0);
+
+      receiveLive(context, withRound2(['VALIDATED', 'VALIDATED']));
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadOwnStats({ sessionCode: '1234', participantCode: '4821', live: true, refresh: true }),
+      );
+      expect(countOf(dispatchSpy, loadOwnStats.type)).toBe(1);
+
+      const stats = buildOwnStats();
+      const afterRound = receiveOwnStats(
+        context,
+        seen,
+        {
+          ...stats,
+          badges: [
+            { key: 'streak', tier: 1, value: 5, next: 8 },
+            { key: 'social', tier: 1, value: 10, next: 15 },
+            { key: 'king', tier: 0, value: 1, next: 3 },
+          ],
+        },
+        true,
+      );
+      const messages = afterRound.mock.calls
+        .map(([action]) => action as unknown as Action)
+        .filter((action) => action.type === addNotification.type)
+        .map((action) => (action as NotificationAction).notification.message);
+      expect(messages).toEqual(['Nouveau badge : En feu II', 'Nouveau badge : Roi de la soirée I']);
+      expect(afterRound).toHaveBeenCalledWith(
+        setLocalStorageData({
+          key: SEEN_TRAINING_BADGES_STORAGE_KEY,
+          value: [{ memberId: 'mb1', tiers: ['streak:0', 'social:1', 'streak:1', 'king:0'] }],
+        }),
+      );
+    });
+
+    it('reloads once per finished round, not for a correction inside it', () => {
+      const { context, dispatchSpy } = openPage([buildRound(1, ['ONGOING', 'VALIDATED'])]);
+
+      receiveLive(context, [buildRound(1, ['VALIDATED', 'VALIDATED'])]);
+      // An admin correction reopens a match then validates it again: same round, no new reload.
+      receiveLive(context, [buildRound(1, ['ONGOING', 'VALIDATED'])]);
+      receiveLive(context, [buildRound(1, ['VALIDATED', 'VALIDATED'])]);
+
+      expect(countOf(dispatchSpy, loadOwnStats.type)).toBe(1);
+    });
+
+    it('ignores the byes of the round, which are never validated', () => {
+      const { context, dispatchSpy } = openPage([buildRound(1, ['ONGOING'])]);
+      const round = buildRound(1, ['VALIDATED']);
+
+      receiveLive(context, [
+        { ...round, matches: [...round.matches, roundMatch('bye', 'PENDING', true)] },
+      ]);
+
+      expect(countOf(dispatchSpy, loadOwnStats.type)).toBe(1);
+    });
+
+    it('reloads the own stats when the session closes', () => {
+      const { context, dispatchSpy } = openPage([buildRound(1, ['VALIDATED', 'VALIDATED'])]);
+
+      receiveLive(context, [buildRound(1, ['VALIDATED', 'VALIDATED'])], {
+        ...buildSession(),
+        status: 'CLOSED',
+      });
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadOwnStats({ sessionCode: '1234', participantCode: '4821', live: true, refresh: true }),
+      );
+      expect(countOf(dispatchSpy, loadOwnStats.type)).toBe(1);
+    });
+
+    it('stays silent for stats that do not come from the live refresh, even after one', () => {
+      const { context } = openPage([buildRound(1, ['ONGOING'])]);
+      receiveLive(context, [buildRound(1, ['VALIDATED'])]);
+
+      // A slower, silent load answers after the live refresh was asked.
+      const stats = buildOwnStats();
+      const afterRound = receiveOwnStats(context, SEEN_BEFORE, {
+        ...stats,
+        badges: [...stats.badges, { key: 'king', tier: 0, value: 1, next: 3 }],
+      });
+
+      expect(countOf(afterRound, addNotification.type)).toBe(0);
+    });
+
+    it('stays silent when the page opens on a closed session', () => {
+      // Spied before the page opens: a reload fired on opening is caught too.
+      const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+      const context = setup(undefined, { ...buildSession(), status: 'CLOSED' });
+      receiveOwnStats(context, SEEN_BEFORE);
+
+      // Only the load on opening, no live refresh.
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadOwnStats({ sessionCode: '1234', participantCode: '4821' }),
+      );
+      expect(countOf(dispatchSpy, loadOwnStats.type)).toBe(1);
+      expect(countOf(dispatchSpy, addNotification.type)).toBe(0);
+      dispatchSpy.mockRestore();
+    });
+
+    it('never reloads the stats of a guest', () => {
+      const guest = { ...buildCurrentMatch(), participant: { ...ME, memberId: null } };
+      // Spied before the page opens: no load on opening either.
+      const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+      const context = setup(guest, undefined, undefined, undefined, [buildRound(1, ['ONGOING'])]);
+
+      receiveLive(context, [buildRound(1, ['VALIDATED'])], {
+        ...buildSession(),
+        status: 'CLOSED',
+      });
+
+      expect(countOf(dispatchSpy, loadOwnStats.type)).toBe(0);
+      dispatchSpy.mockRestore();
+    });
+
+    it('stays silent for what ended while the player was disconnected', () => {
+      const { context, dispatchSpy } = openPage([buildRound(1, ['ONGOING'])]);
+      const actions$ = TestBed.inject(Actions) as unknown as Subject<Action>;
+
+      // Reconnection: the reload brings a round that ended in the meantime.
+      actions$.next(resyncRequested());
+      receiveLive(context, [buildRound(1, ['VALIDATED'])]);
+      expect(countOf(dispatchSpy, loadOwnStats.type)).toBe(1);
+      // « Ma saison » stays on screen while it refreshes.
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadOwnStats({ sessionCode: '1234', participantCode: '4821', refresh: true }),
+      );
+
+      const stats = buildOwnStats();
+      const afterResync = receiveOwnStats(context, SEEN_BEFORE, {
+        ...stats,
+        badges: [...stats.badges, { key: 'king', tier: 0, value: 1, next: 3 }],
+      });
+      expect(countOf(afterResync, addNotification.type)).toBe(0);
+    });
+  });
+
+  it('club tile follows the new ranking', () => {
+    const { fixture, store } = setup();
+    // Same wins as the leader: the goal-average splits them, before the points.
+    store.overrideSelector(selectTrainingClubLeaderboard, [
+      clubEntry('mb9', 7, 20, 90),
+      clubEntry('mb1', 7, 14, 120),
+      clubEntry('mb2', 7, 14, 100),
+      clubEntry('mb3', 6, 30, 140),
+    ]);
+    store.refreshState();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.statTiles().find((t) => t.key === 'club-rank')?.value).toBe(
+      '2/4',
+    );
+
+    store.overrideSelector(selectTrainingClubLeaderboard, [
+      clubEntry('mb9', 7, 20, 90),
+      clubEntry('mb2', 7, 14, 100),
+      clubEntry('mb1', 7, 14, 100),
+    ]);
+    store.refreshState();
+    fixture.detectChanges();
+
+    // Same wins, goal-average and points: the place is shared.
+    expect(fixture.componentInstance.statTiles().find((t) => t.key === 'club-rank')?.value).toBe(
+      '2/3',
     );
   });
 });

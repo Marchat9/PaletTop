@@ -1,0 +1,181 @@
+<div class="member-stats">
+  <app-card>
+    <div class="kpis">
+      @for (tile of tiles(); track tile.label) {
+        <app-info-tile [icon]="tile.icon" [label]="tile.label" [value]="tile.value" />
+      }
+    </div>
+  </app-card>
+
+  <app-card>
+    <section class="stats-card form-card">
+      <div class="card-title">
+        <app-icon name="show_chart" iconClass="title-icon" [ariaHidden]="true" />
+        <h2>Forme</h2>
+      </div>
+      <p class="description">
+        Rang obtenu à chaque séance de la période (barre haute = bien classé), avec le bilan
+        victoires-défaites.
+      </p>
+
+      @if (formBars().length === 0) {
+        <p class="empty">Aucune séance sur cette période.</p>
+      } @else {
+        <div class="form-hint">
+          <app-icon name="swipe" iconClass="hint-icon" [ariaHidden]="true" />
+          {{ formHint() }}
+        </div>
+        <div #formScroll class="form-scroll" appDragScroll>
+          <ol class="form-bars">
+            @for (bar of formBars(); track bar.key) {
+              <li
+                class="form-bar"
+                [class.first]="bar.first"
+                [class.absent]="bar.absent"
+                [attr.title]="bar.title"
+                [attr.aria-label]="bar.title"
+              >
+                <span class="form-fill" [style.height.%]="bar.absent ? null : bar.height">
+                  @if (bar.score) {
+                    <span class="form-score" aria-hidden="true">{{ bar.score }}</span>
+                  }
+                </span>
+                <span class="form-rank" aria-hidden="true">
+                  @if (bar.rank) {
+                    {{ bar.rank }}/{{ bar.of }}
+                  } @else {
+                    abs.
+                  }
+                </span>
+                <span class="form-date" aria-hidden="true">{{ bar.date }}</span>
+              </li>
+            }
+          </ol>
+        </div>
+      }
+    </section>
+  </app-card>
+
+  <div class="two-columns">
+    @for (card of duoCards(); track card.icon) {
+      <app-card>
+        <section class="stats-card duo-card">
+          <div class="card-title">
+            <app-icon [name]="card.icon" iconClass="title-icon" [ariaHidden]="true" />
+            <h2>{{ card.title }}</h2>
+          </div>
+          <p class="description">{{ card.description }}</p>
+
+          @if (card.rows.length === 0) {
+            <p class="empty">Pas encore assez de matchs ensemble</p>
+          } @else {
+            <table class="stats-table">
+              <thead>
+                <tr>
+                  <th class="col-name" scope="col">{{ card.nameLabel }}</th>
+                  <th class="col-stat" scope="col"><abbr title="Matchs">M</abbr></th>
+                  <th class="col-stat" scope="col">
+                    <abbr title="Victoires-défaites">V-D</abbr>
+                  </th>
+                  <th class="col-stat col-rate" scope="col">
+                    <abbr title="Pourcentage de victoires">% V</abbr>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of card.rows; track row.memberId) {
+                  <tr>
+                    <td class="col-name">
+                      <span class="name">{{ row.name }}</span>
+                    </td>
+                    <td class="col-stat">{{ row.played }}</td>
+                    <td class="col-stat">{{ row.record }}</td>
+                    <td class="col-stat col-rate">
+                      <span class="rate">
+                        <span class="rate-bar" aria-hidden="true">
+                          <span class="rate-fill" [style.width.%]="row.winRate"></span>
+                        </span>
+                        {{ row.winRate }} %
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      </app-card>
+    }
+  </div>
+
+  <app-card>
+    <section class="stats-card badges-card">
+      <div class="card-title">
+        <app-icon name="workspace_premium" iconClass="title-icon" [ariaHidden]="true" />
+        <h2>
+          Badges <span class="count">({{ earnedBadges() }}/{{ stats().badges.length }})</span>
+        </h2>
+      </div>
+      <p class="description">
+        Gagnés une fois, gardés pour toujours. Trois niveaux : bronze, argent, or.
+      </p>
+      <div class="badges">
+        @for (badge of stats().badges; track badge.key) {
+          <app-training-badge [badge]="badge" variant="full" />
+        }
+      </div>
+    </section>
+  </app-card>
+
+  <app-card>
+    <section class="stats-card history-card">
+      <div class="card-title">
+        <app-icon name="history" iconClass="title-icon" [ariaHidden]="true" />
+        <h2>
+          Séances <span class="count">({{ history().length }})</span>
+        </h2>
+      </div>
+
+      @if (history().length === 0) {
+        <p class="empty">Aucune séance jouée sur cette période.</p>
+      } @else {
+        <div class="table-scroll">
+          <table class="stats-table history-table">
+            <thead>
+              <tr>
+                <th class="col-date" scope="col">Date</th>
+                <th class="col-stat" scope="col"><abbr title="Matchs">M</abbr></th>
+                <th class="col-stat" scope="col"><abbr title="Victoires-défaites">V-D</abbr></th>
+                <th class="col-stat" scope="col"><abbr title="Goal-average">GA</abbr></th>
+                <th class="col-stat" scope="col"><abbr title="Points marqués">Pts</abbr></th>
+                <th class="col-stat" scope="col">Rang</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of history(); track row.sessionCode) {
+                <tr>
+                  <td class="col-date">
+                    <time [attr.datetime]="row.day">
+                      <span class="date-long">{{ row.date }}</span>
+                      <span class="date-short">{{ row.shortDate }}</span>
+                    </time>
+                  </td>
+                  <td class="col-stat">{{ row.played }}</td>
+                  <td class="col-stat">{{ row.record }}</td>
+                  <td class="col-stat">{{ row.goalAverage }}</td>
+                  <td class="col-stat">{{ row.points }}</td>
+                  <td class="col-stat">
+                    @if (row.won) {
+                      <app-icon name="emoji_events" iconClass="crown" [ariaHidden]="true" />
+                    }
+                    {{ row.rank }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  </app-card>
+</div>

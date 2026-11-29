@@ -139,10 +139,25 @@ describe('AdminTrainingPage', () => {
     fixture.componentInstance.openMemberStats(null);
     fixture.componentInstance.openMemberStats('M2');
 
+    // The period of the ranking goes along.
     expect(routerMock.navigate.mock.calls).toEqual([
-      [['/admin/training/ABCD/stats/M1']],
-      [['/admin/training/ABCD/stats/M2']],
+      [['/admin/training/ABCD/stats/M1'], { queryParams: { seasonId: '2026-09-01' } }],
+      [['/admin/training/ABCD/stats/M2'], { queryParams: { seasonId: '2026-09-01' } }],
     ]);
+  });
+
+  it('opens the statistics over every session when the ranking shows them all', () => {
+    const { fixture, store, routerMock } = setup();
+    store.overrideSelector(selectCurrentTrainingData, training);
+    store.overrideSelector(selectClubRanking, { ...ranking, seasonId: 'all' });
+    store.refreshState();
+    fixture.detectChanges();
+
+    fixture.componentInstance.openMemberStats('M1');
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/training/ABCD/stats/M1'], {
+      queryParams: { seasonId: 'all' },
+    });
   });
 
   it('dates the club ranking PDF by its latest session with a validated match', async () => {

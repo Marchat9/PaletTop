@@ -346,9 +346,25 @@ export const selectMemberStats = createSelector(
   selectTrainingState,
   (state) => state.memberStats.data,
 );
+export const selectMemberStatsLive = createSelector(
+  selectTrainingState,
+  (state) => state.memberStatsLive,
+);
+export const selectMemberStatsErrorStatus = createSelector(
+  selectTrainingState,
+  (state) => state.memberStatsErrorStatus,
+);
 export const selectMemberStatsLoading = createSelector(
   selectTrainingState,
   (state) => state.memberStats.isLoading,
+);
+export const selectOwnStatsSeasonId = createSelector(
+  selectTrainingState,
+  (state) => state.ownStatsSeasonId,
+);
+export const selectMemberStatsError = createSelector(
+  selectTrainingState,
+  (state) => state.memberStats.error,
 );
 export const selectManageSeasonLoading = createSelector(
   selectTrainingState,

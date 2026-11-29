@@ -56,6 +56,7 @@ import {
   loadMemberStatsFailure,
   loadMemberStatsSuccess,
   loadOwnStats,
+  loadOwnStatsUnavailable,
   manageSeasonFailure,
   manageSeasonSuccess,
   resumeAutomaticSeasons,
@@ -680,7 +681,7 @@ describe('trainingReducer', () => {
         initialTrainingState,
         loadOwnStats({ sessionCode: '123456', participantCode: '1111' }),
       );
-      const loaded = trainingReducer(adminLoading, loadMemberStatsSuccess({ stats }));
+      const loaded = trainingReducer(adminLoading, loadMemberStatsSuccess({ stats, live: false }));
 
       expect(adminLoading.memberStats.isLoading).toBe(true);
       expect(playerLoading.memberStats.isLoading).toBe(true);
@@ -688,7 +689,10 @@ describe('trainingReducer', () => {
     });
 
     it('does not show another member while the member picked loads', () => {
-      const loaded = trainingReducer(initialTrainingState, loadMemberStatsSuccess({ stats }));
+      const loaded = trainingReducer(
+        initialTrainingState,
+        loadMemberStatsSuccess({ stats, live: false }),
+      );
 
       expect(
         trainingReducer(loaded, loadMemberStats({ memberId: 'member-2' })).memberStats.data,
@@ -699,11 +703,76 @@ describe('trainingReducer', () => {
       ).toEqual(stats);
     });
 
+    it('does not show the stats of someone else while the player own stats load', () => {
+      const loaded = trainingReducer(
+        initialTrainingState,
+        loadMemberStatsSuccess({ stats, live: false }),
+      );
+      const codes = { sessionCode: '123456', participantCode: '1111' };
+
+      expect(trainingReducer(loaded, loadOwnStats(codes)).memberStats.data).toBeNull();
+      expect(
+        trainingReducer(loaded, loadOwnStats({ ...codes, seasonId: 'all' })).memberStats.data,
+      ).toEqual(stats);
+    });
+
+    it('keeps the player own stats on screen while they refresh (end of round, resync)', () => {
+      const loaded = trainingReducer(
+        initialTrainingState,
+        loadMemberStatsSuccess({ stats, live: false }),
+      );
+      const codes = { sessionCode: '123456', participantCode: '1111' };
+
+      const refreshing = trainingReducer(loaded, loadOwnStats({ ...codes, refresh: true }));
+
+      expect(refreshing.memberStats.data).toEqual(stats);
+      expect(refreshing.memberStats.isLoading).toBe(true);
+    });
+
+    it('remembers the season the player picked last for their own stats', () => {
+      const codes = { sessionCode: '123456', participantCode: '1111' };
+      const first = trainingReducer(initialTrainingState, loadOwnStats(codes));
+      const picked = trainingReducer(first, loadOwnStats({ ...codes, seasonId: 'all' }));
+
+      expect(initialTrainingState.ownStatsSeasonId).toBeNull();
+      expect(first.ownStatsSeasonId).toBeNull();
+      expect(picked.ownStatsSeasonId).toBe('all');
+      expect(trainingReducer(picked, loadOwnStats(codes)).ownStatsSeasonId).toBeNull();
+      expect(trainingReducer(picked, resetTraining()).ownStatsSeasonId).toBeNull();
+    });
+
+    it('ends the player own stats loading without an error when they have none', () => {
+      const loading = trainingReducer(
+        initialTrainingState,
+        loadOwnStats({ sessionCode: '123456', participantCode: '1111' }),
+      );
+
+      expect(trainingReducer(loading, loadOwnStatsUnavailable()).memberStats).toEqual({
+        data: null,
+        isLoading: false,
+        error: null,
+      });
+    });
+
+    it('remembers whether the stats on screen come from a live refresh', () => {
+      const codes = { sessionCode: '123456', participantCode: '1111' };
+      const live = trainingReducer(
+        trainingReducer(initialTrainingState, loadOwnStats({ ...codes, live: true })),
+        loadMemberStatsSuccess({ stats, live: true }),
+      );
+
+      expect(live.memberStatsLive).toBe(true);
+      expect(
+        trainingReducer(live, loadMemberStatsSuccess({ stats, live: false })).memberStatsLive,
+      ).toBe(false);
+      expect(trainingReducer(live, loadOwnStats(codes)).memberStatsLive).toBe(false);
+    });
+
     it('keeps the member stats loading error', () => {
       const loading = trainingReducer(initialTrainingState, loadMemberStats({ memberId: 'x' }));
       const failed = trainingReducer(
         loading,
-        loadMemberStatsFailure({ error: 'Membre introuvable.' }),
+        loadMemberStatsFailure({ error: 'Membre introuvable.', status: 404 }),
       );
 
       expect(failed.memberStats).toEqual({
@@ -711,6 +780,10 @@ describe('trainingReducer', () => {
         isLoading: false,
         error: 'Membre introuvable.',
       });
+      expect(failed.memberStatsErrorStatus).toBe(404);
+      expect(
+        trainingReducer(failed, loadMemberStats({ memberId: 'x' })).memberStatsErrorStatus,
+      ).toBe(null);
     });
 
     it('tracks the season management call', () => {
@@ -732,7 +805,7 @@ describe('trainingReducer', () => {
     it('forgets the stats when the training changes', () => {
       const loaded = trainingReducer(
         trainingReducer(initialTrainingState, loadClubRankingSuccess({ ranking })),
-        loadMemberStatsSuccess({ stats }),
+        loadMemberStatsSuccess({ stats, live: false }),
       );
       const reset = trainingReducer(loaded, resetTraining());
 

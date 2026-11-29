@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { TrainingBadgeDto } from 'src/app/store/training/training.models';
-import { TrainingBadge } from './training-badge';
+import { TrainingBadge, trainingBadgeTitle } from './training-badge';
 
 function setup(badge: TrainingBadgeDto, variant: 'mini' | 'full' = 'full') {
   const fixture = TestBed.createComponent(TrainingBadge);
@@ -46,5 +46,16 @@ describe('TrainingBadge', () => {
     expect(mini.classList).toContain('bronze');
     expect(mini.getAttribute('aria-label')).toBe('En feu · bronze');
     expect(element.querySelector('.name')).toBeNull();
+  });
+});
+
+describe('trainingBadgeTitle', () => {
+  it('names the badge with its level', () => {
+    expect(trainingBadgeTitle({ key: 'social', tier: 1, value: 10, next: 15 })).toBe(
+      'Rassembleur II',
+    );
+    expect(trainingBadgeTitle({ key: 'king', tier: 2, value: 5, next: null })).toBe(
+      'Roi de la soirée III',
+    );
   });
 });

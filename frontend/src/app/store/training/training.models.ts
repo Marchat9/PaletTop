@@ -386,6 +386,15 @@ export interface TrainingState {
   clubRanking: ApiCall<Nullable<TrainingClubRankingDto>>;
   /** Statistics of one member: read by the admin, or by the player themself. */
   memberStats: ApiCall<Nullable<TrainingMemberStatsDto>>;
+  /** The member stats come from a live refresh of the player page (end of round, close). */
+  memberStatsLive: boolean;
+  /** HTTP status of the last member stats refusal (400: a season the server does not know). */
+  memberStatsErrorStatus: number | null;
+  /**
+   * Season of the player's own stats asked last (null: the current one). The answers of an
+   * earlier pick, still in flight, are dropped: the page waits for this one.
+   */
+  ownStatsSeasonId: string | null;
   /** Starting a manual season, or going back to automatic seasons. */
   manageSeason: ApiCall<null>;
 }

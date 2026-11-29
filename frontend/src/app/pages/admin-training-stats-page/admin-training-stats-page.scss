@@ -1,0 +1,45 @@
+.admin-training-stats-page {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 6.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  @media (width < 375px) {
+    padding: 1.5rem 0.75rem 6.2rem;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+      min-width: 13rem;
+
+      @media (width < 600px) {
+        width: 100%;
+      }
+    }
+
+    .field-label {
+      font-family: var(--font-label);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--color-primary);
+    }
+  }
+
+  .empty {
+    margin: 0;
+    text-align: center;
+    color: var(--color-on-surface-variant);
+  }
+}

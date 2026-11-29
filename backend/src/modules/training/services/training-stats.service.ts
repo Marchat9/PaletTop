@@ -128,7 +128,12 @@ export class TrainingStatsService {
 function sessionsOf(matches: TrainingMatch[]): PeriodSession[] {
     const sessions = new Map<string, PeriodSession>();
     for (const { session } of matches) {
-        sessions.set(session.id, { id: session.id, code: session.code, date: session.date });
+        sessions.set(session.id, {
+            id: session.id,
+            code: session.code,
+            date: session.date,
+            status: session.status,
+        });
     }
     return [...sessions.values()];
 }

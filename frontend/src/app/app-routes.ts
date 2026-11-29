@@ -115,6 +115,14 @@ const trainingRoutes: Routes = [
       ),
   },
   {
+    path: 'admin/training/:trainingCode/stats/:memberId',
+    canActivate: [trainingAdminGuard],
+    loadComponent: () =>
+      import('./pages/admin-training-stats-page/admin-training-stats-page').then(
+        (m) => m.AdminTrainingStatsPage,
+      ),
+  },
+  {
     path: 'player/training',
     loadComponent: connectionPage,
     data: { [CONNECTION_ROUTE_DATA_KEY]: PLAYER_TRAINING_CONNECTION },
@@ -124,6 +132,13 @@ const trainingRoutes: Routes = [
     loadComponent: () =>
       import('./pages/player-training-session-page/player-training-session-page').then(
         (m) => m.PlayerTrainingSessionPage,
+      ),
+  },
+  {
+    path: 'player/training/:sessionCode/:participantCode/stats',
+    loadComponent: () =>
+      import('./pages/player-training-stats-page/player-training-stats-page').then(
+        (m) => m.PlayerTrainingStatsPage,
       ),
   },
 ];

@@ -3,7 +3,7 @@ import { provideMockActions } from '@ngrx/effects/testing';
 import { Action } from '@ngrx/store';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { HttpErrorResponse } from '@angular/common/http';
-import { of, ReplaySubject, throwError } from 'rxjs';
+import { of, ReplaySubject, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TrainingService } from 'src/app/services/training.service';
 import { TrainingStatsService } from 'src/app/services/training-stats.service';
@@ -19,8 +19,11 @@ import {
   loadClubRanking,
   loadClubRankingFailure,
   loadClubRankingSuccess,
+  loadMemberStats,
+  loadMemberStatsFailure,
   loadMemberStatsSuccess,
   loadOwnStats,
+  loadOwnStatsUnavailable,
   manageSeasonFailure,
   manageSeasonSuccess,
   startManualSeason,
@@ -42,6 +45,7 @@ import {
 } from './training.admin.actions';
 import {
   selectCurrentTrainingAdminInformations,
+  selectOwnStatsSeasonId,
   selectTrainingParticipantCurrentMatch,
   selectTrainingRounds,
 } from './training.selectors';
@@ -295,13 +299,18 @@ describe('TrainingEffects', () => {
                 selector: selectCurrentTrainingAdminInformations,
                 value: { code: 'CLUB-1', password: 'secret' },
               },
+              { selector: selectOwnStatsSeasonId, value: null },
             ],
           }),
           { provide: TrainingService, useValue: {} },
           { provide: TrainingStatsService, useValue: statsService },
         ],
       });
-      return { actions$, effects: TestBed.inject(TrainingEffects) };
+      return {
+        actions$,
+        effects: TestBed.inject(TrainingEffects),
+        store: TestBed.inject(MockStore),
+      };
     }
 
     it('manageSeasonSuccess dispatches loadClubRanking with the newest season id', () => {
@@ -321,7 +330,8 @@ describe('TrainingEffects', () => {
     it('loadOwnStats calls getOwnStats with the session and participant codes', () => {
       const stats = { memberId: 'member-1', name: 'Jean' } as TrainingMemberStatsDto;
       const statsService = { getOwnStats: vi.fn(() => of(stats)) };
-      const { actions$, effects } = setupStats(statsService);
+      const { actions$, effects, store } = setupStats(statsService);
+      store.overrideSelector(selectOwnStatsSeasonId, 'all');
       const emitted: Action[] = [];
       effects.loadOwnStats$.subscribe((action) => emitted.push(action));
 
@@ -330,7 +340,168 @@ describe('TrainingEffects', () => {
       );
 
       expect(statsService.getOwnStats).toHaveBeenCalledWith('123456', '1111', 'all');
-      expect(emitted).toEqual([loadMemberStatsSuccess({ stats })]);
+      expect(emitted).toEqual([loadMemberStatsSuccess({ stats, live: false })]);
+    });
+
+    it('loadOwnStats carries the live refresh to its success', () => {
+      const stats = { memberId: 'member-1', name: 'Jean' } as TrainingMemberStatsDto;
+      const statsService = { getOwnStats: vi.fn(() => of(stats)) };
+      const { actions$, effects } = setupStats(statsService);
+      const emitted: Action[] = [];
+      effects.loadOwnStats$.subscribe((action) => emitted.push(action));
+
+      actions$.next(loadOwnStats({ sessionCode: '123456', participantCode: '1111', live: true }));
+
+      expect(emitted).toEqual([loadMemberStatsSuccess({ stats, live: true })]);
+    });
+
+    describe('a silent and a live own stats load in flight together', () => {
+      const codes = { sessionCode: '123456', participantCode: '1111' };
+      const before = { memberId: 'member-1', name: 'Avant' } as TrainingMemberStatsDto;
+      const after = { memberId: 'member-1', name: 'Après' } as TrainingMemberStatsDto;
+
+      /** Each request answers when its subject emits: the test picks the order. */
+      function setupInFlight() {
+        const answers: Subject<TrainingMemberStatsDto>[] = [];
+        const statsService = {
+          getOwnStats: vi.fn(() => {
+            const answer = new Subject<TrainingMemberStatsDto>();
+            answers.push(answer);
+            return answer;
+          }),
+        };
+        const { actions$, effects } = setupStats(statsService);
+        const emitted: Action[] = [];
+        effects.loadOwnStats$.subscribe((action) => emitted.push(action));
+        const answer = (index: number, stats: TrainingMemberStatsDto) => {
+          answers[index].next(stats);
+          answers[index].complete();
+        };
+        return { actions$, emitted, answer };
+      }
+
+      it('a resync during a live load does not lose the live answer', () => {
+        const { actions$, emitted, answer } = setupInFlight();
+
+        actions$.next(loadOwnStats({ ...codes, live: true, refresh: true }));
+        actions$.next(loadOwnStats({ ...codes, refresh: true }));
+        answer(0, after);
+        answer(1, after);
+
+        expect(emitted).toEqual([
+          loadMemberStatsSuccess({ stats: after, live: true }),
+          loadMemberStatsSuccess({ stats: after, live: false }),
+        ]);
+      });
+
+      it('a live load after a resync answers after the silent one, which syncs first', () => {
+        const { actions$, emitted, answer } = setupInFlight();
+
+        actions$.next(loadOwnStats({ ...codes, refresh: true }));
+        actions$.next(loadOwnStats({ ...codes, live: true, refresh: true }));
+        answer(0, before);
+        answer(1, after);
+
+        expect(emitted).toEqual([
+          loadMemberStatsSuccess({ stats: before, live: false }),
+          loadMemberStatsSuccess({ stats: after, live: true }),
+        ]);
+      });
+    });
+
+    describe('the player picks a season, then another one before the first answers', () => {
+      const codes = { sessionCode: '123456', participantCode: '1111' };
+      const seasonA = { memberId: 'member-1', name: 'Saison A' } as TrainingMemberStatsDto;
+      const seasonB = { memberId: 'member-1', name: 'Saison B' } as TrainingMemberStatsDto;
+
+      /** Each request answers (or fails) when its subject does: the test picks the order. */
+      function setupPicks() {
+        const answers: Subject<TrainingMemberStatsDto>[] = [];
+        const statsService = {
+          getOwnStats: vi.fn(() => {
+            const answer = new Subject<TrainingMemberStatsDto>();
+            answers.push(answer);
+            return answer;
+          }),
+        };
+        const { actions$, effects, store } = setupStats(statsService);
+        const emitted: Action[] = [];
+        effects.loadOwnStats$.subscribe((action) => emitted.push(action));
+        // The reducer remembers the last pick as soon as it is dispatched.
+        actions$.next(loadOwnStats({ ...codes, seasonId: 'A' }));
+        actions$.next(loadOwnStats({ ...codes, seasonId: 'B' }));
+        store.overrideSelector(selectOwnStatsSeasonId, 'B');
+        store.refreshState();
+        return { answers, emitted };
+      }
+
+      it('drops the answer of the abandoned season and keeps the last one', () => {
+        const { answers, emitted } = setupPicks();
+
+        answers[0].next(seasonA);
+        answers[0].complete();
+
+        expect(emitted).toEqual([]);
+
+        answers[1].next(seasonB);
+        answers[1].complete();
+
+        expect(emitted).toEqual([loadMemberStatsSuccess({ stats: seasonB, live: false })]);
+      });
+
+      it('does not report the failure of the abandoned season', () => {
+        const { answers, emitted } = setupPicks();
+
+        answers[0].error(new HttpErrorResponse({ status: 500, error: { message: 'Panne' } }));
+        answers[1].next(seasonB);
+        answers[1].complete();
+
+        expect(emitted).toEqual([loadMemberStatsSuccess({ stats: seasonB, live: false })]);
+      });
+
+      it('still reports the failure of the last season picked', () => {
+        const { answers, emitted } = setupPicks();
+
+        answers[0].next(seasonA);
+        answers[0].complete();
+        answers[1].error(new HttpErrorResponse({ status: 500, error: { message: 'Panne' } }));
+
+        expect(emitted).toEqual([
+          loadMemberStatsFailure({ error: expect.any(String), status: 500 }),
+        ]);
+      });
+    });
+
+    it('loadMemberStats failure carries the HTTP status (a season the server refuses)', () => {
+      const statsService = {
+        getMemberStats: vi.fn(() =>
+          throwError(
+            () => new HttpErrorResponse({ status: 400, error: { message: 'Saison introuvable.' } }),
+          ),
+        ),
+      };
+      const { actions$, effects } = setupStats(statsService);
+      const emitted: Action[] = [];
+      effects.loadMemberStats$.subscribe((action) => emitted.push(action));
+
+      actions$.next(loadMemberStats({ memberId: 'M1', seasonId: '1999-09-01' }));
+
+      expect(emitted).toEqual([loadMemberStatsFailure({ error: expect.any(String), status: 400 })]);
+    });
+
+    it('loadOwnStats ends quietly when the participant has no stats (a guest)', () => {
+      const statsService = {
+        getOwnStats: vi.fn(() =>
+          throwError(() => new HttpErrorResponse({ status: 404, error: { message: 'Invité' } })),
+        ),
+      };
+      const { actions$, effects } = setupStats(statsService);
+      const emitted: Action[] = [];
+      effects.loadOwnStats$.subscribe((action) => emitted.push(action));
+
+      actions$.next(loadOwnStats({ sessionCode: '123456', participantCode: '1111' }));
+
+      expect(emitted).toEqual([loadOwnStatsUnavailable()]);
     });
 
     it('loads the club ranking with the admin code and password', () => {

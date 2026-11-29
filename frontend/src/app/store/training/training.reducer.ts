@@ -113,6 +113,7 @@ import {
   loadMemberStatsFailure,
   loadMemberStatsSuccess,
   loadOwnStats,
+  loadOwnStatsUnavailable,
   manageSeasonFailure,
   manageSeasonSuccess,
   resumeAutomaticSeasons,
@@ -182,6 +183,9 @@ export const initialTrainingState: TrainingState = {
   participantAwaitingResync: false,
   clubRanking: { data: null, isLoading: false, error: null },
   memberStats: { data: null, isLoading: false, error: null },
+  memberStatsLive: false,
+  memberStatsErrorStatus: null,
+  ownStatsSeasonId: null,
   manageSeason: { data: null, isLoading: false, error: null },
 };
 
@@ -1122,6 +1126,9 @@ export const trainingReducer = createReducer(
     clubLeaderboard: initialTrainingState.clubLeaderboard,
     clubRanking: initialTrainingState.clubRanking,
     memberStats: initialTrainingState.memberStats,
+    memberStatsLive: false,
+    memberStatsErrorStatus: null,
+    ownStatsSeasonId: null,
     manageSeason: initialTrainingState.manageSeason,
     lastCheckedInParticipant: null,
   })),
@@ -1143,22 +1150,39 @@ export const trainingReducer = createReducer(
   // Another member's statistics are not shown while those of the member picked load.
   on(loadMemberStats, (state, { memberId }) => ({
     ...state,
+    memberStatsErrorStatus: null,
     memberStats: {
       data: state.memberStats.data?.memberId === memberId ? state.memberStats.data : null,
       isLoading: true,
       error: null,
     },
   })),
-  on(loadOwnStats, (state) => ({
+  // The member is unknown before the answer: a first load starts empty (the stats in memory may be
+  // another member's, seen by the admin), a change of period or a refresh of the same participant
+  // keeps the player's own on screen (« Ma saison » does not blink at every end of round).
+  on(loadOwnStats, (state, { seasonId, refresh }) => ({
     ...state,
-    memberStats: { ...state.memberStats, isLoading: true, error: null },
+    memberStatsErrorStatus: null,
+    memberStatsLive: false,
+    ownStatsSeasonId: seasonId ?? null,
+    memberStats: {
+      data: seasonId || refresh ? state.memberStats.data : null,
+      isLoading: true,
+      error: null,
+    },
   })),
-  on(loadMemberStatsSuccess, (state, { stats }) => ({
+  on(loadOwnStatsUnavailable, (state) => ({
+    ...state,
+    memberStats: { data: null, isLoading: false, error: null },
+  })),
+  on(loadMemberStatsSuccess, (state, { stats, live }) => ({
     ...state,
     memberStats: { data: stats, isLoading: false, error: null },
+    memberStatsLive: live,
   })),
-  on(loadMemberStatsFailure, (state, { error }) => ({
+  on(loadMemberStatsFailure, (state, { error, status }) => ({
     ...state,
+    memberStatsErrorStatus: status,
     memberStats: { ...state.memberStats, isLoading: false, error },
   })),
   on(startManualSeason, resumeAutomaticSeasons, (state) => ({

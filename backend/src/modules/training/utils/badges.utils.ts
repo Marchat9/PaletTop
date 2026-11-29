@@ -35,6 +35,8 @@ export interface MemberSessionResult {
     rank: number;
     played: number;
     losses: number;
+    /** Whether the session is closed: its final rank is only known then. */
+    closed: boolean;
 }
 
 /**
@@ -48,7 +50,9 @@ export function computeBadges(
 ): TrainingBadgeDto[] {
     const values: Record<TrainingBadgeKey, number> = {
         [TrainingBadgeKey.STREAK]: bestWinStreak(matches),
-        [TrainingBadgeKey.KING]: sessions.filter((result) => result.rank === 1).length,
+        // Earned at the close of the session: until then, the first place can still change.
+        [TrainingBadgeKey.KING]: sessions.filter((result) => result.closed && result.rank === 1)
+            .length,
         [TrainingBadgeKey.ASSIDUOUS]: sessions.filter((result) => result.played > 0).length,
         [TrainingBadgeKey.UNBEATEN]: sessions.filter(
             (result) => result.played >= UNBEATEN_MIN_MATCHES && result.losses === 0,

@@ -44,16 +44,30 @@ export const loadMemberStats = createAction(
   '[Training Stats] Load Member Stats',
   props<{ memberId: string; seasonId?: string }>(),
 );
+/** The player's own statistics to load, from their session and participant codes. */
+export interface LoadOwnStatsRequest {
+  sessionCode: string;
+  participantCode: string;
+  seasonId?: string;
+  /** Refreshed at the end of a round or at the close: its new badge tiers get a toast. */
+  live?: boolean;
+  /** The same participant reloaded (live, resync): the stats on screen stay until the answer. */
+  refresh?: boolean;
+}
+
 export const loadOwnStats = createAction(
   '[Training Stats] Load Own Stats',
-  props<{ sessionCode: string; participantCode: string; seasonId?: string }>(),
+  props<LoadOwnStatsRequest>(),
 );
 export const loadMemberStatsSuccess = createAction(
   '[Training Stats] Load Member Stats Success',
-  props<{ stats: TrainingMemberStatsDto }>(),
+  props<{ stats: TrainingMemberStatsDto; live: boolean }>(),
 );
+/** The participant has no statistics (a guest): nothing to show, and no error either. */
+export const loadOwnStatsUnavailable = createAction('[Training Stats] Load Own Stats Unavailable');
+/** `status`: HTTP status of the refusal, null without an answer (network). */
 export const loadMemberStatsFailure = createAction(
   '[Training Stats] Load Member Stats Failure',
-  props<{ error: string }>(),
+  props<{ error: string; status: number | null }>(),
 );
 // -------------------------------------------------------

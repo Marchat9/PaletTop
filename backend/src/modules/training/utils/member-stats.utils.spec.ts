@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TrainingMatch } from 'src/entities/training-match.entity';
 import { MatchStatus } from 'src/enum/status.enum';
+import { TrainingSessionStatus } from 'src/enum/training.enum';
 import { buildMemberStats, collectMemberHistory, PeriodSession } from './member-stats.utils';
 
 interface TestPlayer {
@@ -28,8 +29,12 @@ function guest(id: string): TestPlayer {
 
 let sequence = 0;
 
-function session(id: string, day: string): PeriodSession {
-    return { id, code: `C-${id}`, date: new Date(`${day}T18:00:00Z`) };
+function session(
+    id: string,
+    day: string,
+    status: TrainingSessionStatus = TrainingSessionStatus.CLOSED,
+): PeriodSession {
+    return { id, code: `C-${id}`, date: new Date(`${day}T18:00:00Z`), status };
 }
 
 function match(
@@ -47,7 +52,12 @@ function match(
         scoreA,
         scoreB,
         createdAt: new Date(playedIn.date.getTime() + sequence * 1000),
-        session: { id: playedIn.id, code: playedIn.code, date: playedIn.date },
+        session: {
+            id: playedIn.id,
+            code: playedIn.code,
+            date: playedIn.date,
+            status: playedIn.status,
+        },
         teamA: { members: a },
         teamB: b === null ? null : { members: b },
     } as unknown as TrainingMatch;
@@ -222,8 +232,19 @@ describe('collectMemberHistory', () => {
             { sessionId: 's2', won: false, scored: 4, conceded: 13, partnerIds: [] },
         ]);
         expect(history.sessions).toEqual([
-            { sessionId: 's1', rank: 1, played: 1, losses: 0 },
-            { sessionId: 's2', rank: 2, played: 1, losses: 1 },
+            { sessionId: 's1', rank: 1, played: 1, losses: 0, closed: true },
+            { sessionId: 's2', rank: 2, played: 1, losses: 1, closed: true },
+        ]);
+    });
+
+    it('tells whether each session is closed', () => {
+        const open = session('s4', '2026-10-22', TrainingSessionStatus.OPEN);
+        const matches = [match(open, [member('ME', 's4')], 13, [member('X', 's4')], 2)];
+
+        const history = collectMemberHistory('ME', matches, [open]);
+
+        expect(history.sessions).toEqual([
+            { sessionId: 's4', rank: 1, played: 1, losses: 0, closed: false },
         ]);
     });
 });

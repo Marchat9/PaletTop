@@ -1,0 +1,85 @@
+:host {
+  display: flex;
+  min-width: 0;
+}
+
+.season-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+
+  .season-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    ::ng-deep .season-icon {
+      color: var(--color-primary);
+    }
+
+    h3 {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: 1.1rem;
+      color: var(--color-on-surface);
+    }
+
+    .season-name {
+      margin-left: auto;
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-align: right;
+      color: var(--color-on-surface-variant);
+    }
+  }
+
+  .season-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.8rem 1.4rem;
+
+    .season-stat {
+      display: flex;
+      flex-direction: column;
+
+      strong {
+        font-family: var(--font-headline);
+        font-size: 1.4rem;
+        color: var(--color-primary);
+      }
+
+      span {
+        font-size: 0.72rem;
+        color: var(--color-on-surface-variant);
+      }
+    }
+
+    .season-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+
+      ::ng-deep .mini {
+        width: 1.8rem;
+        height: 1.8rem;
+
+        .medal-icon {
+          font-size: 1.1rem;
+        }
+      }
+    }
+
+    .season-link {
+      margin-left: auto;
+
+      @media (width < 700px) {
+        margin-left: 0;
+      }
+    }
+  }
+}

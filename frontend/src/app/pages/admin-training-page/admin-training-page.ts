@@ -347,7 +347,10 @@ export class AdminTrainingPage implements OnInit {
     if (!trainingCode || !target) {
       return;
     }
-    this.router.navigate([`/admin/training/${trainingCode}/stats/${target}`]);
+    // The period shown goes along: the stats open on the same one.
+    this.router.navigate([`/admin/training/${trainingCode}/stats/${target}`], {
+      queryParams: { seasonId: this.clubRanking()?.seasonId },
+    });
   }
 
   // ========= Members =========

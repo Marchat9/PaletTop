@@ -1,5 +1,6 @@
 import { TrainingMatch } from 'src/entities/training-match.entity';
 import { TrainingTeam } from 'src/entities/training-team.entity';
+import { TrainingSessionStatus } from 'src/enum/training.enum';
 import {
     MemberPeriodStats,
     TrainingDuoDto,
@@ -19,6 +20,7 @@ export interface PeriodSession {
     id: string;
     code: string;
     date: Date;
+    status: TrainingSessionStatus;
 }
 
 /** The member's matches and session results, as the badges read them. */
@@ -121,6 +123,7 @@ export function collectMemberHistory(
                 rank: standing.rank,
                 played: played.length,
                 losses: played.filter((item) => !item.won).length,
+                closed: standing.session.status === TrainingSessionStatus.CLOSED,
             };
         }),
     };

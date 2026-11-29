@@ -55,6 +55,13 @@ const TIERS: Record<TrainingBadgeTier, TierView> = {
   2: { className: 'gold', label: 'or', level: 'III' },
 };
 
+/** Name and level of an earned badge (« Rassembleur II »), as the « Nouveau badge » toast says it. */
+export function trainingBadgeTitle(badge: TrainingBadgeDto): string {
+  const level = TIERS[badge.tier].level;
+  const name = TRAINING_BADGE_DEFINITIONS[badge.key].name;
+  return level ? `${name} ${level}` : name;
+}
+
 /**
  * A training badge: a medal in the colour of its tier. `full` adds the name, what it counts and
  * the progress to the next tier (stats pages); `mini` is the medal alone (earned badges in a line).

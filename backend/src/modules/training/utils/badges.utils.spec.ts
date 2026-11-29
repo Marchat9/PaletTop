@@ -19,7 +19,7 @@ function matches(count: number, overrides: Partial<MemberMatch> = {}): MemberMat
 }
 
 function session(id: string, overrides: Partial<MemberSessionResult> = {}): MemberSessionResult {
-    return { sessionId: id, rank: 2, played: 3, losses: 1, ...overrides };
+    return { sessionId: id, rank: 2, played: 3, losses: 1, closed: true, ...overrides };
 }
 
 function sessions(
@@ -106,6 +106,21 @@ describe('computeBadges', () => {
             value: 0,
             next: 1,
         });
+    });
+
+    it('king: an open session finished first does not count, only once it is closed', () => {
+        expect(
+            badge(
+                computeBadges([], [session('a', { rank: 1, closed: false })]),
+                TrainingBadgeKey.KING,
+            ),
+        ).toMatchObject({ tier: -1, value: 0 });
+        expect(
+            badge(
+                computeBadges([], [session('a', { rank: 1, closed: true })]),
+                TrainingBadgeKey.KING,
+            ),
+        ).toMatchObject({ tier: 0, value: 1 });
     });
 
     it('assiduous: 5 sessions played is bronze, 4 is not; sessions without a match do not count', () => {
