@@ -3,7 +3,6 @@ import { Training } from 'src/entities/training.entity';
 import { TrainingMatch } from 'src/entities/training-match.entity';
 import { TrainingSession } from 'src/entities/training-session.entity';
 import { TrainingTeam } from 'src/entities/training-team.entity';
-import { TrainingParticipant } from 'src/entities/training-participant.entity';
 import { MatchStatus } from 'src/enum/status.enum';
 import { TrainingMatchRepository } from '../repositories/training-match.repository';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
@@ -14,23 +13,9 @@ import {
 import { TrainingClubRankingDto } from '../responses/training-club-ranking.dto';
 import { toTrainingSeasonDto } from '../responses/training-season.dto';
 import { toParisDate } from '../utils/paris-date.utils';
+import { rankTrainingPlayers } from '../utils/training-ranking.utils';
 import { ALL_SEASONS_ID, findSeason, isAutomatic, TrainingSeason } from '../utils/season.utils';
 import { TrainingSeasonsService } from './training-seasons.service';
-
-/** Who a leaderboard line is for: a session participant, or a club roster member. */
-interface RankedPlayer {
-    id: string;
-    name: string;
-}
-
-interface RankedEntry extends RankedPlayer {
-    wins: number;
-    losses: number;
-    points: number;
-    pointsAgainst: number;
-    /** Points scored minus points conceded. */
-    goalAverage: number;
-}
 
 @Injectable()
 export class TrainingLeaderboardService {
@@ -50,10 +35,12 @@ export class TrainingLeaderboardService {
     async getLeaderboardBySessionId(sessionId: string): Promise<TrainingLeaderboardEntryDto[]> {
         const matches = await this.trainingMatchRepo.findValidatedBySession(sessionId);
 
-        return this.rank(matches, (participant) => participant).map(({ id, ...entry }) => ({
-            participantId: id,
-            ...entry,
-        }));
+        return rankTrainingPlayers(matches, (participant) => participant).map(
+            ({ id, ...entry }) => ({
+                participantId: id,
+                ...entry,
+            }),
+        );
     }
 
     /**
@@ -114,11 +101,13 @@ export class TrainingLeaderboardService {
 
         const sessionsByMember = this.sessionsPlayedByMember(matches);
         // Credited to the roster member, so that their sessions add up; a guest has none.
-        return this.rank(matches, (participant) => participant.member).map(({ id, ...entry }) => ({
-            memberId: id,
-            ...entry,
-            sessionsPlayed: sessionsByMember.get(id)?.size ?? 0,
-        }));
+        return rankTrainingPlayers(matches, (participant) => participant.member).map(
+            ({ id, ...entry }) => ({
+                memberId: id,
+                ...entry,
+                sessionsPlayed: sessionsByMember.get(id)?.size ?? 0,
+            }),
+        );
     }
 
     /** Distinct sessions in which each roster member played at least one of these matches. */
@@ -226,64 +215,5 @@ export class TrainingLeaderboardService {
             credit(match.teamB, match.scoreB / target);
         }
         return totals;
-    }
-
-    /**
-     * Wins, losses, points scored and conceded of validated matches, credited to whoever
-     * `creditedTo` returns for each player (none: not ranked), sorted by wins, then goal-average,
-     * then points scored. A bye (no opposing team) only counts towards wins and points, never as a
-     * loss nor in the goal-average.
-     *
-     * Aggregates over ALL members of the team as it was at match time (no leftAt filter): a fixed
-     * team dissolved after this match keeps that match in the credit history of its former members,
-     * per the "leaderboard by participant" product decision.
-     */
-    private rank(
-        matches: TrainingMatch[],
-        creditedTo: (participant: TrainingParticipant) => RankedPlayer | null | undefined,
-    ): RankedEntry[] {
-        const totals = new Map<string, RankedEntry>();
-        const creditTeam = (
-            team: TrainingTeam,
-            score: number,
-            won: boolean,
-            conceded: number | null,
-        ) => {
-            for (const teamMember of team.members ?? []) {
-                const player = creditedTo(teamMember.participant);
-                if (!player) {
-                    continue;
-                }
-                const entry = totals.get(player.id) ?? {
-                    id: player.id,
-                    name: player.name,
-                    wins: 0,
-                    losses: 0,
-                    points: 0,
-                    pointsAgainst: 0,
-                    goalAverage: 0,
-                };
-                entry.wins += won ? 1 : 0;
-                entry.points += score;
-                if (conceded !== null) {
-                    entry.losses += won ? 0 : 1;
-                    entry.pointsAgainst += conceded;
-                }
-                entry.goalAverage = entry.points - entry.pointsAgainst;
-                totals.set(player.id, entry);
-            }
-        };
-        for (const match of matches) {
-            const won = match.scoreA > match.scoreB;
-            if (!match.teamB) {
-                creditTeam(match.teamA, match.scoreA, won, null);
-                continue;
-            }
-            creditTeam(match.teamA, match.scoreA, won, match.scoreB);
-            creditTeam(match.teamB, match.scoreB, match.scoreB > match.scoreA, match.scoreA);
-        }
-        return [...totals.values()].sort(
-            (a, b) => b.wins - a.wins || b.goalAverage - a.goalAverage || b.points - a.points,
-        );
     }
 }

@@ -37,6 +37,7 @@ import { TrainingScoreService } from './services/training-score.service';
 import { TrainingSeasonsService } from './services/training-seasons.service';
 import { TrainingSessionAuthService } from './services/training-session-auth.service';
 import { TrainingSessionsService } from './services/training-sessions.service';
+import { TrainingStatsService } from './services/training-stats.service';
 import { TrainingTeamsService } from './services/training-teams.service';
 import { TrainingsService } from './services/trainings.service';
 import { TrainingRealtimeGateway } from './training-realtime.gateway';
@@ -83,6 +84,7 @@ import { TrainingRealtimeGateway } from './training-realtime.gateway';
         TrainingScoreService,
         TrainingLeaderboardService,
         TrainingSeasonsService,
+        TrainingStatsService,
         TrainingParticipantViewService,
         TrainingAutoCloseService,
         TrainingCleanupService,
