@@ -1,6 +1,6 @@
 // Leaderboard by PARTICIPANT only (never by team, not even a fixed one). Full credit (no split) to
-// every member of a winning team. Ranked by wins, then goal-average, then points scored. A bye
-// counts towards wins and points only, never as a loss nor in the goal-average.
+// every member of a winning team. Ranked by wins, then goal-average, then points scored. Byes are
+// never counted: a training bye cannot be scored, so it is never validated.
 /**
  * Club leaderboard: the plain sum, over every session of the club, of the results of each roster
  * member. Guests, who exist only within a session, are left out.

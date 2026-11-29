@@ -5,7 +5,7 @@ import { IsOptional, IsString } from 'class-validator';
  * participant code, never from the request.
  */
 export class TrainingOwnStatsQueryDto {
-    /** Season id (its start date) or `all`; the newest season when absent. */
+    /** Season id (its start date) or `all`; the season of the participant session when absent. */
     @IsOptional()
     @IsString()
     seasonId?: string;

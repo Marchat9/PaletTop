@@ -89,6 +89,17 @@ describe('TrainingSeasonsService', () => {
             expect(resolved.seasons.map((season) => season.name)).toEqual(['Saison 2026-2027']);
         });
 
+        it('returns the season containing the default day when no season is asked for', async () => {
+            const { service } = makeService([], '2025-10-01');
+
+            const resolved = await service.resolve(TRAINING, undefined, '2026-03-15');
+
+            expect(resolved.season?.id).toBe('2025-09-01');
+            await expect(
+                service.resolve(TRAINING, '2026-09-01', '2026-03-15'),
+            ).resolves.toMatchObject({ season: { id: '2026-09-01' } });
+        });
+
         it('returns no season for "all"', async () => {
             const { service } = makeService();
 

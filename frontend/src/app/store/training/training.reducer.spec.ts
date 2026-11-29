@@ -43,9 +43,24 @@ import {
   TrainingMatchDto,
   TrainingParticipantAdminDto,
   TrainingRoundDto,
+  TrainingClubRankingDto,
+  TrainingMemberStatsDto,
   TrainingSessionAdminDto,
 } from './training.models';
 import { initialTrainingState, trainingReducer } from './training.reducer';
+import {
+  loadClubRanking,
+  loadClubRankingFailure,
+  loadClubRankingSuccess,
+  loadMemberStats,
+  loadMemberStatsFailure,
+  loadMemberStatsSuccess,
+  loadOwnStats,
+  manageSeasonFailure,
+  manageSeasonSuccess,
+  resumeAutomaticSeasons,
+  startManualSeason,
+} from './training.stats.actions';
 import { updateTrainingScoreFailure } from './training.match.actions';
 
 function buildSession(participants: TrainingParticipantAdminDto[]): TrainingSessionAdminDto {
@@ -628,5 +643,99 @@ describe('trainingReducer', () => {
     expect(broadcastFirst.rounds.data).toEqual([round]);
     expect(responseFirst.rounds.data).toEqual([round]);
     expect(responseFirst.requestStatus.generateRound.isLoading).toBe(false);
+  });
+
+  describe('training stats', () => {
+    const ranking = {
+      seasons: [],
+      seasonId: 'all',
+      automatic: true,
+      entries: [],
+    } as TrainingClubRankingDto;
+    const stats = { memberId: 'member-1', name: 'Jean' } as TrainingMemberStatsDto;
+
+    it('loads the club ranking', () => {
+      const loading = trainingReducer(initialTrainingState, loadClubRanking({ seasonId: 'all' }));
+      const loaded = trainingReducer(loading, loadClubRankingSuccess({ ranking }));
+
+      expect(loading.clubRanking.isLoading).toBe(true);
+      expect(loaded.clubRanking).toEqual({ data: ranking, isLoading: false, error: null });
+    });
+
+    it('keeps the club ranking loading error', () => {
+      const loading = trainingReducer(initialTrainingState, loadClubRanking({}));
+      const failed = trainingReducer(loading, loadClubRankingFailure({ error: 'Mot de passe' }));
+
+      expect(failed.clubRanking).toEqual({ data: null, isLoading: false, error: 'Mot de passe' });
+    });
+
+    it('loads the member stats, from the admin or from the player', () => {
+      const adminLoading = trainingReducer(
+        initialTrainingState,
+        loadMemberStats({ memberId: 'member-1' }),
+      );
+      const playerLoading = trainingReducer(
+        initialTrainingState,
+        loadOwnStats({ sessionCode: '123456', participantCode: '1111' }),
+      );
+      const loaded = trainingReducer(adminLoading, loadMemberStatsSuccess({ stats }));
+
+      expect(adminLoading.memberStats.isLoading).toBe(true);
+      expect(playerLoading.memberStats.isLoading).toBe(true);
+      expect(loaded.memberStats).toEqual({ data: stats, isLoading: false, error: null });
+    });
+
+    it('does not show another member while the member picked loads', () => {
+      const loaded = trainingReducer(initialTrainingState, loadMemberStatsSuccess({ stats }));
+
+      expect(
+        trainingReducer(loaded, loadMemberStats({ memberId: 'member-2' })).memberStats.data,
+      ).toBeNull();
+      expect(
+        trainingReducer(loaded, loadMemberStats({ memberId: 'member-1', seasonId: 'all' }))
+          .memberStats.data,
+      ).toEqual(stats);
+    });
+
+    it('keeps the member stats loading error', () => {
+      const loading = trainingReducer(initialTrainingState, loadMemberStats({ memberId: 'x' }));
+      const failed = trainingReducer(
+        loading,
+        loadMemberStatsFailure({ error: 'Membre introuvable.' }),
+      );
+
+      expect(failed.memberStats).toEqual({
+        data: null,
+        isLoading: false,
+        error: 'Membre introuvable.',
+      });
+    });
+
+    it('tracks the season management call', () => {
+      const loading = trainingReducer(
+        initialTrainingState,
+        startManualSeason({ input: { startsOn: '2026-09-01', endsOn: null, name: null } }),
+      );
+      const failed = trainingReducer(loading, manageSeasonFailure({ error: 'Conflit' }));
+      const done = trainingReducer(
+        trainingReducer(initialTrainingState, resumeAutomaticSeasons()),
+        manageSeasonSuccess({ seasons: [] }),
+      );
+
+      expect(loading.manageSeason.isLoading).toBe(true);
+      expect(failed.manageSeason).toEqual({ data: null, isLoading: false, error: 'Conflit' });
+      expect(done.manageSeason).toEqual({ data: null, isLoading: false, error: null });
+    });
+
+    it('forgets the stats when the training changes', () => {
+      const loaded = trainingReducer(
+        trainingReducer(initialTrainingState, loadClubRankingSuccess({ ranking })),
+        loadMemberStatsSuccess({ stats }),
+      );
+      const reset = trainingReducer(loaded, resetTraining());
+
+      expect(reset.clubRanking.data).toBeNull();
+      expect(reset.memberStats.data).toBeNull();
+    });
   });
 });

@@ -48,16 +48,25 @@ export class TrainingSeasonsService {
     ) {}
 
     /**
-     * Seasons of a training and the one asked for: the newest when `seasonId` is absent, none for
-     * `all`. An unknown id is refused.
+     * Seasons of a training and the one asked for, none for `all`. When `seasonId` is absent: the
+     * season containing `defaultDay` if given, the newest otherwise. An unknown id is refused.
+     *
+     * @param defaultDay Paris day (`YYYY-MM-DD`) whose season is the default
      */
-    async resolve(training: Training, seasonId?: string): Promise<ResolvedSeason> {
+    async resolve(
+        training: Training,
+        seasonId?: string,
+        defaultDay?: string,
+    ): Promise<ResolvedSeason> {
         const seasons = await this.seasonsOf(training, await this.manualSeasonsOf(training));
         if (seasonId === ALL_SEASONS_ID) {
             return { seasons, season: null };
         }
         if (seasonId === undefined) {
-            return { seasons, season: seasons[0] };
+            return {
+                seasons,
+                season: defaultDay === undefined ? seasons[0] : findSeason(seasons, defaultDay),
+            };
         }
         const season = seasons.find((candidate) => candidate.id === seasonId);
         if (!season) {

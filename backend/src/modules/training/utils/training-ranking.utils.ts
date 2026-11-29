@@ -24,8 +24,8 @@ export interface RankedEntry extends RankedPlayer, RankingFigures {
 /**
  * Wins, losses, points scored and conceded of validated matches, credited to whoever
  * `creditedTo` returns for each player (none: not ranked), sorted by wins, then goal-average,
- * then points scored. A bye (no opposing team) only counts towards wins and points, never as a
- * loss nor in the goal-average.
+ * then points scored. Training byes never reach this ranking: they cannot be scored, so they are
+ * never validated. The branch for a match without an opposing team is only defensive.
  *
  * Aggregates over ALL members of the team as it was at match time (no leftAt filter): a fixed
  * team dissolved after this match keeps that match in the credit history of its former members,

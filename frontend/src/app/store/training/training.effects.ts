@@ -18,6 +18,7 @@ import {
 import { Nullable } from 'src/app/models/nullable.model';
 import { TrainingRoundDto } from './training.models';
 import { TrainingService } from 'src/app/services/training.service';
+import { TrainingStatsService } from 'src/app/services/training-stats.service';
 import { convertErrorToString } from 'src/app/utils/api-call.utils';
 import { withTimeoutAndOneRetry } from 'src/app/utils/reload-retry.util';
 import {
@@ -144,6 +145,19 @@ import {
   validateTrainingMatchSuccess,
 } from './training.match.actions';
 import {
+  loadClubRanking,
+  loadClubRankingFailure,
+  loadClubRankingSuccess,
+  loadMemberStats,
+  loadMemberStatsFailure,
+  loadMemberStatsSuccess,
+  loadOwnStats,
+  manageSeasonFailure,
+  manageSeasonSuccess,
+  resumeAutomaticSeasons,
+  startManualSeason,
+} from './training.stats.actions';
+import {
   selectCurrentTrainingAdminInformations,
   selectCurrentTrainingParticipantInformations,
   selectTrainingParticipantCurrentMatch,
@@ -157,6 +171,7 @@ export class TrainingEffects {
   private readonly actions$ = inject(Actions);
   private readonly store = inject(Store);
   private readonly trainingService = inject(TrainingService);
+  private readonly trainingStatsService = inject(TrainingStatsService);
   private readonly scoreEntryBase = new ScoreEntryBase();
 
   // ---------------- Training creation / player join ----------------
@@ -713,6 +728,93 @@ export class TrainingEffects {
     ),
   );
 
+  // ---------------- Stats ----------------
+
+  loadClubRanking$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(loadClubRanking),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      switchMap(([{ seasonId }, adminInfo]) =>
+        this.trainingStatsService
+          .getClubRanking(adminInfo?.code ?? '', adminInfo?.password ?? '', seasonId)
+          .pipe(
+            map((ranking) => loadClubRankingSuccess({ ranking })),
+            catchError((error) =>
+              of(loadClubRankingFailure({ error: convertErrorToString(error) })),
+            ),
+          ),
+      ),
+    ),
+  );
+
+  startManualSeason$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(startManualSeason),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      concatMap(([{ input }, adminInfo]) =>
+        this.trainingStatsService
+          .startManualSeason(adminInfo?.code ?? '', adminInfo?.password ?? '', input)
+          .pipe(
+            map((seasons) => manageSeasonSuccess({ seasons })),
+            catchError((error) => of(manageSeasonFailure({ error: convertErrorToString(error) }))),
+          ),
+      ),
+    ),
+  );
+
+  resumeAutomaticSeasons$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(resumeAutomaticSeasons),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      concatMap(([, adminInfo]) =>
+        this.trainingStatsService
+          .resumeAutomaticSeasons(adminInfo?.code ?? '', adminInfo?.password ?? '')
+          .pipe(
+            map((seasons) => manageSeasonSuccess({ seasons })),
+            catchError((error) => of(manageSeasonFailure({ error: convertErrorToString(error) }))),
+          ),
+      ),
+    ),
+  );
+
+  // The seasons come back most recent first: the ranking switches to the newest one, the season
+  // just started (or the current automatic one).
+  reloadClubRankingAfterSeasonChange$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(manageSeasonSuccess),
+      map(({ seasons }) => loadClubRanking({ seasonId: seasons[0]?.id })),
+    ),
+  );
+
+  loadMemberStats$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(loadMemberStats),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      switchMap(([{ memberId, seasonId }, adminInfo]) =>
+        this.trainingStatsService
+          .getMemberStats(adminInfo?.code ?? '', adminInfo?.password ?? '', memberId, seasonId)
+          .pipe(
+            map((stats) => loadMemberStatsSuccess({ stats })),
+            catchError((error) =>
+              of(loadMemberStatsFailure({ error: convertErrorToString(error) })),
+            ),
+          ),
+      ),
+    ),
+  );
+
+  loadOwnStats$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(loadOwnStats),
+      switchMap(({ sessionCode, participantCode, seasonId }) =>
+        this.trainingStatsService.getOwnStats(sessionCode, participantCode, seasonId).pipe(
+          map((stats) => loadMemberStatsSuccess({ stats })),
+          catchError((error) => of(loadMemberStatsFailure({ error: convertErrorToString(error) }))),
+        ),
+      ),
+    ),
+  );
+
   // The refusal for an unvalidated match is shown on the page, next to the close button. Any
   // other failure (network, server, expired password) would leave no message at all.
   closeSessionErrors$ = createEffect(() =>
@@ -772,6 +874,9 @@ export class TrainingEffects {
         updateTrainingScoreFailure,
         validateTrainingMatchFailure,
         adminUpdateTrainingScoreFailure,
+        loadClubRankingFailure,
+        manageSeasonFailure,
+        loadMemberStatsFailure,
       ),
       map(({ error }) =>
         addNotification({

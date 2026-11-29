@@ -119,10 +119,15 @@ function makeService(memberTrainingId = 'T') {
         ),
     };
     const seasonsService = {
-        resolve: vi.fn((_training: Training, seasonId?: string) =>
+        resolve: vi.fn((_training: Training, seasonId?: string, defaultDay?: string) =>
             Promise.resolve({
                 seasons: [THIS_SEASON, LAST_SEASON],
-                season: seasonId === 'all' ? null : THIS_SEASON,
+                season:
+                    seasonId === 'all'
+                        ? null
+                        : seasonId === undefined && defaultDay && defaultDay < THIS_SEASON.from
+                          ? LAST_SEASON
+                          : THIS_SEASON,
             }),
         ),
     };
@@ -131,6 +136,8 @@ function makeService(memberTrainingId = 'T') {
     // The real participant lookup, on a session of the training with a member and a guest.
     const participantSession = {
         code: 'SESSION-1',
+        // A session of last season, opened from an old link.
+        date: JUNE.date,
         training,
         participants: [
             { id: 'p-me', code: 'P-ME', name: 'Name ME', member: { id: 'ME' } },
@@ -274,8 +281,18 @@ describe('TrainingStatsService.getOwnStats', () => {
         const stats = await service.getOwnStats('SESSION-1', 'P-ME', 'all');
 
         expect(memberRepo.findById).toHaveBeenCalledWith('ME');
-        expect(seasonsService.resolve).toHaveBeenCalledWith(training, 'all');
+        expect(seasonsService.resolve).toHaveBeenCalledWith(training, 'all', '2026-06-10');
         expect(stats.memberId).toBe('ME');
+    });
+
+    it('defaults to the season containing the participant session, not the newest one', async () => {
+        const { service, seasonsService } = makeService();
+
+        const stats = await service.getOwnStats('SESSION-1', 'P-ME');
+
+        expect(seasonsService.resolve).toHaveBeenCalledWith(training, undefined, '2026-06-10');
+        expect(stats.season?.id).toBe(LAST_SEASON.id);
+        expect(stats.wins).toBe(3);
     });
 
     it('a guest participant gets 404', async () => {

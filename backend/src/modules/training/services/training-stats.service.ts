@@ -43,7 +43,8 @@ export class TrainingStatsService {
 
     /**
      * A player's own statistics: the member is the one behind the participant code, never an id
-     * taken from the request. A guest (participant without a member) has none.
+     * taken from the request. A guest (participant without a member) has none. Without `seasonId`,
+     * the season of the participant's session, as the club ranking seen from that session.
      */
     async getOwnStats(
         sessionCode: string,
@@ -63,24 +64,35 @@ export class TrainingStatsService {
         this.logger.log(
             `Own stats requested by participant ${participant.id} of session ${sessionCode}`,
         );
-        return this.getMemberStats(session.training, participant.member.id, seasonId);
+        return this.getMemberStats(
+            session.training,
+            participant.member.id,
+            seasonId,
+            toParisDate(session.date),
+        );
     }
 
     /**
-     * Statistics of a roster member over a season (the newest by default, every session for
-     * `all`); badges are computed over the whole history, whatever the season.
+     * Statistics of a roster member over a season (by default the one containing `defaultDay`, or
+     * the newest; every session for `all`); badges are computed over the whole history, whatever
+     * the season.
      */
     async getMemberStats(
         training: Training,
         memberId: string,
         seasonId?: string,
+        defaultDay?: string,
     ): Promise<TrainingMemberStatsDto> {
         const member = await this.trainingMemberRepo.findById(memberId);
         if (!member || member.training.id !== training.id) {
             this.logger.warn(`Member ${memberId} not found in training ${training.code}`);
             throw new NotFoundException('Membre introuvable.');
         }
-        const { seasons, season } = await this.trainingSeasonsService.resolve(training, seasonId);
+        const { seasons, season } = await this.trainingSeasonsService.resolve(
+            training,
+            seasonId,
+            defaultDay,
+        );
 
         // The whole history is loaded once; the season is filtered in memory.
         const [allSessionIds, clubRanking] = await Promise.all([

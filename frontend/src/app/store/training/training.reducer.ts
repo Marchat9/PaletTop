@@ -106,6 +106,19 @@ import {
   validateTrainingMatchSuccess,
 } from './training.match.actions';
 import {
+  loadClubRanking,
+  loadClubRankingFailure,
+  loadClubRankingSuccess,
+  loadMemberStats,
+  loadMemberStatsFailure,
+  loadMemberStatsSuccess,
+  loadOwnStats,
+  manageSeasonFailure,
+  manageSeasonSuccess,
+  resumeAutomaticSeasons,
+  startManualSeason,
+} from './training.stats.actions';
+import {
   TrainingCurrentMatchDto,
   TrainingMatchDto,
   TrainingParticipantAdminDto,
@@ -167,6 +180,9 @@ export const initialTrainingState: TrainingState = {
   participantCurrentMatch: { data: null, isLoading: false, error: null },
   participantHistory: { data: [], isLoading: false, error: null },
   participantAwaitingResync: false,
+  clubRanking: { data: null, isLoading: false, error: null },
+  memberStats: { data: null, isLoading: false, error: null },
+  manageSeason: { data: null, isLoading: false, error: null },
 };
 
 function replaceMatchInRound(round: TrainingRoundDto, match: TrainingMatchDto): TrainingRoundDto {
@@ -1104,8 +1120,60 @@ export const trainingReducer = createReducer(
     currentRound: initialTrainingState.currentRound,
     leaderboard: initialTrainingState.leaderboard,
     clubLeaderboard: initialTrainingState.clubLeaderboard,
+    clubRanking: initialTrainingState.clubRanking,
+    memberStats: initialTrainingState.memberStats,
+    manageSeason: initialTrainingState.manageSeason,
     lastCheckedInParticipant: null,
   })),
+
+  // ---------------- Stats ----------------
+  // The data on screen stays while another season loads: the page keeps showing the previous one.
+  on(loadClubRanking, (state) => ({
+    ...state,
+    clubRanking: { ...state.clubRanking, isLoading: true, error: null },
+  })),
+  on(loadClubRankingSuccess, (state, { ranking }) => ({
+    ...state,
+    clubRanking: { data: ranking, isLoading: false, error: null },
+  })),
+  on(loadClubRankingFailure, (state, { error }) => ({
+    ...state,
+    clubRanking: { ...state.clubRanking, isLoading: false, error },
+  })),
+  // Another member's statistics are not shown while those of the member picked load.
+  on(loadMemberStats, (state, { memberId }) => ({
+    ...state,
+    memberStats: {
+      data: state.memberStats.data?.memberId === memberId ? state.memberStats.data : null,
+      isLoading: true,
+      error: null,
+    },
+  })),
+  on(loadOwnStats, (state) => ({
+    ...state,
+    memberStats: { ...state.memberStats, isLoading: true, error: null },
+  })),
+  on(loadMemberStatsSuccess, (state, { stats }) => ({
+    ...state,
+    memberStats: { data: stats, isLoading: false, error: null },
+  })),
+  on(loadMemberStatsFailure, (state, { error }) => ({
+    ...state,
+    memberStats: { ...state.memberStats, isLoading: false, error },
+  })),
+  on(startManualSeason, resumeAutomaticSeasons, (state) => ({
+    ...state,
+    manageSeason: { data: null, isLoading: true, error: null },
+  })),
+  on(manageSeasonSuccess, (state) => ({
+    ...state,
+    manageSeason: { data: null, isLoading: false, error: null },
+  })),
+  on(manageSeasonFailure, (state, { error }) => ({
+    ...state,
+    manageSeason: { data: null, isLoading: false, error },
+  })),
+
   on(disconnectTrainingAdministrator, (state) => ({
     ...state,
     adminInformations: null,

@@ -154,8 +154,8 @@ export interface TrainingCurrentMatchDto {
 }
 
 /**
- * Session leaderboard, by participant: ranked by wins, then goal average, then points scored. A bye
- * counts towards wins and points only, never as a loss nor in the goal average.
+ * Session leaderboard, by participant: ranked by wins, then goal average, then points scored. Byes
+ * are never counted: a training bye cannot be scored, so it is never validated.
  */
 export interface TrainingLeaderboardEntryDto {
   participantId: string;
@@ -377,4 +377,11 @@ export interface TrainingState {
    */
   participantAwaitingResync: boolean;
   participantHistory: ApiCall<TrainingMatchDto[]>;
+
+  /** Club ranking of the admin, over the season picked. */
+  clubRanking: ApiCall<Nullable<TrainingClubRankingDto>>;
+  /** Statistics of one member: read by the admin, or by the player themself. */
+  memberStats: ApiCall<Nullable<TrainingMemberStatsDto>>;
+  /** Starting a manual season, or going back to automatic seasons. */
+  manageSeason: ApiCall<null>;
 }

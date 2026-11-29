@@ -63,8 +63,8 @@ interface MemberAnalysis {
 
 /**
  * Figures of a member over a period.
- * @param periodMatches every validated match of the period's sessions (byes included: they count in
- *   the session ranks, like on the session leaderboard, but not in the member's figures)
+ * @param periodMatches every validated match of the period's sessions (a training bye is never
+ *   validated; one would still be left out of the member's figures)
  * @param periodSessions the sessions of the period, in any order
  */
 export function buildMemberStats(
