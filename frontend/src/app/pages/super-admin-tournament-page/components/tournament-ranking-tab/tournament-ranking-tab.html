@@ -1,0 +1,25 @@
+<div class="ranking-tab">
+  <app-leaderboard
+    [table]="table()"
+    title="Classement général"
+    [canCollapse]="false"
+    titleSize="compact"
+    emptyLabel="Aucun match joué pour le moment."
+  />
+
+  @if (hasBrackets()) {
+    <app-card>
+      <h2 class="section-title">Phase finale</h2>
+      @if (plan(); as plan) {
+        @if (brackets().length > 0) {
+          <app-bracket-chips [brackets]="brackets()" [dense]="true" />
+          <app-plan-table [plan]="plan" />
+        } @else {
+          <p class="empty">Aucun tableau final pour ce tournoi.</p>
+        }
+      } @else {
+        <p class="empty">Aucun tableau final pour le moment.</p>
+      }
+    </app-card>
+  }
+</div>

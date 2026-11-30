@@ -1,0 +1,69 @@
+<div class="overview-tab">
+  <section class="progress" aria-label="Avancement">
+    <h2 class="section-title">Avancement</h2>
+    <div class="progress-tiles">
+      <app-metric-tile [value]="currentRound()" label="Tour courant" size="small" />
+      <app-metric-tile [value]="validatedMatches()" label="Matchs validés" size="small" />
+      <app-metric-tile [value]="pendingMatches()" label="Matchs non validés" size="small" />
+      <app-metric-tile [value]="byeMatches()" label="Exemptés" size="small" />
+    </div>
+  </section>
+
+  <app-leaderboard
+    [table]="ranking()"
+    [title]="rankingTitle()"
+    [canCollapse]="false"
+    titleSize="compact"
+    emptyLabel="Aucun match joué pour le moment."
+  />
+
+  <div class="overview-cards">
+    <app-card>
+      <h2 class="section-title">Configuration</h2>
+      <dl class="facts">
+        @for (fact of configurationFacts(); track fact.label) {
+          <div class="fact">
+            <dt>{{ fact.label }}</dt>
+            <dd>{{ fact.value }}</dd>
+          </div>
+        }
+      </dl>
+    </app-card>
+
+    <app-card>
+      <h2 class="section-title">Chronologie</h2>
+      <dl class="facts">
+        @for (step of timeline(); track step.label) {
+          <div class="fact">
+            <dt>{{ step.label }}</dt>
+            <dd>{{ step.date ? (step.date | date: 'dd/MM/yyyy HH:mm') : '—' }}</dd>
+          </div>
+        }
+      </dl>
+    </app-card>
+
+    <app-card>
+      <h2 class="section-title">Actions</h2>
+      <div class="actions">
+        <app-button
+          title="Changer le statut"
+          icon="swap_horiz"
+          variant="secondary"
+          (clicked)="statusChangeRequested.emit()"
+        />
+        <app-button
+          title="Réinitialiser le mot de passe"
+          icon="key"
+          variant="secondary"
+          (clicked)="passwordResetRequested.emit()"
+        />
+        <app-button
+          title="Supprimer le tournoi"
+          icon="delete"
+          variant="error"
+          (clicked)="deleteRequested.emit()"
+        />
+      </div>
+    </app-card>
+  </div>
+</div>

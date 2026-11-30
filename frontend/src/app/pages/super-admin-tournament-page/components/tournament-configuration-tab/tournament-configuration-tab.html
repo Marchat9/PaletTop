@@ -1,0 +1,57 @@
+<div class="configuration-tab">
+  <app-card>
+    <h2 class="section-title">Général</h2>
+    <dl class="facts">
+      @for (fact of generalFacts(); track fact.label) {
+        <div class="fact">
+          <dt>{{ fact.label }}</dt>
+          <dd>{{ fact.value }}</dd>
+        </div>
+      }
+      <div class="fact">
+        <dt>Date</dt>
+        <dd>{{ date() | date: 'dd/MM/yyyy' }}</dd>
+      </div>
+    </dl>
+  </app-card>
+
+  <app-card>
+    <h2 class="section-title">Règles de jeu</h2>
+    <dl class="facts">
+      @for (fact of ruleFacts(); track fact.label) {
+        <div class="fact">
+          <dt>{{ fact.label }}</dt>
+          <dd>{{ fact.value }}</dd>
+        </div>
+      }
+    </dl>
+  </app-card>
+
+  <app-card>
+    <h2 class="section-title">{{ modeTitle() }}</h2>
+    <dl class="facts">
+      @for (fact of modeFacts(); track fact.label) {
+        <div class="fact">
+          <dt>{{ fact.label }}</dt>
+          <dd>{{ fact.value }}</dd>
+        </div>
+      }
+    </dl>
+  </app-card>
+
+  <app-card>
+    <h2 class="section-title">Dates techniques</h2>
+    <dl class="facts">
+      @for (step of technicalDates(); track step.label) {
+        <div class="fact">
+          <dt>{{ step.label }}</dt>
+          <dd>{{ step.date ? (step.date | date: 'dd/MM/yyyy HH:mm') : '—' }}</dd>
+        </div>
+      }
+      <div class="fact">
+        <dt>Identifiant</dt>
+        <dd class="id">{{ id() }}</dd>
+      </div>
+    </dl>
+  </app-card>
+</div>

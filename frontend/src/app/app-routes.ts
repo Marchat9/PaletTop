@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { superAdminConnectedGuard } from './guards/super-admin-connected.guard';
 import { trainingAdminGuard } from './guards/training-admin.guard';
 import { unsavedChangesGuard } from './guards/unsaved-configuration.guard';
 import {
@@ -159,6 +160,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/friendly-match-page/friendly-match-page').then(
         (m) => m.FriendlyMatchPageComponent,
+      ),
+  },
+  {
+    path: 'super-admin/tournament/:id',
+    canActivate: [superAdminConnectedGuard],
+    loadComponent: () =>
+      import('./pages/super-admin-tournament-page/super-admin-tournament-page').then(
+        (m) => m.SuperAdminTournamentPageComponent,
       ),
   },
   {

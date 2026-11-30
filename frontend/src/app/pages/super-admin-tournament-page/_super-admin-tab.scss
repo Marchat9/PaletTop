@@ -1,0 +1,71 @@
+// Shared look of the super-admin tournament tabs: section titles and read-only tables.
+
+@mixin section-title {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+  font-family: var(--font-label);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@mixin data-table($min-width: 42rem) {
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .data-table {
+    width: 100%;
+    min-width: $min-width;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+
+    th,
+    td {
+      padding: 0.6rem 0.7rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    thead tr {
+      border-bottom: 1px solid var(--color-outline-variant);
+    }
+
+    th {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--color-on-surface-variant);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid color-mix(in srgb, var(--color-outline-variant) 40%, transparent);
+
+      &:hover {
+        background: var(--color-hover-surface-soft);
+      }
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .muted {
+      color: var(--color-on-surface-variant);
+    }
+
+    .strong {
+      font-weight: 600;
+      color: var(--color-on-surface);
+    }
+
+    .empty-row {
+      text-align: center;
+      white-space: normal;
+      padding: 1.75rem 0.7rem;
+      color: var(--color-on-surface-variant);
+    }
+  }
+}

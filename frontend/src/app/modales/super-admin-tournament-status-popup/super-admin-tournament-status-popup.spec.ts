@@ -21,7 +21,6 @@ function setup(statusChangeRequest: { isLoading: boolean; error: string | null }
             deleteRequest: { isLoading: false, error: null },
             passwordResetRequest: { isLoading: false, error: null },
             list: { items: [], total: 0, criteria: {}, isLoading: false, error: null },
-            detail: { data: null, isLoading: false, error: null },
           },
         },
       }),

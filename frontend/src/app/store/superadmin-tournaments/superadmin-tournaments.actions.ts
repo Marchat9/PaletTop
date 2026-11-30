@@ -1,7 +1,6 @@
 import { createAction, props } from '@ngrx/store';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 import { SuperAdminTournamentSummaryDto } from 'src/app/services/super-admin-tournament.service';
-import { TournamentDto } from 'src/app/store/tournament/tournament.models';
 
 export type SuperAdminTournamentSortBy =
   'name' | 'code' | 'status' | 'date' | 'createdAt' | 'teamsCount';
@@ -27,20 +26,6 @@ export const searchSuperAdminTournamentsFailure = createAction(
   '[SuperAdminTournaments] Search Failure',
   props<{ error: string }>(),
 );
-
-export const loadSuperAdminTournamentDetail = createAction(
-  '[SuperAdminTournaments] Load Detail',
-  props<{ id: string }>(),
-);
-export const loadSuperAdminTournamentDetailSuccess = createAction(
-  '[SuperAdminTournaments] Load Detail Success',
-  props<{ tournament: TournamentDto }>(),
-);
-export const loadSuperAdminTournamentDetailFailure = createAction(
-  '[SuperAdminTournaments] Load Detail Failure',
-  props<{ error: string }>(),
-);
-export const clearSuperAdminTournamentDetail = createAction('[SuperAdminTournaments] Clear Detail');
 
 export const deleteSuperAdminTournaments = createAction(
   '[SuperAdminTournaments] Delete',

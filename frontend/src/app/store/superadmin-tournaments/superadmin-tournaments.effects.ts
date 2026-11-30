@@ -13,9 +13,6 @@ import {
   deleteSuperAdminTournaments,
   deleteSuperAdminTournamentsFailure,
   deleteSuperAdminTournamentsSuccess,
-  loadSuperAdminTournamentDetail,
-  loadSuperAdminTournamentDetailFailure,
-  loadSuperAdminTournamentDetailSuccess,
   resetSuperAdminTournamentPassword,
   resetSuperAdminTournamentPasswordFailure,
   resetSuperAdminTournamentPasswordSuccess,
@@ -52,21 +49,6 @@ export class SuperAdminTournamentsEffects {
               of(searchSuperAdminTournamentsFailure({ error: convertErrorToString(error) })),
             ),
           ),
-      ),
-    ),
-  );
-
-  detail$ = createEffect(() =>
-    this.actions$.pipe(
-      ofType(loadSuperAdminTournamentDetail),
-      withLatestFrom(this.store.select(selectSuperAdminPassword)),
-      switchMap(([{ id }, password]) =>
-        this.tournamentService.detail(id, password ?? '').pipe(
-          map((tournament) => loadSuperAdminTournamentDetailSuccess({ tournament })),
-          catchError((error) =>
-            of(loadSuperAdminTournamentDetailFailure({ error: convertErrorToString(error) })),
-          ),
-        ),
       ),
     ),
   );

@@ -10,7 +10,6 @@ import {
 } from 'src/app/modales/super-admin-club-merge-popup/super-admin-club-merge-popup';
 import { SuperAdminClubRenamePopupComponent } from 'src/app/modales/super-admin-club-rename-popup/super-admin-club-rename-popup';
 import { SuperAdminTournamentDeletePopupComponent } from 'src/app/modales/super-admin-tournament-delete-popup/super-admin-tournament-delete-popup';
-import { SuperAdminTournamentDetailPopupComponent } from 'src/app/modales/super-admin-tournament-detail-popup/super-admin-tournament-detail-popup';
 import { SuperAdminPasswordResetPopupComponent } from 'src/app/modales/super-admin-password-reset-popup/super-admin-password-reset-popup';
 import { SuperAdminTrainingDetailPopupComponent } from 'src/app/modales/super-admin-training-detail-popup/super-admin-training-detail-popup';
 import { SuperAdminTournamentStatusPopupComponent } from 'src/app/modales/super-admin-tournament-status-popup/super-admin-tournament-status-popup';
@@ -52,6 +51,7 @@ import {
 import { selectSuperAdminTrainingsList } from 'src/app/store/superadmin-trainings/superadmin-trainings.selectors';
 import { clearSuperAdminSession } from 'src/app/store/superadmin/superadmin.actions';
 import { selectSuperAdminPassword } from 'src/app/store/superadmin/superadmin.selectors';
+import { isNavigatingWithinSuperAdmin } from 'src/app/utils/super-admin-session.util';
 import { SuperAdminClubTableComponent } from './components/super-admin-club-table/super-admin-club-table';
 import {
   AppSettingChange,
@@ -108,7 +108,10 @@ export class SuperAdminPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    this.store.dispatch(clearSuperAdminSession());
+    // A super-admin detail page still needs the password: only leaving the area wipes it.
+    if (!isNavigatingWithinSuperAdmin(this.router)) {
+      this.store.dispatch(clearSuperAdminSession());
+    }
   }
 
   refresh(): void {
@@ -155,7 +158,7 @@ export class SuperAdminPageComponent implements OnInit, OnDestroy {
   }
 
   onTournamentDetailRequested(id: string): void {
-    this.dialog.open(SuperAdminTournamentDetailPopupComponent, { data: { id }, ...DIALOG_OPTIONS });
+    void this.router.navigate(['/super-admin/tournament', id]);
   }
 
   onTournamentPasswordResetRequested(tournament: SuperAdminTournamentSummaryDto): void {

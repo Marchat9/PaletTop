@@ -7,6 +7,7 @@ import { SuperAdminClubsController } from './super-admin-clubs.controller';
 import { SuperAdminClubsService } from './super-admin-clubs.service';
 import { SuperAdminController } from './super-admin.controller';
 import { SuperAdminService } from './super-admin.service';
+import { SuperAdminTournamentDetailService } from './super-admin-tournament-detail.service';
 import { SuperAdminTournamentsController } from './super-admin-tournaments.controller';
 import { SuperAdminTrainingsController } from './super-admin-trainings.controller';
 
@@ -19,6 +20,11 @@ import { SuperAdminTrainingsController } from './super-admin-trainings.controlle
         SuperAdminTrainingsController,
         SuperAdminAppSettingsController,
     ],
-    providers: [SuperAdminService, SuperAdminClubsService, SuperAdminAuthGuard],
+    providers: [
+        SuperAdminService,
+        SuperAdminClubsService,
+        SuperAdminTournamentDetailService,
+        SuperAdminAuthGuard,
+    ],
 })
 export class SuperAdminModule {}

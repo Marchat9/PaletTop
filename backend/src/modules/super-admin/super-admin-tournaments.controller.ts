@@ -4,7 +4,6 @@ import {
     HttpCode,
     HttpStatus,
     Logger,
-    NotFoundException,
     Param,
     ParseUUIDPipe,
     Post,
@@ -14,10 +13,7 @@ import { ConfigService } from '@nestjs/config';
 import { runGuarded } from 'src/utils/run-guarded.util';
 import { SuperAdminConfig } from 'src/config/super-admin.config';
 import { TournamentRepository } from 'src/modules/tournaments/repositories/tournament.repository';
-import {
-    AdminTournamentDto,
-    toAdminTournamentDto,
-} from 'src/modules/tournaments/responses/admin-tournament.dto';
+import { SessionResponseDto } from 'src/modules/tournaments/responses/session.response';
 import { SuperAdminActionDto } from './dto/super-admin-action.dto';
 import { SuperAdminIdsDto } from './dto/super-admin-ids.dto';
 import { SuperAdminResourcePasswordDto } from './dto/super-admin-resource-password.dto';
@@ -25,10 +21,17 @@ import { SuperAdminTournamentSearchDto } from './dto/super-admin-tournament-sear
 import { SuperAdminTournamentStatusDto } from './dto/super-admin-tournament-status.dto';
 import { PaginatedDto } from './responses/paginated.dto';
 import {
+    SuperAdminTournamentConfigurationDto,
+    SuperAdminTournamentOverviewDto,
+    SuperAdminTournamentRankingDto,
+    SuperAdminTournamentTeamRowDto,
+} from './responses/super-admin-tournament-detail.dto';
+import {
     SuperAdminTournamentSummaryDto,
     toSuperAdminTournamentSummaryDto,
 } from './responses/super-admin-tournament-summary.dto';
 import { SuperAdminAuthGuard } from './super-admin-auth.guard';
+import { SuperAdminTournamentDetailService } from './super-admin-tournament-detail.service';
 import { AdminPasswordService } from 'src/modules/admin-password/admin-password.service';
 
 @Controller('super-admin/tournaments')
@@ -41,6 +44,7 @@ export class SuperAdminTournamentsController {
         private readonly tournamentRepo: TournamentRepository,
         private readonly adminPassword: AdminPasswordService,
         readonly configService: ConfigService,
+        private readonly detailService: SuperAdminTournamentDetailService,
     ) {
         this.maxPageSize = configService.getOrThrow<SuperAdminConfig>('superAdmin').maxPageSize;
     }
@@ -69,17 +73,54 @@ export class SuperAdminTournamentsController {
     detail(
         @Param('id', ParseUUIDPipe) id: string,
         @Body() _dto: SuperAdminActionDto,
-    ): Promise<AdminTournamentDto> {
-        return runGuarded(this.logger, 'Erreur lors de la récupération du tournoi.', async () => {
-            const tournament = await this.tournamentRepo.findWithRelations(
-                { id },
-                { withTeams: true },
-            );
-            if (!tournament) {
-                throw new NotFoundException('Tournoi introuvable.');
-            }
-            return toAdminTournamentDto(tournament);
-        });
+    ): Promise<SuperAdminTournamentOverviewDto> {
+        return runGuarded(this.logger, 'Erreur lors de la récupération du tournoi.', () =>
+            this.detailService.getOverview(id),
+        );
+    }
+
+    @Post(':id/teams')
+    @HttpCode(HttpStatus.OK)
+    teams(
+        @Param('id', ParseUUIDPipe) id: string,
+        @Body() _dto: SuperAdminActionDto,
+    ): Promise<SuperAdminTournamentTeamRowDto[]> {
+        return runGuarded(this.logger, 'Erreur lors de la récupération des équipes.', () =>
+            this.detailService.getTeams(id),
+        );
+    }
+
+    @Post(':id/rounds')
+    @HttpCode(HttpStatus.OK)
+    rounds(
+        @Param('id', ParseUUIDPipe) id: string,
+        @Body() _dto: SuperAdminActionDto,
+    ): Promise<SessionResponseDto[]> {
+        return runGuarded(this.logger, 'Erreur lors de la récupération des parties.', () =>
+            this.detailService.getRounds(id),
+        );
+    }
+
+    @Post(':id/ranking')
+    @HttpCode(HttpStatus.OK)
+    ranking(
+        @Param('id', ParseUUIDPipe) id: string,
+        @Body() _dto: SuperAdminActionDto,
+    ): Promise<SuperAdminTournamentRankingDto> {
+        return runGuarded(this.logger, 'Erreur lors de la récupération du classement.', () =>
+            this.detailService.getRanking(id),
+        );
+    }
+
+    @Post(':id/configuration')
+    @HttpCode(HttpStatus.OK)
+    configuration(
+        @Param('id', ParseUUIDPipe) id: string,
+        @Body() _dto: SuperAdminActionDto,
+    ): Promise<SuperAdminTournamentConfigurationDto> {
+        return runGuarded(this.logger, 'Erreur lors de la récupération de la configuration.', () =>
+            this.detailService.getConfiguration(id),
+        );
     }
 
     @Post('delete')

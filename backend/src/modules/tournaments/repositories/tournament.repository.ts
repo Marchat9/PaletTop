@@ -192,6 +192,16 @@ export class TournamentRepository {
         return tournament;
     }
 
+    /** When the last match of the tournament was finished; null before any score. */
+    async findLastScoreAt(tournamentId: string): Promise<Date | null> {
+        const row = await this.repo.manager
+            .createQueryBuilder(TournamentMatch, 'match')
+            .select('MAX(match.finishedAt)', 'lastScoreAt')
+            .where('match.tournament = :tournamentId', { tournamentId })
+            .getRawOne<{ lastScoreAt: Date | string | null }>();
+        return row?.lastScoreAt ? new Date(row.lastScoreAt) : null;
+    }
+
     async searchForAdmin(
         options: AdminTournamentSearchOptions,
     ): Promise<{ items: (Tournament & { teamsCount: number })[]; total: number }> {

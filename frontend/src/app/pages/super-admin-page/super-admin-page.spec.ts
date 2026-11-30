@@ -1,6 +1,6 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { DefaultUrlSerializer, Navigation, Router, UrlTree } from '@angular/router';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { initialAppSettingsState } from 'src/app/store/app-settings/app-settings.reducer';
 import {
@@ -14,7 +14,6 @@ import { ConfirmationPopupComponent } from 'src/app/modales/confirmation-popup/c
 import { SuperAdminClubMergePopupComponent } from 'src/app/modales/super-admin-club-merge-popup/super-admin-club-merge-popup';
 import { SuperAdminClubRenamePopupComponent } from 'src/app/modales/super-admin-club-rename-popup/super-admin-club-rename-popup';
 import { SuperAdminTournamentDeletePopupComponent } from 'src/app/modales/super-admin-tournament-delete-popup/super-admin-tournament-delete-popup';
-import { SuperAdminTournamentDetailPopupComponent } from 'src/app/modales/super-admin-tournament-detail-popup/super-admin-tournament-detail-popup';
 import { SuperAdminPasswordResetPopupComponent } from 'src/app/modales/super-admin-password-reset-popup/super-admin-password-reset-popup';
 import { SuperAdminTrainingDetailPopupComponent } from 'src/app/modales/super-admin-training-detail-popup/super-admin-training-detail-popup';
 import { SuperAdminTournamentStatusPopupComponent } from 'src/app/modales/super-admin-tournament-status-popup/super-admin-tournament-status-popup';
@@ -103,13 +102,25 @@ const CLUB_WITHOUT_PLAYERS: SuperAdminClubSummaryDto = {
   playersCount: 0,
 };
 
+const urlSerializer = new DefaultUrlSerializer();
+
+/** The navigation in progress when the page is destroyed. */
+function navigationTo(url: string): Navigation {
+  const tree = urlSerializer.parse(url);
+  return { finalUrl: tree, extractedUrl: tree } as Navigation;
+}
+
 function setup(
   password: string | null = 'secret',
   tournamentItems: SuperAdminTournamentSummaryDto[] = [DRAFT_TOURNAMENT, ACTIVE_TOURNAMENT],
   clubItems: SuperAdminClubSummaryDto[] = [CLUB_WITH_PLAYERS, CLUB_WITHOUT_PLAYERS],
   closedValue: unknown = true,
 ) {
-  const routerMock = { navigate: vi.fn() };
+  const routerMock = {
+    navigate: vi.fn(),
+    currentNavigation: vi.fn<() => Navigation | null>().mockReturnValue(null),
+    serializeUrl: (tree: UrlTree) => urlSerializer.serialize(tree),
+  };
   const dialogMock = { open: vi.fn().mockReturnValue({ closed: of(closedValue) }) };
 
   TestBed.configureTestingModule({
@@ -130,7 +141,6 @@ function setup(
               isLoading: false,
               error: null,
             },
-            detail: { data: null, isLoading: false, error: null },
             deleteRequest: { isLoading: false, error: null },
             statusChangeRequest: { isLoading: false, error: null },
             passwordResetRequest: { isLoading: false, error: null },
@@ -183,13 +193,33 @@ describe('SuperAdminPageComponent', () => {
     expect(routerMock.navigate).not.toHaveBeenCalled();
   });
 
-  it('clears the super admin session when the component is destroyed', () => {
+  it('clears the super-admin password when leaving the super-admin area', () => {
+    const { fixture, store, routerMock } = setup('secret');
+    routerMock.currentNavigation.mockReturnValue(navigationTo('/accueil'));
+    (store.dispatch as unknown as { mockClear: () => void }).mockClear();
+
+    fixture.destroy();
+
+    expect(store.dispatch).toHaveBeenCalledWith(clearSuperAdminSession());
+  });
+
+  it('clears the super-admin password when destroyed outside of any navigation', () => {
     const { fixture, store } = setup('secret');
     (store.dispatch as unknown as { mockClear: () => void }).mockClear();
 
     fixture.destroy();
 
     expect(store.dispatch).toHaveBeenCalledWith(clearSuperAdminSession());
+  });
+
+  it('keeps the super-admin password when navigating to a super-admin detail page', () => {
+    const { fixture, store, routerMock } = setup('secret');
+    routerMock.currentNavigation.mockReturnValue(navigationTo('/super-admin/tournament/id-draft'));
+    (store.dispatch as unknown as { mockClear: () => void }).mockClear();
+
+    fixture.destroy();
+
+    expect(store.dispatch).not.toHaveBeenCalledWith(clearSuperAdminSession());
   });
 
   it('loads metrics and all tables on init', () => {
@@ -264,15 +294,16 @@ describe('SuperAdminPageComponent', () => {
     expect(store.dispatch).toHaveBeenCalledWith(searchSuperAdminTournaments({ criteria }));
   });
 
-  it('opens the tournament detail popup with the requested id', () => {
-    const { fixture, dialogMock } = setup('secret');
+  it('navigates to the tournament detail page on detailRequested', () => {
+    const { fixture, routerMock, dialogMock } = setup('secret');
 
     fixture.componentInstance.onTournamentDetailRequested(DRAFT_TOURNAMENT.id);
 
-    expect(dialogMock.open).toHaveBeenCalledWith(
-      SuperAdminTournamentDetailPopupComponent,
-      expect.objectContaining({ data: { id: DRAFT_TOURNAMENT.id } }),
-    );
+    expect(routerMock.navigate).toHaveBeenCalledWith([
+      '/super-admin/tournament',
+      DRAFT_TOURNAMENT.id,
+    ]);
+    expect(dialogMock.open).not.toHaveBeenCalled();
   });
 
   it('opens the password reset popup with id, code, and name', () => {

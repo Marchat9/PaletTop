@@ -1,0 +1,16 @@
+<nav class="detail-tabs" role="tablist">
+  @for (tab of tabViews(); track tab.id) {
+    <div
+      class="detail-tab"
+      role="tab"
+      [class.active]="tab.active"
+      [attr.aria-selected]="tab.active"
+    >
+      <app-button
+        [title]="tab.label"
+        [variant]="tab.active ? 'primary' : 'tertiary'"
+        (clicked)="onSelect(tab)"
+      />
+    </div>
+  }
+</nav>
