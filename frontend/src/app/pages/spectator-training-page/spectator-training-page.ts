@@ -50,6 +50,7 @@ import {
   selectTrainingLeaderboardIsLoading,
   selectTrainingRounds,
 } from 'src/app/store/training/training.selectors';
+import { isSessionFinished } from 'src/app/store/training/training.models';
 import { AutoPager } from 'src/app/utils/auto-pager.util';
 import { isSpectatorSessionCode } from 'src/app/utils/code-format.util';
 import {
@@ -134,7 +135,15 @@ export class SpectatorTrainingPage {
   );
 
   // ======= Phase =======
-  public readonly isSessionClosed = computed(() => this.session()?.status === 'CLOSED');
+  /** Closed or cancelled: nothing more is played. */
+  public readonly isSessionClosed = computed(() => {
+    const status = this.session()?.status;
+    return !!status && isSessionFinished(status);
+  });
+  /** Called off by the super-admin: the screen says so instead of crowning anyone. */
+  public readonly isSessionCancelled = computed(() => this.session()?.status === 'CANCELLED');
+  /** Only a session played to its end joins the club leaderboard. */
+  private readonly showsClubLeaderboard = computed(() => this.session()?.status === 'CLOSED');
   private readonly playedRoundMatches = computed(() =>
     playedMatches(this.currentRound()?.matches ?? []),
   );
@@ -157,6 +166,9 @@ export class SpectatorTrainingPage {
     if (!this.session()) {
       return null;
     }
+    if (this.isSessionCancelled()) {
+      return { label: 'Séance annulée', tone: 'error' };
+    }
     switch (this.phase()) {
       case 'waiting':
         return { label: 'Séance pas encore commencée', tone: 'draft' };
@@ -167,7 +179,14 @@ export class SpectatorTrainingPage {
     }
   });
   public readonly roundBadge = computed<Nullable<SpectatorBadge>>(() =>
-    spectatorRoundBadge(this.phase(), this.roundNumber(), this.validatedCount(), this.matchCount()),
+    this.isSessionCancelled()
+      ? null
+      : spectatorRoundBadge(
+          this.phase(),
+          this.roundNumber(),
+          this.validatedCount(),
+          this.matchCount(),
+        ),
   );
 
   // ======= Content =======
@@ -260,7 +279,7 @@ export class SpectatorTrainingPage {
 
     // Closed while being followed, or already closed: the club leaderboard joins the screen.
     effect(() => {
-      if (this.isSessionClosed()) {
+      if (this.showsClubLeaderboard()) {
         untracked(() => this.loadClubLeaderboard());
       }
     });
@@ -310,7 +329,7 @@ export class SpectatorTrainingPage {
     this.store.dispatch(loadTrainingRounds({ sessionCode }));
     this.store.dispatch(loadTrainingLeaderboard({ sessionCode }));
     // Refreshed in place: loading it again blanked the table on every return to the foreground.
-    if (this.isSessionClosed()) {
+    if (this.showsClubLeaderboard()) {
       this.store.dispatch(refreshTrainingClubLeaderboard({ sessionCode }));
     }
   }

@@ -47,6 +47,7 @@ describe('SuperAdminTrainingDetailPopupComponent', () => {
         sessions: [
           { code: 'S-OPEN', date: '2026-02-01', status: 'OPEN', participantsCount: 6 },
           { code: 'S-CLOSED', date: '2026-01-15', status: 'CLOSED', participantsCount: 8 },
+          { code: 'S-CANCELLED', date: '2026-01-08', status: 'CANCELLED', participantsCount: 4 },
         ],
       },
       isLoading: false,
@@ -60,6 +61,7 @@ describe('SuperAdminTrainingDetailPopupComponent', () => {
     expect(text).toContain('S-OPEN');
     expect(text).toContain('Ouverte');
     expect(text).toContain('Clôturée');
+    expect(text).toContain('Annulée');
   });
 
   it('dispatches clearSuperAdminTrainingDetail on destroy', () => {

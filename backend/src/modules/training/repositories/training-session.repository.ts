@@ -3,12 +3,23 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, In, LessThan, Repository, UpdateResult } from 'typeorm';
 import { TrainingSession } from 'src/entities/training-session.entity';
-import { TrainingSessionStatus } from 'src/enum/training.enum';
+import { TrainingSessionClosedBy, TrainingSessionStatus } from 'src/enum/training.enum';
 import { APP_TIME_ZONE } from '../utils/paris-date.utils';
 
 const FIXED_TEAM_JOIN_CONDITION = 'team.round_id IS NULL';
 /** Calendar day of a session in Paris, where the app's users live (seasons are counted in days). */
 const SESSION_PARIS_DAY = `(session.date AT TIME ZONE '${APP_TIME_ZONE}')::date`;
+
+/** Closing state written as a whole by the super-admin cancel and restore actions. */
+export interface TrainingSessionClosingState {
+    status: TrainingSessionStatus;
+    closedAt: Date | null;
+    closedBy: TrainingSessionClosedBy | null;
+    /** State before the cancel, recorded by cancel and cleared by restore. */
+    cancelledFromStatus: TrainingSessionStatus | null;
+    cancelledFromClosedBy: TrainingSessionClosedBy | null;
+    lastActivityAt?: Date;
+}
 
 @Injectable()
 export class TrainingSessionRepository {
@@ -96,8 +107,40 @@ export class TrainingSessionRepository {
     // findForAdmin() carries a graph of relations (teams/members) whose inverse side
     // (team.session) is not hydrated - a save() would cascade and write session_id = NULL on those
     // teams (NOT NULL violation, seen under load test).
-    closeSession(sessionId: string, closedAt: Date): Promise<UpdateResult> {
-        return this.repo.update(sessionId, { status: TrainingSessionStatus.CLOSED, closedAt });
+    closeSession(
+        sessionId: string,
+        closedAt: Date,
+        closedBy: TrainingSessionClosedBy,
+    ): Promise<UpdateResult> {
+        return this.repo.update(sessionId, {
+            status: TrainingSessionStatus.CLOSED,
+            closedAt,
+            closedBy,
+        });
+    }
+
+    /**
+     * Same as closeSession(), but only if the session is still open: false when it was not (e.g.
+     * cancelled meanwhile by another request), nothing being written then.
+     */
+    async closeOpenSession(
+        sessionId: string,
+        closedAt: Date,
+        closedBy: TrainingSessionClosedBy,
+    ): Promise<boolean> {
+        const result = await this.repo.update(
+            { id: sessionId, status: TrainingSessionStatus.OPEN },
+            { status: TrainingSessionStatus.CLOSED, closedAt, closedBy },
+        );
+        return (result.affected ?? 0) > 0;
+    }
+
+    // A targeted .update() too, for the same reason as closeSession().
+    updateClosingState(
+        sessionId: string,
+        state: TrainingSessionClosingState,
+    ): Promise<UpdateResult> {
+        return this.repo.update(sessionId, state);
     }
 
     findExpiredOpen(idleHours: number): Promise<TrainingSession[]> {
@@ -111,17 +154,18 @@ export class TrainingSessionRepository {
     }
 
     // Only the ones still open: a session closed by its admin meanwhile keeps its closing date.
-    async closeMany(ids: string[]): Promise<void> {
+    async closeMany(ids: string[], closedBy: TrainingSessionClosedBy): Promise<void> {
         if (!ids.length) return;
         await this.repo.update(
             { id: In(ids), status: TrainingSessionStatus.OPEN },
-            { status: TrainingSessionStatus.CLOSED, closedAt: new Date() },
+            { status: TrainingSessionStatus.CLOSED, closedAt: new Date(), closedBy },
         );
     }
 
     /**
      * Closed sessions nobody played in: no participant at all (whatever their status), or no round
      * ever generated - closed for at least `retentionDays`. Open sessions are never returned.
+     * Cancelled sessions go through the same purge, with the same retention.
      * Their training and participants come along: the job log names the club and says why.
      */
     findClosedWithoutParticipantOrRound(retentionDays: number): Promise<TrainingSession[]> {
@@ -131,7 +175,9 @@ export class TrainingSessionRepository {
             .createQueryBuilder('session')
             .leftJoinAndSelect('session.training', 'training')
             .leftJoinAndSelect('session.participants', 'participants')
-            .where('session.status = :status', { status: TrainingSessionStatus.CLOSED })
+            .where('session.status IN (:...statuses)', {
+                statuses: [TrainingSessionStatus.CLOSED, TrainingSessionStatus.CANCELLED],
+            })
             .andWhere('session.closedAt < :threshold', {
                 threshold,
             })
@@ -208,7 +254,8 @@ export class TrainingSessionRepository {
 
     /**
      * Sessions of the club up to the given one, included: the later ones are left out, so that the
-     * club leaderboard read from a past session stays as it was then.
+     * club leaderboard read from a past session stays as it was then. Cancelled sessions do not
+     * count.
      */
     async findIdsByTrainingUpTo(session: TrainingSession): Promise<string[]> {
         const rows = await this.repo
@@ -225,6 +272,9 @@ export class TrainingSessionRepository {
                         .orWhere('session.id = :sessionId', { sessionId: session.id }),
                 ),
             )
+            .andWhere('session.status != :cancelled', {
+                cancelled: TrainingSessionStatus.CANCELLED,
+            })
             .getRawMany<{ id: string }>();
         return rows.map((row) => row.id);
     }
@@ -262,7 +312,10 @@ export class TrainingSessionRepository {
         return row?.day ?? null;
     }
 
-    /** Ids of the most recent sessions of a training (most recent first), excluding one. */
+    /**
+     * Ids of the most recent sessions of a training (most recent first), excluding one. Cancelled
+     * sessions do not count.
+     */
     async findRecentIdsByTraining(
         trainingId: string,
         excludeSessionId: string,
@@ -276,6 +329,9 @@ export class TrainingSessionRepository {
             .select('session.id', 'id')
             .where('session.training_id = :trainingId', { trainingId })
             .andWhere('session.id != :excludeSessionId', { excludeSessionId })
+            .andWhere('session.status != :cancelled', {
+                cancelled: TrainingSessionStatus.CANCELLED,
+            })
             .orderBy('session.date', 'DESC')
             .addOrderBy('session.createdAt', 'DESC')
             .limit(limit)

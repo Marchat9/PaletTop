@@ -200,6 +200,19 @@ describe('TrainingLeaderboardService.getClubLeaderboard', () => {
         ]);
     });
 
+    it('club leaderboard ignores matches of sessions the repository did not return', async () => {
+        // S1 was cancelled: the repository leaves it out, so its matches are never fetched.
+        const { service, sessionRepo, matchRepo } = makeClubService([]);
+        sessionRepo.findIdsByTrainingUpTo.mockResolvedValue(['S2']);
+
+        await service.getClubLeaderboard('123456');
+
+        expect(matchRepo.findValidatedBySessions).toHaveBeenCalledWith(['S2']);
+        expect(matchRepo.findValidatedBySessions).not.toHaveBeenCalledWith(
+            expect.arrayContaining(['S1']),
+        );
+    });
+
     it('laisse les invités de côté, sans fausser les membres qui ont joué avec eux', async () => {
         const { service } = makeClubService([
             inSession(

@@ -71,6 +71,15 @@ export class TrainingRoundRepository {
         return (result.affected ?? 0) > 0;
     }
 
+    reopenRound(roundId: string): Promise<UpdateResult> {
+        return this.repo.update(roundId, { status: TrainingRoundStatus.OPEN });
+    }
+
+    /** Its matches and its teams go with it (ON DELETE CASCADE). */
+    async deleteRound(roundId: string): Promise<void> {
+        await this.repo.delete(roundId);
+    }
+
     findAllBySession(sessionId: string): Promise<TrainingRound[]> {
         return this.repo.find({
             where: { session: { id: sessionId } },

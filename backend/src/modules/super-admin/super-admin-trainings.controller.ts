@@ -26,6 +26,10 @@ import { SuperAdminActionDto } from './dto/super-admin-action.dto';
 import { SuperAdminIdsDto } from './dto/super-admin-ids.dto';
 import { SuperAdminResourcePasswordDto } from './dto/super-admin-resource-password.dto';
 import { SuperAdminTrainingSearchDto } from './dto/super-admin-training-search.dto';
+import { SuperAdminSessionCancelDto } from './dto/super-admin-session-cancel.dto';
+import { SuperAdminSessionForceCloseDto } from './dto/super-admin-session-force-close.dto';
+import { SuperAdminSessionRestoreDto } from './responses/super-admin-session-restore.dto';
+import { SuperAdminTrainingSessionsService } from './super-admin-training-sessions.service';
 import { PaginatedDto } from './responses/paginated.dto';
 import { SuperAdminAuthGuard } from './super-admin-auth.guard';
 import { AdminPasswordService } from 'src/modules/admin-password/admin-password.service';
@@ -39,6 +43,7 @@ export class SuperAdminTrainingsController {
     constructor(
         private readonly trainingRepo: TrainingRepository,
         private readonly adminPassword: AdminPasswordService,
+        private readonly sessionsService: SuperAdminTrainingSessionsService,
         readonly configService: ConfigService,
     ) {
         this.maxPageSize = configService.getOrThrow<SuperAdminConfig>('superAdmin').maxPageSize;
@@ -108,5 +113,38 @@ export class SuperAdminTrainingsController {
                     await this.adminPassword.hash(dto.newPassword),
                 ),
         );
+    }
+
+    @Post('sessions/:sessionId/force-close')
+    @HttpCode(HttpStatus.OK)
+    forceCloseSession(
+        @Param('sessionId', ParseUUIDPipe) sessionId: string,
+        @Body() dto: SuperAdminSessionForceCloseDto,
+    ): Promise<void> {
+        return runGuarded(this.logger, 'Erreur lors de la clôture de la séance.', () =>
+            this.sessionsService.forceClose(sessionId, dto.pendingMatches),
+        );
+    }
+
+    @Post('sessions/:sessionId/cancel')
+    @HttpCode(HttpStatus.OK)
+    cancelSession(
+        @Param('sessionId', ParseUUIDPipe) sessionId: string,
+        @Body() dto: SuperAdminSessionCancelDto,
+    ): Promise<void> {
+        return runGuarded(this.logger, "Erreur lors de l'annulation de la séance.", () =>
+            this.sessionsService.cancel(sessionId, dto.confirmationCode),
+        );
+    }
+
+    @Post('sessions/:sessionId/restore')
+    @HttpCode(HttpStatus.OK)
+    restoreSession(
+        @Param('sessionId', ParseUUIDPipe) sessionId: string,
+        @Body() _dto: SuperAdminActionDto,
+    ): Promise<SuperAdminSessionRestoreDto> {
+        return runGuarded(this.logger, 'Erreur lors du rétablissement de la séance.', async () => ({
+            status: await this.sessionsService.restore(sessionId),
+        }));
     }
 }

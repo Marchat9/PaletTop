@@ -74,6 +74,27 @@ export class TrainingMatchRepository {
         return (result.affected ?? 0) > 0;
     }
 
+    /** Validates the scored matches of the round (ENDED -> VALIDATED), in one statement. */
+    async validateEnded(roundId: string): Promise<void> {
+        await this.repo.update(
+            { round: { id: roundId }, status: MatchStatus.ENDED },
+            { status: MatchStatus.VALIDATED },
+        );
+    }
+
+    /**
+     * Deletes the unplayed matches of the round (PENDING or ONGOING, byes kept). The status is
+     * filtered by the DELETE statement itself, not by a list read beforehand: a match a player
+     * moves to ENDED meanwhile is no longer matched and survives.
+     */
+    async deletePendingInRound(roundId: string): Promise<void> {
+        await this.repo.delete({
+            round: { id: roundId },
+            status: In([MatchStatus.PENDING, MatchStatus.ONGOING]),
+            isBye: false,
+        });
+    }
+
     findByIdInSession(matchId: string, sessionId: string): Promise<TrainingMatch | null> {
         return this.repo.findOne({
             where: { id: matchId, session: { id: sessionId } },

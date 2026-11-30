@@ -276,6 +276,24 @@ describe('SpectatorTrainingPage', () => {
     expect(element.textContent?.split(TRAINING_RANKING_LEGEND)).toHaveLength(2);
   });
 
+  it('says a cancelled session was called off instead of showing its boards', () => {
+    const { fixture, dispatchSpy } = setup({
+      session: session({ status: 'CANCELLED' }),
+      rounds: [round(1)],
+    });
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('app-page-state')?.textContent).toContain(
+      'Cette séance a été annulée.',
+    );
+    expect(element.querySelector('.board')).toBeNull();
+    expect(element.querySelector('app-spectator-winner')).toBeNull();
+    expect(element.textContent).toContain('Séance annulée');
+    expect(dispatchSpy).not.toHaveBeenCalledWith(
+      loadTrainingClubLeaderboard({ sessionCode: '123456' }),
+    );
+  });
+
   it('rafraîchit le classement du club sans le vider à la resynchronisation', () => {
     const { actions$, dispatchSpy } = setup({
       session: session({ status: 'CLOSED' }),

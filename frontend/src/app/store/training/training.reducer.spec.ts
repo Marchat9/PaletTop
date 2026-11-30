@@ -590,6 +590,17 @@ describe('trainingReducer', () => {
       expect(state.currentRound.data?.status).toBe('CLOSED');
     });
 
+    it('a cancelled session closes its open round like a closed one', () => {
+      const cancelled = { ...buildSession([]), status: 'CANCELLED' as const };
+      const state = trainingReducer(
+        withOpenRound,
+        wsTrainingSessionUpdated({ session: cancelled }),
+      );
+
+      expect(state.rounds.data[0].status).toBe('CLOSED');
+      expect(state.currentRound.data?.status).toBe('CLOSED');
+    });
+
     it('oublie le refus de clôture en changeant de séance', () => {
       const refused = trainingReducer(
         withOpenRound,

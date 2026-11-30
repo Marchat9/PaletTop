@@ -608,6 +608,26 @@ describe('PlayerTrainingSessionPage', () => {
     expect(element.querySelector('.match-card__action')).toBeNull();
   });
 
+  // Cancelled by the super-admin: the server refuses every write, even the validation of an
+  // entered score, and nothing is celebrated.
+  it('shows a cancelled session as finished, without any match left to validate', () => {
+    const ended = buildCurrentMatch();
+    ended.match!.status = 'ENDED';
+    const { fixture } = setup(ended, { ...buildSession(), status: 'CANCELLED' });
+    const element: HTMLElement = fixture.nativeElement;
+
+    expect(fixture.componentInstance.isSessionClosed()).toBe(true);
+    expect(fixture.componentInstance.canStillValidate()).toBe(false);
+    expect(fixture.componentInstance.cardMatch()).toBeNull();
+    expect(fixture.componentInstance.matchTitle()).toBeNull();
+    expect(fixture.componentInstance.cardEmptyTone()).toBe('neutral');
+    expect(element.querySelector('.match-card-empty')?.textContent).toContain(
+      'Cette séance a été annulée.',
+    );
+    expect(element.querySelector('app-player-final-rank')).toBeNull();
+    expect(element.querySelector('app-status-pill')?.textContent).toContain('Séance annulée');
+  });
+
   it('laisse valider un score déjà saisi après la clôture', () => {
     const ended = buildCurrentMatch();
     ended.match!.status = 'ENDED';

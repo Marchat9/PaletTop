@@ -66,6 +66,7 @@ import {
   dissolveTrainingTeam,
 } from 'src/app/store/training/training.team.actions';
 import {
+  isSessionFinished,
   TrainingParticipantAdminDto,
   TrainingSessionAdminDto,
   TrainingTeamDto,
@@ -176,6 +177,11 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
 
   private readonly adminPassword = computed(() => this.adminSession()?.password ?? null);
   public readonly isSessionOpen = computed(() => this.session()?.status === 'OPEN');
+  /** Closed or cancelled. */
+  private readonly isSessionFinished = computed(() => {
+    const status = this.session()?.status;
+    return !!status && isSessionFinished(status);
+  });
 
   public readonly presentParticipants = computed(
     () => this.session()?.participants.filter((p) => p.status === 'PRESENT') ?? [],
@@ -261,7 +267,16 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       label: this.roundTileLabel(),
       value: String(this.currentRound()?.roundNumber ?? 0),
     },
-    { icon: 'pending_actions', label: 'Matchs à valider', value: String(this.ongoingMatchCount()) },
+    // Nothing is validated any more once the session is closed or cancelled.
+    ...(this.isSessionOpen()
+      ? [
+          {
+            icon: 'pending_actions',
+            label: 'Matchs à valider',
+            value: String(this.ongoingMatchCount()),
+          },
+        ]
+      : []),
     { icon: 'groups', label: 'Équipes fixes', value: String(this.fixedTeamCount()) },
   ]);
 
@@ -370,10 +385,11 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
   );
 
   constructor() {
-    // No more rounds to confirm once the session is closed: its "don't ask again" is dropped.
+    // No more rounds to confirm once the session is closed or cancelled: its "don't ask again" is
+    // dropped.
     effect(() => {
       const session = this.session();
-      if (session?.status !== 'CLOSED') {
+      if (!session || !this.isSessionFinished()) {
         return;
       }
       const key = skipRoundConfirmationKey('training', session.code);

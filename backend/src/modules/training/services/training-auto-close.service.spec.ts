@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { TrainingRound } from 'src/entities/training-round.entity';
 import { MatchStatus } from 'src/enum/status.enum';
-import { TrainingRoundStatus } from 'src/enum/training.enum';
+import { TrainingRoundStatus, TrainingSessionClosedBy } from 'src/enum/training.enum';
 import { TrainingAutoCloseService } from './training-auto-close.service';
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 
 // The rollback itself is done by the database; here @Transactional() just runs the method.
 vi.mock('typeorm-transactional', () => ({
@@ -20,8 +21,10 @@ function round(statuses: MatchStatus[], status = TrainingRoundStatus.OPEN): Trai
 
 function makeService(latestRound: TrainingRound | null, deletesRound = true) {
     const sessionRepo = {
-        findExpiredOpen: vi.fn(() => Promise.resolve([{ id: 's1', code: '123456' }])),
-        closeMany: vi.fn((_ids: string[]) => Promise.resolve()),
+        findExpiredOpen: vi.fn(() =>
+            Promise.resolve([{ id: 's1', code: '123456', training: { id: 'training-1' } }]),
+        ),
+        closeMany: vi.fn((_ids: string[], _closedBy: TrainingSessionClosedBy) => Promise.resolve()),
         findAllByIdsWithRelations: vi.fn(() => Promise.resolve([])),
     };
     const roundRepo = {
@@ -29,6 +32,8 @@ function makeService(latestRound: TrainingRound | null, deletesRound = true) {
         closeRound: vi.fn(() => Promise.resolve()),
         deleteRoundIfUnstarted: vi.fn(() => Promise.resolve(deletesRound)),
     };
+    const cache = new TrainingClubRankingCache();
+    const invalidate = vi.spyOn(cache, 'invalidate');
     const service = new TrainingAutoCloseService(
         {
             get: vi.fn(() =>
@@ -39,8 +44,9 @@ function makeService(latestRound: TrainingRound | null, deletesRound = true) {
         sessionRepo as never,
         { emitSessionUpdatedFrom: vi.fn() } as never,
         roundRepo as never,
+        cache,
     );
-    return { service, sessionRepo, roundRepo };
+    return { service, sessionRepo, roundRepo, invalidate };
 }
 
 describe('TrainingAutoCloseService', () => {
@@ -51,8 +57,18 @@ describe('TrainingAutoCloseService', () => {
 
         await service.runAutoClose();
 
-        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1']);
+        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1'], TrainingSessionClosedBy.AUTO);
         expect(roundRepo.closeRound).toHaveBeenCalledWith('round-1');
+    });
+
+    it('drops the cached club ranking of a closed session, not of one left open', async () => {
+        const closed = makeService(round([MatchStatus.VALIDATED]));
+        await closed.service.runAutoClose();
+        expect(closed.invalidate).toHaveBeenCalledWith('training-1');
+
+        const open = makeService(round([MatchStatus.ENDED]));
+        await open.service.runAutoClose();
+        expect(open.invalidate).not.toHaveBeenCalled();
     });
 
     it('leaves the session and its round open while a match is not validated', async () => {
@@ -75,7 +91,7 @@ describe('TrainingAutoCloseService', () => {
 
         expect(roundRepo.deleteRoundIfUnstarted).toHaveBeenCalledWith('round-1');
         expect(roundRepo.closeRound).not.toHaveBeenCalled();
-        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1']);
+        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1'], TrainingSessionClosedBy.AUTO);
     });
 
     it('does not count a bye as a begun match when it looks for an abandoned round', async () => {
@@ -91,7 +107,7 @@ describe('TrainingAutoCloseService', () => {
         await service.runAutoClose();
 
         expect(roundRepo.deleteRoundIfUnstarted).toHaveBeenCalledWith('round-1');
-        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1']);
+        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1'], TrainingSessionClosedBy.AUTO);
     });
 
     it.each([
@@ -121,7 +137,7 @@ describe('TrainingAutoCloseService', () => {
 
         await service.runAutoClose();
 
-        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1']);
+        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1'], TrainingSessionClosedBy.AUTO);
         expect(roundRepo.closeRound).not.toHaveBeenCalled();
     });
 
@@ -130,7 +146,7 @@ describe('TrainingAutoCloseService', () => {
 
         await service.runAutoClose();
 
-        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1']);
+        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1'], TrainingSessionClosedBy.AUTO);
         expect(roundRepo.closeRound).not.toHaveBeenCalled();
     });
 
@@ -138,8 +154,8 @@ describe('TrainingAutoCloseService', () => {
     it('still closes the other sessions when one of them fails, and does not announce it', async () => {
         const { service, sessionRepo } = makeService(null);
         sessionRepo.findExpiredOpen.mockResolvedValue([
-            { id: 's1', code: '111111' },
-            { id: 's2', code: '222222' },
+            { id: 's1', code: '111111', training: { id: 'training-1' } },
+            { id: 's2', code: '222222', training: { id: 'training-1' } },
         ]);
         sessionRepo.closeMany.mockImplementation((ids: string[]) =>
             ids[0] === 's1' ? Promise.reject(new Error('db down')) : Promise.resolve(),
@@ -147,7 +163,15 @@ describe('TrainingAutoCloseService', () => {
 
         await service.runAutoClose();
 
-        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s2']);
+        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s2'], TrainingSessionClosedBy.AUTO);
         expect(sessionRepo.findAllByIdsWithRelations).toHaveBeenCalledWith(['s2']);
+    });
+
+    it('auto-close records AUTO as closedBy', async () => {
+        const { service, sessionRepo } = makeService(null);
+
+        await service.runAutoClose();
+
+        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1'], TrainingSessionClosedBy.AUTO);
     });
 });

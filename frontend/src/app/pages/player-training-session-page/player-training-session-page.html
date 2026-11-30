@@ -53,7 +53,7 @@
         [startLoading]="startLoading()"
         [validateLoading]="validateLoading()"
         [syncing]="awaitingResync()"
-        [emptyTone]="isSessionClosed() && !hasLeft() ? 'celebration' : 'neutral'"
+        [emptyTone]="cardEmptyTone()"
         (startMatch)="startMatch()"
         (scoreChange)="updateScore($event)"
         (validateMatch)="validateMatch($event)"
@@ -64,6 +64,9 @@
             Vous êtes considéré(e) comme parti(e) de l'entraînement. Rapprochez-vous de
             l'administrateur pour être réintégré(e).
           </p>
+        } @else if (isSessionCancelled()) {
+          <app-icon name="event_busy" iconClass="empty-icon" />
+          <p>Cette séance a été annulée.</p>
         } @else if (isSessionClosed()) {
           <app-player-final-rank
             headline="La séance est terminée, merci d'avoir joué !"

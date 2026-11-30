@@ -9,6 +9,7 @@ import { SuperAdminController } from './super-admin.controller';
 import { SuperAdminService } from './super-admin.service';
 import { SuperAdminTournamentDetailService } from './super-admin-tournament-detail.service';
 import { SuperAdminTournamentsController } from './super-admin-tournaments.controller';
+import { SuperAdminTrainingSessionsService } from './super-admin-training-sessions.service';
 import { SuperAdminTrainingsController } from './super-admin-trainings.controller';
 
 @Module({
@@ -24,6 +25,7 @@ import { SuperAdminTrainingsController } from './super-admin-trainings.controlle
         SuperAdminService,
         SuperAdminClubsService,
         SuperAdminTournamentDetailService,
+        SuperAdminTrainingSessionsService,
         SuperAdminAuthGuard,
     ],
 })

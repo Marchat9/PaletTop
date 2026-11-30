@@ -1,13 +1,19 @@
 import { ApiCall, ApiCallStatus } from 'src/app/models/api-call.model';
 import { Nullable } from 'src/app/models/nullable.model';
 
-export type TrainingSessionStatus = 'OPEN' | 'CLOSED';
+/** `CANCELLED`: called off by the super-admin, the server then refuses every write. */
+export type TrainingSessionStatus = 'OPEN' | 'CLOSED' | 'CANCELLED';
 export type TrainingRoundStatus = 'OPEN' | 'CLOSED';
 export type TrainingTeamKind = 'FIXED' | 'EPHEMERAL';
 export type TrainingParticipantStatus = 'PRESENT' | 'LEFT';
 export type TrainingMatchStatus = 'PENDING' | 'ONGOING' | 'ENDED' | 'VALIDATED';
 /** At random, or every player with a partner of a nearby level. */
 export type TrainingTeamComposition = 'RANDOM' | 'LEARNING';
+
+/** Closed or cancelled: nothing can be played in the session any more. */
+export function isSessionFinished(status: TrainingSessionStatus): boolean {
+  return status === 'CLOSED' || status === 'CANCELLED';
+}
 
 export interface TrainingMemberDto {
   id: string;

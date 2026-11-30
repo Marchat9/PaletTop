@@ -120,11 +120,13 @@ import {
   startManualSeason,
 } from './training.stats.actions';
 import {
+  isSessionFinished,
   TrainingCurrentMatchDto,
   TrainingMatchDto,
   TrainingParticipantAdminDto,
   TrainingRoundDto,
   TrainingSessionAdminDto,
+  TrainingSessionStatus,
   TrainingState,
 } from './training.models';
 import { Nullable } from 'src/app/models/nullable.model';
@@ -205,13 +207,13 @@ function upsertRound(rounds: TrainingRoundDto[], round: TrainingRoundDto): Train
     : [...rounds, round];
 }
 
-// A session is only closed once its rounds are all closed (the server closes the current one with
-// it): the rounds in memory follow, without reloading them.
+// A session is only closed (or cancelled) once its rounds are all closed (the server closes the
+// current one with it): the rounds in memory follow, without reloading them.
 function withRoundsClosedIfSessionClosed(
   state: TrainingState,
-  sessionStatus: string,
+  sessionStatus: TrainingSessionStatus,
 ): TrainingState {
-  if (sessionStatus !== 'CLOSED') {
+  if (!isSessionFinished(sessionStatus)) {
     return state;
   }
   const close = (round: TrainingRoundDto): TrainingRoundDto =>

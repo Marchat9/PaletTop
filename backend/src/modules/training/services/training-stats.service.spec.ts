@@ -259,7 +259,10 @@ describe('TrainingStatsService club ranking cache', () => {
         await service.getMemberStats(training, 'ME');
 
         const stored = cache.get('T', THIS_SEASON);
-        expect(stored?.entries.map((entry) => entry.memberId)).toEqual(['O', 'ME']);
+        expect(stored?.entries.map((entry: { memberId: string }) => entry.memberId)).toEqual([
+            'O',
+            'ME',
+        ]);
     });
 
     it('takes the club rank from the cache when it holds the ranking', async () => {
