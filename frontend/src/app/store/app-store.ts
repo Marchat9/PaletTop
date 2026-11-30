@@ -48,6 +48,10 @@ import { SuperAdminTournamentDetailEffects } from './superadmin-tournament-detai
 import { SuperAdminTournamentDetailState } from './superadmin-tournament-detail/superadmin-tournament-detail.reducer';
 import { superAdminTournamentDetailReducer } from './superadmin-tournament-detail/superadmin-tournament-detail.reducer';
 import { superAdminTournamentDetailFeatureKey } from './superadmin-tournament-detail/superadmin-tournament-detail.selectors';
+import { SuperAdminTrainingDetailEffects } from './superadmin-training-detail/superadmin-training-detail.effects';
+import { SuperAdminTrainingDetailState } from './superadmin-training-detail/superadmin-training-detail.reducer';
+import { superAdminTrainingDetailReducer } from './superadmin-training-detail/superadmin-training-detail.reducer';
+import { superAdminTrainingDetailFeatureKey } from './superadmin-training-detail/superadmin-training-detail.selectors';
 import { SuperAdminTrainingsEffects } from './superadmin-trainings/superadmin-trainings.effects';
 import { SuperAdminTrainingsState } from './superadmin-trainings/superadmin-trainings.reducer';
 import { superAdminTrainingsReducer } from './superadmin-trainings/superadmin-trainings.reducer';
@@ -90,6 +94,7 @@ export interface AppState {
   [superAdminTournamentsFeatureKey]: SuperAdminTournamentsState;
   [superAdminTournamentDetailFeatureKey]: SuperAdminTournamentDetailState;
   [superAdminTrainingsFeatureKey]: SuperAdminTrainingsState;
+  [superAdminTrainingDetailFeatureKey]: SuperAdminTrainingDetailState;
   [superAdminClubsFeatureKey]: SuperAdminClubsState;
   [spectatorFeatureKey]: SpectatorState;
   [trainingFeatureKey]: TrainingState;
@@ -112,6 +117,7 @@ export const reducers: ActionReducerMap<AppState> = {
   [superAdminTournamentsFeatureKey]: superAdminTournamentsReducer,
   [superAdminTournamentDetailFeatureKey]: superAdminTournamentDetailReducer,
   [superAdminTrainingsFeatureKey]: superAdminTrainingsReducer,
+  [superAdminTrainingDetailFeatureKey]: superAdminTrainingDetailReducer,
   [superAdminClubsFeatureKey]: superAdminClubsReducer,
   [spectatorFeatureKey]: spectatorReducer,
   [trainingFeatureKey]: trainingReducer,
@@ -135,6 +141,7 @@ export const effects = [
   SuperAdminTournamentsEffects,
   SuperAdminTournamentDetailEffects,
   SuperAdminTrainingsEffects,
+  SuperAdminTrainingDetailEffects,
   SuperAdminClubsEffects,
   SpectatorEffects,
   TrainingEffects,

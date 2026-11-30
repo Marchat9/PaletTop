@@ -15,7 +15,6 @@ import { SuperAdminClubMergePopupComponent } from 'src/app/modales/super-admin-c
 import { SuperAdminClubRenamePopupComponent } from 'src/app/modales/super-admin-club-rename-popup/super-admin-club-rename-popup';
 import { SuperAdminTournamentDeletePopupComponent } from 'src/app/modales/super-admin-tournament-delete-popup/super-admin-tournament-delete-popup';
 import { SuperAdminPasswordResetPopupComponent } from 'src/app/modales/super-admin-password-reset-popup/super-admin-password-reset-popup';
-import { SuperAdminTrainingDetailPopupComponent } from 'src/app/modales/super-admin-training-detail-popup/super-admin-training-detail-popup';
 import { SuperAdminTournamentStatusPopupComponent } from 'src/app/modales/super-admin-tournament-status-popup/super-admin-tournament-status-popup';
 import { SuperAdminClubSummaryDto } from 'src/app/services/super-admin-club.service';
 import { SuperAdminTournamentSummaryDto } from 'src/app/services/super-admin-tournament.service';
@@ -153,7 +152,6 @@ function setup(
               isLoading: false,
               error: null,
             },
-            detail: { data: null, isLoading: false, error: null },
             deleteRequest: { isLoading: false, error: null },
             passwordResetRequest: { isLoading: false, error: null },
           },
@@ -439,15 +437,13 @@ describe('SuperAdminPageComponent', () => {
     expect(store.dispatch).toHaveBeenCalledWith(searchSuperAdminTrainings({ criteria }));
   });
 
-  it('opens the training detail popup with the requested id', () => {
-    const { fixture, dialogMock } = setup('secret');
+  it('navigates from the list to the training page', () => {
+    const { fixture, routerMock, dialogMock } = setup('secret');
 
     fixture.componentInstance.onTrainingDetailRequested(TRAINING.id);
 
-    expect(dialogMock.open).toHaveBeenCalledWith(
-      SuperAdminTrainingDetailPopupComponent,
-      expect.objectContaining({ data: { id: TRAINING.id } }),
-    );
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/super-admin/training', TRAINING.id]);
+    expect(dialogMock.open).not.toHaveBeenCalled();
   });
 
   it('opens the password reset popup for a training', () => {

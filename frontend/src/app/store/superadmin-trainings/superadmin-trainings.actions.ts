@@ -1,8 +1,5 @@
 import { createAction, props } from '@ngrx/store';
-import {
-  SuperAdminTrainingDetailDto,
-  SuperAdminTrainingSummaryDto,
-} from 'src/app/services/super-admin-training.service';
+import { SuperAdminTrainingSummaryDto } from 'src/app/services/super-admin-training.service';
 
 export type SuperAdminTrainingSortBy =
   'name' | 'code' | 'createdAt' | 'sessionsCount' | 'openSessionsCount';
@@ -27,20 +24,6 @@ export const searchSuperAdminTrainingsFailure = createAction(
   '[SuperAdminTrainings] Search Failure',
   props<{ error: string }>(),
 );
-
-export const loadSuperAdminTrainingDetail = createAction(
-  '[SuperAdminTrainings] Load Detail',
-  props<{ id: string }>(),
-);
-export const loadSuperAdminTrainingDetailSuccess = createAction(
-  '[SuperAdminTrainings] Load Detail Success',
-  props<{ training: SuperAdminTrainingDetailDto }>(),
-);
-export const loadSuperAdminTrainingDetailFailure = createAction(
-  '[SuperAdminTrainings] Load Detail Failure',
-  props<{ error: string }>(),
-);
-export const clearSuperAdminTrainingDetail = createAction('[SuperAdminTrainings] Clear Detail');
 
 export const deleteSuperAdminTrainings = createAction(
   '[SuperAdminTrainings] Delete',

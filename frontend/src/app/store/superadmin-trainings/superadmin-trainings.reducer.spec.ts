@@ -1,11 +1,7 @@
 import {
-  clearSuperAdminTrainingDetail,
   deleteSuperAdminTrainings,
   deleteSuperAdminTrainingsFailure,
   deleteSuperAdminTrainingsSuccess,
-  loadSuperAdminTrainingDetail,
-  loadSuperAdminTrainingDetailFailure,
-  loadSuperAdminTrainingDetailSuccess,
   resetSuperAdminTrainingPassword,
   resetSuperAdminTrainingPasswordFailure,
   resetSuperAdminTrainingPasswordSuccess,
@@ -69,41 +65,6 @@ describe('superAdminTrainingsReducer', () => {
     );
     expect(state.list.isLoading).toBe(false);
     expect(state.list.error).toBe('boom');
-  });
-
-  it('clears previous detail data when a detail load starts', () => {
-    const seeded = {
-      ...initialSuperAdminTrainingsState,
-      detail: { data: { id: 'old' } as any, isLoading: false, error: null },
-    };
-    const state = superAdminTrainingsReducer(seeded, loadSuperAdminTrainingDetail({ id: '2' }));
-    expect(state.detail).toEqual({ data: null, isLoading: true, error: null });
-  });
-
-  it('stores the training on detail success', () => {
-    const training = { id: '2' } as any;
-    const state = superAdminTrainingsReducer(
-      initialSuperAdminTrainingsState,
-      loadSuperAdminTrainingDetailSuccess({ training }),
-    );
-    expect(state.detail).toEqual({ data: training, isLoading: false, error: null });
-  });
-
-  it('stores the error on detail failure', () => {
-    const state = superAdminTrainingsReducer(
-      initialSuperAdminTrainingsState,
-      loadSuperAdminTrainingDetailFailure({ error: 'boom' }),
-    );
-    expect(state.detail).toEqual({ data: null, isLoading: false, error: 'boom' });
-  });
-
-  it('resets detail to initial on clear', () => {
-    const seeded = {
-      ...initialSuperAdminTrainingsState,
-      detail: { data: { id: 'x' } as any, isLoading: false, error: null },
-    };
-    const state = superAdminTrainingsReducer(seeded, clearSuperAdminTrainingDetail());
-    expect(state.detail).toEqual(initialSuperAdminTrainingsState.detail);
   });
 
   it('tracks delete loading/error independently of the list', () => {

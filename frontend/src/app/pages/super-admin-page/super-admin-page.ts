@@ -11,7 +11,6 @@ import {
 import { SuperAdminClubRenamePopupComponent } from 'src/app/modales/super-admin-club-rename-popup/super-admin-club-rename-popup';
 import { SuperAdminTournamentDeletePopupComponent } from 'src/app/modales/super-admin-tournament-delete-popup/super-admin-tournament-delete-popup';
 import { SuperAdminPasswordResetPopupComponent } from 'src/app/modales/super-admin-password-reset-popup/super-admin-password-reset-popup';
-import { SuperAdminTrainingDetailPopupComponent } from 'src/app/modales/super-admin-training-detail-popup/super-admin-training-detail-popup';
 import { SuperAdminTournamentStatusPopupComponent } from 'src/app/modales/super-admin-tournament-status-popup/super-admin-tournament-status-popup';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 import { SuperAdminClubSummaryDto } from 'src/app/services/super-admin-club.service';
@@ -235,7 +234,7 @@ export class SuperAdminPageComponent implements OnInit, OnDestroy {
   }
 
   onTrainingDetailRequested(id: string): void {
-    this.dialog.open(SuperAdminTrainingDetailPopupComponent, { data: { id }, ...DIALOG_OPTIONS });
+    void this.router.navigate(['/super-admin/training', id]);
   }
 
   onTrainingPasswordResetRequested(training: SuperAdminTrainingSummaryDto): void {

@@ -10,9 +10,6 @@ import {
   deleteSuperAdminTrainings,
   deleteSuperAdminTrainingsFailure,
   deleteSuperAdminTrainingsSuccess,
-  loadSuperAdminTrainingDetail,
-  loadSuperAdminTrainingDetailFailure,
-  loadSuperAdminTrainingDetailSuccess,
   resetSuperAdminTrainingPassword,
   resetSuperAdminTrainingPasswordFailure,
   resetSuperAdminTrainingPasswordSuccess,
@@ -48,21 +45,6 @@ export class SuperAdminTrainingsEffects {
               of(searchSuperAdminTrainingsFailure({ error: convertErrorToString(error) })),
             ),
           ),
-      ),
-    ),
-  );
-
-  detail$ = createEffect(() =>
-    this.actions$.pipe(
-      ofType(loadSuperAdminTrainingDetail),
-      withLatestFrom(this.store.select(selectSuperAdminPassword)),
-      switchMap(([{ id }, password]) =>
-        this.trainingService.detail(id, password ?? '').pipe(
-          map((training) => loadSuperAdminTrainingDetailSuccess({ training })),
-          catchError((error) =>
-            of(loadSuperAdminTrainingDetailFailure({ error: convertErrorToString(error) })),
-          ),
-        ),
       ),
     ),
   );

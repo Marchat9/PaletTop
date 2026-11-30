@@ -1,0 +1,68 @@
+<app-card>
+  <div class="members-tab">
+    <div class="toolbar">
+      <app-input-text
+        class="search"
+        placeholder="Rechercher un membre…"
+        icon="search"
+        [value]="search()"
+        (valueChange)="search.set($event)"
+      />
+      <app-input-select
+        class="filter"
+        icon="filter_list"
+        [options]="filterOptions"
+        [value]="filter()"
+        (valueChange)="onFilterChange($event)"
+      />
+    </div>
+
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Membre</th>
+            <th>Rôle</th>
+            <th>Sessions jouées</th>
+            <th>Présence</th>
+            <th>Matchs</th>
+            <th>Dernière venue</th>
+            <th>Ajouté le</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (member of rows(); track member.id) {
+            <tr>
+              <td class="strong">{{ member.name }}</td>
+              <td>
+                @if (member.isAdmin) {
+                  <app-status-pill tone="draft">Organisateur</app-status-pill>
+                } @else {
+                  <span class="muted">Membre</span>
+                }
+              </td>
+              <td>{{ member.sessions }}</td>
+              <td>
+                <div class="attendance">
+                  <span class="bar" aria-hidden="true">
+                    <span class="fill" [style.width.%]="member.attendancePercent"></span>
+                  </span>
+                  {{ member.attendance }}
+                </div>
+              </td>
+              <td>{{ member.matches }}</td>
+              <td [class.warning]="member.lastVisitWarning">{{ member.lastVisit }}</td>
+              <td class="muted">{{ member.addedOn }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty-row">{{ emptyLabel() }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="legend">Présence = sessions jouées / sessions depuis l'ajout du membre.</p>
+  </div>
+</app-card>

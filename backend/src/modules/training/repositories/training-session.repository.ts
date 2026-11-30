@@ -3,6 +3,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, In, LessThan, Repository, UpdateResult } from 'typeorm';
 import { TrainingSession } from 'src/entities/training-session.entity';
+import { MatchStatus } from 'src/enum/status.enum';
 import { TrainingSessionClosedBy, TrainingSessionStatus } from 'src/enum/training.enum';
 import { APP_TIME_ZONE } from '../utils/paris-date.utils';
 
@@ -20,6 +21,131 @@ export interface TrainingSessionClosingState {
     cancelledFromClosedBy: TrainingSessionClosedBy | null;
     lastActivityAt?: Date;
 }
+
+/** One session of a training with its counts, as listed by the super-admin. */
+export interface TrainingSessionStatsRow {
+    id: string;
+    code: string;
+    date: Date;
+    status: TrainingSessionStatus;
+    closedAt: Date | null;
+    closedBy: TrainingSessionClosedBy | null;
+    cancelledFromStatus: TrainingSessionStatus | null;
+    lastActivityAt: Date;
+    participantsCount: number;
+    roundsCount: number;
+    /** Validated matches, byes excluded. */
+    validatedMatchesCount: number;
+    /** Whether the last round holds a match (bye excluded) not validated yet. */
+    lastRoundHasUnfinishedMatch: boolean;
+}
+
+/** What a roster member did in the non-cancelled sessions of their training. */
+export interface TrainingMemberStatsRow {
+    memberId: string;
+    /** Sessions the member checked in to. */
+    sessionIds: string[];
+    /** Validated matches (byes excluded) the member played in. */
+    matchesPlayed: number;
+}
+
+/**
+ * Every count is a GROUP BY over the training's sessions, joined once to them: one query whatever
+ * the number of sessions. Kept apart from one another (and not joined as rows), so that the
+ * participants, rounds and matches do not multiply each other.
+ */
+const SESSION_STATS_SQL = `
+    WITH s AS (
+        SELECT * FROM training_session WHERE training_id = $1
+    ),
+    -- Each person once, like countDistinctParticipants: a member by member id, a guest by name
+    -- compared like the check-in does (sameName: trimmed, lower case), so that leaving and checking
+    -- in again counts once. Participants who left count: they did play.
+    participants AS (
+        SELECT
+            p.session_id,
+            COUNT(DISTINCT COALESCE('member:' || p.member_id::text, 'guest:' || lower(btrim(p.name))))::int
+                AS count
+        FROM training_participant p
+        WHERE p.session_id IN (SELECT id FROM s)
+        GROUP BY p.session_id
+    ),
+    rounds AS (
+        SELECT r.session_id, COUNT(*)::int AS count, MAX(r."roundNumber") AS last_round_number
+        FROM training_round r
+        WHERE r.session_id IN (SELECT id FROM s)
+        GROUP BY r.session_id
+    ),
+    validated AS (
+        SELECT m.session_id, COUNT(*)::int AS count
+        FROM training_match m
+        WHERE m.session_id IN (SELECT id FROM s) AND m.status = $2 AND NOT m."isBye"
+        GROUP BY m.session_id
+    ),
+    unfinished AS (
+        SELECT r.session_id
+        FROM training_round r
+        JOIN rounds ON rounds.session_id = r.session_id
+            AND rounds.last_round_number = r."roundNumber"
+        JOIN training_match m ON m.round_id = r.id
+        WHERE m.status <> $2 AND NOT m."isBye"
+        GROUP BY r.session_id
+    )
+    SELECT
+        s.id,
+        s.code,
+        s.date,
+        s.status,
+        s."closedAt" AS "closedAt",
+        s.closed_by AS "closedBy",
+        s.cancelled_from_status AS "cancelledFromStatus",
+        s."lastActivityAt" AS "lastActivityAt",
+        COALESCE(participants.count, 0) AS "participantsCount",
+        COALESCE(rounds.count, 0) AS "roundsCount",
+        COALESCE(validated.count, 0) AS "validatedMatchesCount",
+        (unfinished.session_id IS NOT NULL) AS "lastRoundHasUnfinishedMatch"
+    FROM s
+    LEFT JOIN participants ON participants.session_id = s.id
+    LEFT JOIN rounds ON rounds.session_id = s.id
+    LEFT JOIN validated ON validated.session_id = s.id
+    LEFT JOIN unfinished ON unfinished.session_id = s.id
+    ORDER BY s.date DESC, s."createdAt" DESC
+`;
+
+/**
+ * Per roster member of the training, over its non-cancelled sessions: the sessions checked in to
+ * and the validated matches played (a match counts once, whatever the team the member was in).
+ */
+const MEMBER_STATS_SQL = `
+    WITH s AS (
+        SELECT id FROM training_session WHERE training_id = $1 AND status <> $2
+    ),
+    attended AS (
+        SELECT p.member_id, array_agg(DISTINCT p.session_id::text) AS session_ids
+        FROM training_participant p
+        WHERE p.session_id IN (SELECT id FROM s) AND p.member_id IS NOT NULL
+        GROUP BY p.member_id
+    ),
+    played AS (
+        SELECT p.member_id, COUNT(DISTINCT m.id)::int AS count
+        FROM training_match m
+        JOIN training_team_member tm ON tm.team_id IN (m.team_a_id, m.team_b_id)
+        JOIN training_participant p ON p.id = tm.participant_id
+        WHERE m.session_id IN (SELECT id FROM s)
+            AND m.status = $3
+            AND NOT m."isBye"
+            AND p.member_id IS NOT NULL
+        GROUP BY p.member_id
+    )
+    SELECT
+        member.id AS "memberId",
+        COALESCE(attended.session_ids, '{}'::text[]) AS "sessionIds",
+        COALESCE(played.count, 0) AS "matchesPlayed"
+    FROM training_member member
+    LEFT JOIN attended ON attended.member_id = member.id
+    LEFT JOIN played ON played.member_id = member.id
+    WHERE member.training_id = $1
+`;
 
 @Injectable()
 export class TrainingSessionRepository {
@@ -246,6 +372,7 @@ export class TrainingSessionRepository {
         return this.repo
             .createQueryBuilder('session')
             .leftJoinAndSelect('session.participants', 'participant')
+            .leftJoinAndSelect('participant.member', 'participantMember')
             .where('session.training_id = :trainingId', { trainingId })
             .orderBy('session.date', 'DESC')
             .addOrderBy('session.createdAt', 'DESC')
@@ -337,5 +464,39 @@ export class TrainingSessionRepository {
             .limit(limit)
             .getRawMany<{ id: string }>();
         return rows.map((row) => row.id);
+    }
+
+    findByIdWithTraining(id: string): Promise<TrainingSession | null> {
+        return this.repo.findOne({ where: { id }, relations: { training: true } });
+    }
+
+    /** Code of the training's most recent session not cancelled; null when there is none. */
+    async findLatestNotCancelledCode(trainingId: string): Promise<string | null> {
+        const row = await this.repo
+            .createQueryBuilder('session')
+            .select('session.code', 'code')
+            .where('session.training_id = :trainingId', { trainingId })
+            .andWhere('session.status != :cancelled', {
+                cancelled: TrainingSessionStatus.CANCELLED,
+            })
+            .orderBy('session.date', 'DESC')
+            .addOrderBy('session.createdAt', 'DESC')
+            .limit(1)
+            .getRawOne<{ code: string }>();
+        return row?.code ?? null;
+    }
+
+    /** Every session of the training with its counts, most recent first (cancelled ones included). */
+    findStatsByTraining(trainingId: string): Promise<TrainingSessionStatsRow[]> {
+        return this.repo.query(SESSION_STATS_SQL, [trainingId, MatchStatus.VALIDATED]);
+    }
+
+    /** One row per roster member of the training, cancelled sessions left out. */
+    findMemberStatsByTraining(trainingId: string): Promise<TrainingMemberStatsRow[]> {
+        return this.repo.query(MEMBER_STATS_SQL, [
+            trainingId,
+            TrainingSessionStatus.CANCELLED,
+            MatchStatus.VALIDATED,
+        ]);
     }
 }

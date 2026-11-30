@@ -1,19 +1,12 @@
 import { createReducer, on } from '@ngrx/store';
 import { ApiCallStatus } from 'src/app/models/api-call.model';
 import { Nullable } from 'src/app/models/nullable.model';
-import {
-  SuperAdminTrainingDetailDto,
-  SuperAdminTrainingSummaryDto,
-} from 'src/app/services/super-admin-training.service';
+import { SuperAdminTrainingSummaryDto } from 'src/app/services/super-admin-training.service';
 import {
   SuperAdminTrainingSearchCriteria,
-  clearSuperAdminTrainingDetail,
   deleteSuperAdminTrainings,
   deleteSuperAdminTrainingsFailure,
   deleteSuperAdminTrainingsSuccess,
-  loadSuperAdminTrainingDetail,
-  loadSuperAdminTrainingDetailFailure,
-  loadSuperAdminTrainingDetailSuccess,
   resetSuperAdminTrainingPassword,
   resetSuperAdminTrainingPasswordFailure,
   resetSuperAdminTrainingPasswordSuccess,
@@ -32,11 +25,6 @@ export interface SuperAdminTrainingsListState {
 
 export interface SuperAdminTrainingsState {
   list: SuperAdminTrainingsListState;
-  detail: {
-    data: Nullable<SuperAdminTrainingDetailDto>;
-    isLoading: boolean;
-    error: Nullable<string>;
-  };
   deleteRequest: ApiCallStatus;
   passwordResetRequest: ApiCallStatus;
 }
@@ -51,7 +39,6 @@ const initialCriteria: SuperAdminTrainingSearchCriteria = {
 
 export const initialSuperAdminTrainingsState: SuperAdminTrainingsState = {
   list: { items: [], total: 0, criteria: initialCriteria, isLoading: false, error: null },
-  detail: { data: null, isLoading: false, error: null },
   deleteRequest: { isLoading: false, error: null },
   passwordResetRequest: { isLoading: false, error: null },
 };
@@ -69,23 +56,6 @@ export const superAdminTrainingsReducer = createReducer(
   on(searchSuperAdminTrainingsFailure, (state, { error }) => ({
     ...state,
     list: { ...state.list, isLoading: false, error },
-  })),
-
-  on(loadSuperAdminTrainingDetail, (state) => ({
-    ...state,
-    detail: { data: null, isLoading: true, error: null },
-  })),
-  on(loadSuperAdminTrainingDetailSuccess, (state, { training }) => ({
-    ...state,
-    detail: { data: training, isLoading: false, error: null },
-  })),
-  on(loadSuperAdminTrainingDetailFailure, (state, { error }) => ({
-    ...state,
-    detail: { data: null, isLoading: false, error },
-  })),
-  on(clearSuperAdminTrainingDetail, (state) => ({
-    ...state,
-    detail: initialSuperAdminTrainingsState.detail,
   })),
 
   on(deleteSuperAdminTrainings, (state) => ({

@@ -11,10 +11,6 @@ export const selectSuperAdminTrainingsList = createSelector(
   selectSuperAdminTrainingsState,
   (state) => state.list,
 );
-export const selectSuperAdminTrainingDetail = createSelector(
-  selectSuperAdminTrainingsState,
-  (state) => state.detail,
-);
 export const selectSuperAdminTrainingDeleteRequest = createSelector(
   selectSuperAdminTrainingsState,
   (state) => state.deleteRequest,

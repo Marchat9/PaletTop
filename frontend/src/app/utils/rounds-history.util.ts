@@ -18,6 +18,7 @@ import {
   toAdminMatchView,
   toTrainingAdminMatchGroups,
 } from 'src/app/utils/match-groups.util';
+import { normalizeSearch } from 'src/app/utils/normalize-search.util';
 
 export interface RoundHistoryView {
   id: string;
@@ -28,10 +29,6 @@ export interface RoundHistoryView {
   /** Drawn round of a tournament still open to corrections: its scores can be edited. */
   editable: boolean;
   groups: MatchPoolGroup[];
-}
-
-function normalize(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 }
 
 /** The up-down round frozen by ranking: the last one, when the option is on. */
@@ -154,7 +151,10 @@ export function toTrainingRoundHistories(
 }
 
 function matchesSearch(match: AdminMatchView, query: string): boolean {
-  return normalize(match.teamA).includes(query) || normalize(match.teamB ?? '').includes(query);
+  return (
+    normalizeSearch(match.teamA).includes(query) ||
+    normalizeSearch(match.teamB ?? '').includes(query)
+  );
 }
 
 /**
@@ -165,7 +165,7 @@ export function filterRoundHistories(
   rounds: AdminRoundHistory[],
   search: string,
 ): AdminRoundHistory[] {
-  const query = normalize(search);
+  const query = normalizeSearch(search);
   if (!query) {
     return rounds;
   }

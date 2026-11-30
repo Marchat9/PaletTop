@@ -26,6 +26,10 @@ export class TrainingMemberRepository {
         return this.repo.find({ where: { training: { id: trainingId } } });
     }
 
+    countByTraining(trainingId: string): Promise<number> {
+        return this.repo.countBy({ training: { id: trainingId } });
+    }
+
     async remove(member: TrainingMember): Promise<void> {
         await this.repo.remove(member);
     }

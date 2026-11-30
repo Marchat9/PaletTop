@@ -16,8 +16,3 @@ export function matchDurationMinutes(
     ? Math.round(elapsed / MILLISECONDS_PER_MINUTE)
     : null;
 }
-
-/** Lower case without accents, so that « eloise » finds « Éloïse ». */
-export function normalizeSearch(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-}

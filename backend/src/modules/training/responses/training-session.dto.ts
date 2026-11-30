@@ -7,6 +7,7 @@ import {
     TrainingTeamComposition,
     TrainingTeamKind,
 } from 'src/enum/training.enum';
+import { countDistinctParticipants } from '../utils/participant-count.utils';
 import { activeMembers, isActiveMember } from '../utils/team-member.utils';
 
 export interface TrainingParticipantPublicDto {
@@ -141,6 +142,6 @@ export function toTrainingSessionSummaryDto(session: TrainingSession): TrainingS
         code: session.code,
         date: session.date.toISOString(),
         status: session.status,
-        participantsCount: (session.participants ?? []).length,
+        participantsCount: countDistinctParticipants(session.participants),
     };
 }

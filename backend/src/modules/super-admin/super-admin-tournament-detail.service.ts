@@ -15,6 +15,7 @@ import {
     SuperAdminTournamentTeamRowDto,
 } from './responses/super-admin-tournament-detail.dto';
 import { buildTeamRows, computeTournamentProgress } from './super-admin-tournament-detail.utils';
+import { TOURNAMENT_NOT_FOUND } from './super-admin-id.pipe';
 
 const TOP_RANKING_SIZE = 5;
 
@@ -93,7 +94,7 @@ export class SuperAdminTournamentDetailService {
         const tournament = await this.tournamentRepo.findForAdmin({ id }, { withTeams: true });
         if (!tournament) {
             this.logger.warn(`Super-admin detail requested for unknown tournament ${id}`);
-            throw new NotFoundException('Tournoi introuvable.');
+            throw new NotFoundException(TOURNAMENT_NOT_FOUND);
         }
         return tournament;
     }

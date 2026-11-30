@@ -5,10 +5,10 @@ import {
     HttpStatus,
     Logger,
     Param,
-    ParseUUIDPipe,
     Post,
     UseGuards,
 } from '@nestjs/common';
+import { idParam, TOURNAMENT_NOT_FOUND } from './super-admin-id.pipe';
 import { ConfigService } from '@nestjs/config';
 import { runGuarded } from 'src/utils/run-guarded.util';
 import { SuperAdminConfig } from 'src/config/super-admin.config';
@@ -71,7 +71,7 @@ export class SuperAdminTournamentsController {
     @Post(':id/detail')
     @HttpCode(HttpStatus.OK)
     detail(
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', idParam(TOURNAMENT_NOT_FOUND)) id: string,
         @Body() _dto: SuperAdminActionDto,
     ): Promise<SuperAdminTournamentOverviewDto> {
         return runGuarded(this.logger, 'Erreur lors de la récupération du tournoi.', () =>
@@ -82,7 +82,7 @@ export class SuperAdminTournamentsController {
     @Post(':id/teams')
     @HttpCode(HttpStatus.OK)
     teams(
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', idParam(TOURNAMENT_NOT_FOUND)) id: string,
         @Body() _dto: SuperAdminActionDto,
     ): Promise<SuperAdminTournamentTeamRowDto[]> {
         return runGuarded(this.logger, 'Erreur lors de la récupération des équipes.', () =>
@@ -93,7 +93,7 @@ export class SuperAdminTournamentsController {
     @Post(':id/rounds')
     @HttpCode(HttpStatus.OK)
     rounds(
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', idParam(TOURNAMENT_NOT_FOUND)) id: string,
         @Body() _dto: SuperAdminActionDto,
     ): Promise<SessionResponseDto[]> {
         return runGuarded(this.logger, 'Erreur lors de la récupération des parties.', () =>
@@ -104,7 +104,7 @@ export class SuperAdminTournamentsController {
     @Post(':id/ranking')
     @HttpCode(HttpStatus.OK)
     ranking(
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', idParam(TOURNAMENT_NOT_FOUND)) id: string,
         @Body() _dto: SuperAdminActionDto,
     ): Promise<SuperAdminTournamentRankingDto> {
         return runGuarded(this.logger, 'Erreur lors de la récupération du classement.', () =>
@@ -115,7 +115,7 @@ export class SuperAdminTournamentsController {
     @Post(':id/configuration')
     @HttpCode(HttpStatus.OK)
     configuration(
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', idParam(TOURNAMENT_NOT_FOUND)) id: string,
         @Body() _dto: SuperAdminActionDto,
     ): Promise<SuperAdminTournamentConfigurationDto> {
         return runGuarded(this.logger, 'Erreur lors de la récupération de la configuration.', () =>
@@ -142,7 +142,7 @@ export class SuperAdminTournamentsController {
     @Post(':id/password')
     @HttpCode(HttpStatus.OK)
     resetPassword(
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', idParam(TOURNAMENT_NOT_FOUND)) id: string,
         @Body() dto: SuperAdminResourcePasswordDto,
     ): Promise<void> {
         return runGuarded(

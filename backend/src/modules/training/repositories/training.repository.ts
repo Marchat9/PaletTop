@@ -80,11 +80,9 @@ export class TrainingRepository {
         return queryBuilder.getOne();
     }
 
-    findByIdWithDetails(id: string): Promise<Training | null> {
-        return this.repo.findOne({
-            where: { id },
-            relations: { members: true, sessions: { participants: true } },
-        });
+    /** Without relations; the admin password stays out (`select: false`). */
+    findById(id: string): Promise<Training | null> {
+        return this.repo.findOne({ where: { id } });
     }
 
     async searchForAdmin(

@@ -171,6 +171,14 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'super-admin/training/:id',
+    canActivate: [superAdminConnectedGuard],
+    loadComponent: () =>
+      import('./pages/super-admin-training-page/super-admin-training-page').then(
+        (m) => m.SuperAdminTrainingPageComponent,
+      ),
+  },
+  {
     path: 'super-admin',
     loadComponent: () =>
       import('./pages/super-admin-page/super-admin-page').then((m) => m.SuperAdminPageComponent),

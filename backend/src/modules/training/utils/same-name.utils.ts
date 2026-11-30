@@ -3,5 +3,10 @@
  * and of the spaces around them.
  */
 export function sameName(a: string, b: string): boolean {
-    return a.trim().toLocaleLowerCase('fr') === b.trim().toLocaleLowerCase('fr');
+    return nameKey(a) === nameKey(b);
+}
+
+/** The form under which two names are the same person (see sameName). */
+export function nameKey(name: string): string {
+    return name.trim().toLocaleLowerCase('fr');
 }

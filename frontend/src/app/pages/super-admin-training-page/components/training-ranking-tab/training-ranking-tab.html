@@ -1,0 +1,34 @@
+<div class="ranking-tab">
+  <div class="toolbar">
+    <app-input-radio
+      name="Portée du classement"
+      [options]="scopeOptions"
+      [value]="scope()"
+      (valueChange)="onScopeChange($event)"
+    />
+    @if (scope() === 'session') {
+      <app-input-select
+        class="session-select"
+        icon="event"
+        [options]="sessionOptions()"
+        [value]="sessionId() ?? ''"
+        (valueChange)="onSessionChange($event)"
+      />
+    } @else if (!hasSessions()) {
+      <span class="hint">Aucune session à classer pour le moment.</span>
+    }
+  </div>
+  <p class="hint">
+    Même calcul que le classement vu par l'organisateur · sessions annulées exclues
+  </p>
+
+  <app-leaderboard
+    [table]="table()"
+    [title]="title()"
+    [isLoading]="isLoading()"
+    [error]="error()"
+    [canCollapse]="false"
+    titleSize="compact"
+    emptyLabel="Aucun match validé pour le moment."
+  />
+</div>

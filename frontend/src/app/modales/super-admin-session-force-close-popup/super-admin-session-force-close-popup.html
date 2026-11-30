@@ -1,0 +1,32 @@
+<div class="session-popup">
+  <div class="header-row">
+    <h2 class="title">
+      <app-icon name="lock_clock" iconClass="icon" [ariaHidden]="true" />
+      Forcer la clôture de la session
+    </h2>
+  </div>
+
+  <p class="subtitle">Session {{ data.sessionCode }}</p>
+
+  <app-inline-notice tone="alert">{{ data.pendingSummary }}</app-inline-notice>
+
+  <div class="field-group">
+    <span class="field-label">Que faire des matchs non validés ?</span>
+    <app-input-card-radio
+      [options]="strategyOptions"
+      [value]="strategy()"
+      [columns]="1"
+      (valueChange)="onStrategyChange($event)"
+    />
+  </div>
+
+  <p class="note">
+    Les joueurs connectés voient la session passer en « Clôturée » tout de suite. L'historique
+    indiquera « par le super-admin ».
+  </p>
+
+  <div class="actions">
+    <app-button title="Annuler" variant="secondary" (clicked)="onCancel()" />
+    <app-button title="Forcer la clôture" icon="lock" (clicked)="onConfirm()" />
+  </div>
+</div>

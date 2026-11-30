@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
 import { SuperAdminTournamentTeamRowDto } from 'src/app/services/super-admin-tournament.service';
 import { Card } from 'src/app/shared/card/card';
 import { InputText } from 'src/app/shared/input-text/input-text';
-import { normalizeSearch } from '../../super-admin-tournament.utils';
+import { normalizeSearch } from 'src/app/utils/normalize-search.util';
 
 /** One line of the teams table, with its texts ready for the template. */
 interface TeamRowView {

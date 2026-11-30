@@ -1,0 +1,5 @@
+@use '../super-admin-detail' as detail;
+
+.super-admin-training-page {
+  @include detail.page;
+}

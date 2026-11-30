@@ -3,6 +3,13 @@ import { Nullable } from 'src/app/models/nullable.model';
 
 /** `CANCELLED`: called off by the super-admin, the server then refuses every write. */
 export type TrainingSessionStatus = 'OPEN' | 'CLOSED' | 'CANCELLED';
+/** Who closed a session: its organizer, the automatic job, or the super-admin. */
+export type TrainingSessionClosedBy = 'ORGANIZER' | 'AUTO' | 'SUPER_ADMIN';
+/**
+ * What a forced close does with the unfinished last round: validate its scored matches and drop the
+ * unplayed ones, or drop the whole round.
+ */
+export type PendingMatchesStrategy = 'KEEP_SCORED' | 'DROP_ROUND';
 export type TrainingRoundStatus = 'OPEN' | 'CLOSED';
 export type TrainingTeamKind = 'FIXED' | 'EPHEMERAL';
 export type TrainingParticipantStatus = 'PRESENT' | 'LEFT';

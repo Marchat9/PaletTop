@@ -12,7 +12,11 @@ import { TrainingRoundRepository } from 'src/modules/training/repositories/train
 import { TrainingSessionRepository } from 'src/modules/training/repositories/training-session.repository';
 import { TrainingClubRankingCache } from 'src/modules/training/services/training-club-ranking-cache.service';
 import { TrainingRealtimeGateway } from 'src/modules/training/training-realtime.gateway';
-import { hasUnfinishedMatch } from 'src/modules/training/utils/round-status.utils';
+import {
+    hasUnfinishedMatch,
+    statusAfterRestore,
+} from 'src/modules/training/utils/round-status.utils';
+import { SESSION_NOT_FOUND } from './super-admin-id.pipe';
 
 /**
  * Super-admin actions on a training session: force-close, cancel and restore. Each one writes in a
@@ -91,7 +95,7 @@ export class SuperAdminTrainingSessionsService {
         const [session] = await this.trainingSessionRepo.findAllByIdsWithRelations([sessionId]);
         if (!session) {
             this.logger.warn(`Training session not found with id: ${sessionId}`);
-            throw new NotFoundException('Séance introuvable.');
+            throw new NotFoundException(SESSION_NOT_FOUND);
         }
         return session;
     }
@@ -184,9 +188,8 @@ export class SuperAdminTrainingSessionsService {
         const round = await this.trainingRoundRepo.findLatestBySession(session.id);
         const unfinishedRound = round && hasUnfinishedMatch(round) ? round : null;
         const backToOpen =
-            session.cancelledFromStatus === null
-                ? unfinishedRound !== null
-                : session.cancelledFromStatus === TrainingSessionStatus.OPEN;
+            statusAfterRestore(session.cancelledFromStatus, unfinishedRound !== null) ===
+            TrainingSessionStatus.OPEN;
 
         if (!backToOpen) {
             // Unknown previous state: the cancel author stays the closing one.

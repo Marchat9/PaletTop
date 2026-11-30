@@ -1,0 +1,3 @@
+@use '../super-admin-session-popup' as popup;
+
+@include popup.popup(var(--color-error));

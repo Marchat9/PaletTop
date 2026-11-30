@@ -4,19 +4,21 @@ import {
     HttpCode,
     HttpStatus,
     Logger,
-    NotFoundException,
     Param,
-    ParseUUIDPipe,
     Post,
     UseGuards,
 } from '@nestjs/common';
+import { idParam, TRAINING_NOT_FOUND, SESSION_NOT_FOUND } from './super-admin-id.pipe';
 import { ConfigService } from '@nestjs/config';
 import { runGuarded } from 'src/utils/run-guarded.util';
 import { SuperAdminConfig } from 'src/config/super-admin.config';
 import { TrainingRepository } from 'src/modules/training/repositories/training.repository';
 import {
-    SuperAdminTrainingDetailDto,
-    toSuperAdminTrainingDetailDto,
+    SuperAdminTrainingMemberRowDto,
+    SuperAdminTrainingOverviewDto,
+    SuperAdminTrainingRankingResultDto,
+    SuperAdminTrainingSessionDetailDto,
+    SuperAdminTrainingSessionRowDto,
 } from './responses/super-admin-training-detail.dto';
 import {
     SuperAdminTrainingSummaryDto,
@@ -25,10 +27,12 @@ import {
 import { SuperAdminActionDto } from './dto/super-admin-action.dto';
 import { SuperAdminIdsDto } from './dto/super-admin-ids.dto';
 import { SuperAdminResourcePasswordDto } from './dto/super-admin-resource-password.dto';
+import { SuperAdminTrainingRankingDto } from './dto/super-admin-training-ranking.dto';
 import { SuperAdminTrainingSearchDto } from './dto/super-admin-training-search.dto';
 import { SuperAdminSessionCancelDto } from './dto/super-admin-session-cancel.dto';
 import { SuperAdminSessionForceCloseDto } from './dto/super-admin-session-force-close.dto';
 import { SuperAdminSessionRestoreDto } from './responses/super-admin-session-restore.dto';
+import { SuperAdminTrainingDetailService } from './super-admin-training-detail.service';
 import { SuperAdminTrainingSessionsService } from './super-admin-training-sessions.service';
 import { PaginatedDto } from './responses/paginated.dto';
 import { SuperAdminAuthGuard } from './super-admin-auth.guard';
@@ -45,6 +49,7 @@ export class SuperAdminTrainingsController {
         private readonly adminPassword: AdminPasswordService,
         private readonly sessionsService: SuperAdminTrainingSessionsService,
         readonly configService: ConfigService,
+        private readonly detailService: SuperAdminTrainingDetailService,
     ) {
         this.maxPageSize = configService.getOrThrow<SuperAdminConfig>('superAdmin').maxPageSize;
     }
@@ -74,19 +79,55 @@ export class SuperAdminTrainingsController {
     @Post(':id/detail')
     @HttpCode(HttpStatus.OK)
     detail(
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', idParam(TRAINING_NOT_FOUND)) id: string,
         @Body() _dto: SuperAdminActionDto,
-    ): Promise<SuperAdminTrainingDetailDto> {
-        return runGuarded(
-            this.logger,
-            "Erreur lors de la récupération de l'entraînement.",
-            async () => {
-                const training = await this.trainingRepo.findByIdWithDetails(id);
-                if (!training) {
-                    throw new NotFoundException('Entraînement introuvable.');
-                }
-                return toSuperAdminTrainingDetailDto(training);
-            },
+    ): Promise<SuperAdminTrainingOverviewDto> {
+        return runGuarded(this.logger, "Erreur lors de la récupération de l'entraînement.", () =>
+            this.detailService.getOverview(id),
+        );
+    }
+
+    @Post(':id/sessions')
+    @HttpCode(HttpStatus.OK)
+    sessions(
+        @Param('id', idParam(TRAINING_NOT_FOUND)) id: string,
+        @Body() _dto: SuperAdminActionDto,
+    ): Promise<SuperAdminTrainingSessionRowDto[]> {
+        return runGuarded(this.logger, 'Erreur lors de la récupération des séances.', () =>
+            this.detailService.getSessions(id),
+        );
+    }
+
+    @Post('sessions/:sessionId/detail')
+    @HttpCode(HttpStatus.OK)
+    sessionDetail(
+        @Param('sessionId', idParam(SESSION_NOT_FOUND)) sessionId: string,
+        @Body() _dto: SuperAdminActionDto,
+    ): Promise<SuperAdminTrainingSessionDetailDto> {
+        return runGuarded(this.logger, 'Erreur lors de la récupération de la séance.', () =>
+            this.detailService.getSessionDetail(sessionId),
+        );
+    }
+
+    @Post(':id/members')
+    @HttpCode(HttpStatus.OK)
+    members(
+        @Param('id', idParam(TRAINING_NOT_FOUND)) id: string,
+        @Body() _dto: SuperAdminActionDto,
+    ): Promise<SuperAdminTrainingMemberRowDto[]> {
+        return runGuarded(this.logger, 'Erreur lors de la récupération des membres.', () =>
+            this.detailService.getMembers(id),
+        );
+    }
+
+    @Post(':id/ranking')
+    @HttpCode(HttpStatus.OK)
+    ranking(
+        @Param('id', idParam(TRAINING_NOT_FOUND)) id: string,
+        @Body() dto: SuperAdminTrainingRankingDto,
+    ): Promise<SuperAdminTrainingRankingResultDto> {
+        return runGuarded(this.logger, 'Erreur lors de la récupération du classement.', () =>
+            this.detailService.getRanking(id, dto.sessionId),
         );
     }
 
@@ -101,7 +142,7 @@ export class SuperAdminTrainingsController {
     @Post(':id/password')
     @HttpCode(HttpStatus.OK)
     resetPassword(
-        @Param('id', ParseUUIDPipe) id: string,
+        @Param('id', idParam(TRAINING_NOT_FOUND)) id: string,
         @Body() dto: SuperAdminResourcePasswordDto,
     ): Promise<void> {
         return runGuarded(
@@ -118,7 +159,7 @@ export class SuperAdminTrainingsController {
     @Post('sessions/:sessionId/force-close')
     @HttpCode(HttpStatus.OK)
     forceCloseSession(
-        @Param('sessionId', ParseUUIDPipe) sessionId: string,
+        @Param('sessionId', idParam(SESSION_NOT_FOUND)) sessionId: string,
         @Body() dto: SuperAdminSessionForceCloseDto,
     ): Promise<void> {
         return runGuarded(this.logger, 'Erreur lors de la clôture de la séance.', () =>
@@ -129,7 +170,7 @@ export class SuperAdminTrainingsController {
     @Post('sessions/:sessionId/cancel')
     @HttpCode(HttpStatus.OK)
     cancelSession(
-        @Param('sessionId', ParseUUIDPipe) sessionId: string,
+        @Param('sessionId', idParam(SESSION_NOT_FOUND)) sessionId: string,
         @Body() dto: SuperAdminSessionCancelDto,
     ): Promise<void> {
         return runGuarded(this.logger, "Erreur lors de l'annulation de la séance.", () =>
@@ -140,7 +181,7 @@ export class SuperAdminTrainingsController {
     @Post('sessions/:sessionId/restore')
     @HttpCode(HttpStatus.OK)
     restoreSession(
-        @Param('sessionId', ParseUUIDPipe) sessionId: string,
+        @Param('sessionId', idParam(SESSION_NOT_FOUND)) sessionId: string,
         @Body() _dto: SuperAdminActionDto,
     ): Promise<SuperAdminSessionRestoreDto> {
         return runGuarded(this.logger, 'Erreur lors du rétablissement de la séance.', async () => ({

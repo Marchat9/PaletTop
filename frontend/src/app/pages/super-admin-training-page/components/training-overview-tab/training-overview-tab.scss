@@ -1,0 +1,67 @@
+@use '../../../super-admin-detail' as tab;
+
+:host {
+  display: block;
+}
+
+.overview-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  .section-title {
+    @include tab.section-title;
+  }
+
+  .muted {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.85rem;
+
+    @media (width < 640px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .overview-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 1rem;
+
+    @media (width < 960px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .card-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+
+      .open-session {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+
+        .open-session-title {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          gap: 0.5rem;
+        }
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      @include tab.data-table(30rem);
+    }
+  }
+}
