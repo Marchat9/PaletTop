@@ -18,8 +18,17 @@ export interface SuperAdminTournamentSummaryDto {
   code: string;
   name: string;
   status: TournamentStatus;
+  competitionMode: CompetitionMode;
   date: string;
   teamsCount: number;
+  /** Validated matches, byes excluded. */
+  validatedMatchesCount: number;
+  /** Every generated match, byes excluded. */
+  totalMatchesCount: number;
+  /** Latest match start or finish, else the activation; null before any. */
+  lastActivityAt: string | null;
+  /** Active tournament silent for more than 30 minutes (computed by the backend). */
+  isStale: boolean;
   createdAt: string;
 }
 
@@ -34,6 +43,7 @@ export interface SuperAdminTournamentSearchParams {
   pageSize: number;
   search?: string;
   status?: TournamentStatus;
+  mode?: CompetitionMode;
   sortBy?: 'name' | 'code' | 'status' | 'date' | 'createdAt' | 'teamsCount';
   sortDir?: 'ASC' | 'DESC';
 }

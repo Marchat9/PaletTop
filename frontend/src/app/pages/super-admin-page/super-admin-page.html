@@ -18,6 +18,11 @@
     </div>
   </header>
 
+  <app-super-admin-live-banner
+    [dashboard]="dashboard()"
+    (itemSelected)="onLiveItemSelected($event)"
+  />
+
   <section class="stats-row" aria-label="Statistiques rapides">
     <app-metric-tile
       [value]="(metrics()?.tournaments?.active ?? '—') + ''"
@@ -43,7 +48,26 @@
       label="Sessions ouvertes"
     />
     <app-metric-tile [value]="(metrics()?.clubs?.total ?? '—') + ''" label="Clubs enregistrés" />
+    <app-metric-tile
+      [value]="matchesPlayed()"
+      label="Matchs joués"
+      title="Matchs validés des tournois et des entraînements, exemptés exclus"
+    />
+    <app-metric-tile
+      [value]="participations()"
+      label="Participations"
+      title="Joueurs de tournoi + joueurs d'entraînement, par compétition"
+    />
+    <app-metric-tile
+      [value]="staleTournaments()"
+      label="Tournois bloqués"
+      title="Tournois en cours sans activité depuis plus de 30 min"
+    />
   </section>
+  <p class="stats-note">
+    Matchs joués et participations : depuis le début, hors tournois et sessions annulés. Une
+    participation compte un joueur par compétition (joueurs de tournoi + joueurs d'entraînement).
+  </p>
 
   <app-super-admin-tournament-table
     [list]="tournaments()"

@@ -46,6 +46,7 @@
                 }
               </button>
             </th>
+            <th>Membres</th>
             <th class="sortable">
               <button type="button" class="sort-btn" (click)="onSort('sessionsCount')">
                 Sessions
@@ -62,6 +63,8 @@
                 }
               </button>
             </th>
+            <th>Matchs joués</th>
+            <th>Dernière session</th>
             <th class="sortable">
               <button type="button" class="sort-btn" (click)="onSort('createdAt')">
                 Créé le
@@ -74,7 +77,8 @@
           </tr>
         </thead>
         <tbody>
-          @for (training of list().items; track training.id) {
+          @for (row of rows(); track row.training.id) {
+            @let training = row.training;
             <tr>
               <td class="col-check">
                 <input
@@ -87,8 +91,11 @@
                 <div class="name">{{ training.name }}</div>
                 <div class="code">{{ training.code }}</div>
               </td>
+              <td>{{ training.membersCount }}</td>
               <td>{{ training.sessionsCount }}</td>
               <td>{{ training.openSessionsCount }}</td>
+              <td>{{ training.validatedMatchesCount }}</td>
+              <td [class.never-used]="row.isNeverUsed">{{ row.lastSession }}</td>
               <td>{{ training.createdAt | date: 'dd/MM/yyyy' }}</td>
               <td class="col-actions">
                 <app-button-icon
@@ -110,7 +117,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="6" class="empty-row">
+              <td colspan="9" class="empty-row">
                 @if (list().isLoading) {
                   Chargement…
                 } @else if (list().error) {

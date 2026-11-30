@@ -60,6 +60,12 @@ import { SuperAdminClubsEffects } from './superadmin-clubs/superadmin-clubs.effe
 import { SuperAdminClubsState } from './superadmin-clubs/superadmin-clubs.reducer';
 import { superAdminClubsReducer } from './superadmin-clubs/superadmin-clubs.reducer';
 import { superAdminClubsFeatureKey } from './superadmin-clubs/superadmin-clubs.selectors';
+import { SuperAdminDashboardEffects } from './superadmin-dashboard/superadmin-dashboard.effects';
+import {
+  SuperAdminDashboardState,
+  superAdminDashboardReducer,
+} from './superadmin-dashboard/superadmin-dashboard.reducer';
+import { superAdminDashboardFeatureKey } from './superadmin-dashboard/superadmin-dashboard.selectors';
 import { SpectatorEffects } from './spectator/spectator.effects';
 import { SpectatorState } from './spectator/spectator.models';
 import { spectatorReducer } from './spectator/spectator.reducer';
@@ -96,6 +102,7 @@ export interface AppState {
   [superAdminTrainingsFeatureKey]: SuperAdminTrainingsState;
   [superAdminTrainingDetailFeatureKey]: SuperAdminTrainingDetailState;
   [superAdminClubsFeatureKey]: SuperAdminClubsState;
+  [superAdminDashboardFeatureKey]: SuperAdminDashboardState;
   [spectatorFeatureKey]: SpectatorState;
   [trainingFeatureKey]: TrainingState;
   [tournamentClubFeatureKey]: TournamentClubState;
@@ -119,6 +126,7 @@ export const reducers: ActionReducerMap<AppState> = {
   [superAdminTrainingsFeatureKey]: superAdminTrainingsReducer,
   [superAdminTrainingDetailFeatureKey]: superAdminTrainingDetailReducer,
   [superAdminClubsFeatureKey]: superAdminClubsReducer,
+  [superAdminDashboardFeatureKey]: superAdminDashboardReducer,
   [spectatorFeatureKey]: spectatorReducer,
   [trainingFeatureKey]: trainingReducer,
   [tournamentClubFeatureKey]: tournamentClubReducer,
@@ -143,6 +151,7 @@ export const effects = [
   SuperAdminTrainingsEffects,
   SuperAdminTrainingDetailEffects,
   SuperAdminClubsEffects,
+  SuperAdminDashboardEffects,
   SpectatorEffects,
   TrainingEffects,
   TournamentClubEffects,

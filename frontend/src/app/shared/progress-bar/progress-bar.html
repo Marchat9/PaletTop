@@ -1,0 +1,11 @@
+<span
+  class="progress-bar"
+  [class]="tone()"
+  role="progressbar"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  [attr.aria-valuenow]="percent()"
+  [attr.aria-label]="label()"
+>
+  <span class="fill" [style.width]="width()"></span>
+</span>

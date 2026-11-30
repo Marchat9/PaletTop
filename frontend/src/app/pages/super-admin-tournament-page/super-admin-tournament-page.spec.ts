@@ -245,7 +245,7 @@ describe('SuperAdminTournamentPageComponent', () => {
       expect(dispatchSpy).toHaveBeenCalledWith(deleteSuperAdminTournaments({ ids: ['t1'] }));
       expect(navigateSpy).not.toHaveBeenCalled();
 
-      actions$.next(deleteSuperAdminTournamentsSuccess());
+      actions$.next(deleteSuperAdminTournamentsSuccess({ ids: ['t1'] }));
 
       expect(navigateSpy).toHaveBeenCalledWith(['/super-admin']);
     });
@@ -254,8 +254,30 @@ describe('SuperAdminTournamentPageComponent', () => {
       const { component, actions$, navigateSpy } = setupWithDraftTournament();
 
       component.onDeleteRequested();
-      actions$.next(deleteSuperAdminTournamentsFailure({ error: 'Mot de passe invalide' }));
-      actions$.next(deleteSuperAdminTournamentsSuccess());
+      actions$.next(
+        deleteSuperAdminTournamentsFailure({ ids: ['t1'], error: 'Mot de passe invalide' }),
+      );
+      actions$.next(deleteSuperAdminTournamentsSuccess({ ids: ['t1'] }));
+
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    // Another deletion (e.g. from a second tab's list) must not decide for this page.
+    it("ignores the outcome of another tournament's deletion", () => {
+      const { component, actions$, navigateSpy } = setupWithDraftTournament();
+
+      component.onDeleteRequested();
+      actions$.next(deleteSuperAdminTournamentsFailure({ ids: ['t2'], error: 'Erreur' }));
+      actions$.next(deleteSuperAdminTournamentsSuccess({ ids: ['t1'] }));
+
+      expect(navigateSpy).toHaveBeenCalledWith(['/super-admin']);
+    });
+
+    it("does not leave the page on another tournament's successful deletion", () => {
+      const { component, actions$, navigateSpy } = setupWithDraftTournament();
+
+      component.onDeleteRequested();
+      actions$.next(deleteSuperAdminTournamentsSuccess({ ids: ['t2'] }));
 
       expect(navigateSpy).not.toHaveBeenCalled();
     });

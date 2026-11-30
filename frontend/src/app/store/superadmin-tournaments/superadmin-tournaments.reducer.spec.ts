@@ -23,6 +23,7 @@ const CRITERIA = {
   pageSize: 20,
   search: '',
   status: null,
+  mode: null,
   sortBy: 'createdAt' as const,
   sortDir: 'DESC' as const,
 };
@@ -50,8 +51,13 @@ describe('superAdminTournamentsReducer', () => {
         code: 'A',
         name: 'A',
         status: TournamentStatus.DRAFT,
+        competitionMode: 'standard' as const,
         date: '2026-01-01',
         teamsCount: 0,
+        validatedMatchesCount: 0,
+        totalMatchesCount: 0,
+        lastActivityAt: null,
+        isStale: false,
         createdAt: '2026-01-01',
       },
     ];
@@ -80,13 +86,13 @@ describe('superAdminTournamentsReducer', () => {
     );
     expect(state.deleteRequest.isLoading).toBe(true);
 
-    state = superAdminTournamentsReducer(state, deleteSuperAdminTournamentsSuccess());
+    state = superAdminTournamentsReducer(state, deleteSuperAdminTournamentsSuccess({ ids: ['1'] }));
     expect(state.deleteRequest.isLoading).toBe(false);
     expect(state.deleteRequest.error).toBeNull();
 
     state = superAdminTournamentsReducer(
       state,
-      deleteSuperAdminTournamentsFailure({ error: 'boom' }),
+      deleteSuperAdminTournamentsFailure({ ids: ['1'], error: 'boom' }),
     );
     expect(state.deleteRequest.error).toBe('boom');
   });

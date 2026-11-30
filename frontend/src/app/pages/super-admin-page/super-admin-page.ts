@@ -1,5 +1,12 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnDestroy,
+  OnInit,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { first } from 'rxjs';
@@ -14,6 +21,7 @@ import { SuperAdminPasswordResetPopupComponent } from 'src/app/modales/super-adm
 import { SuperAdminTournamentStatusPopupComponent } from 'src/app/modales/super-admin-tournament-status-popup/super-admin-tournament-status-popup';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 import { SuperAdminClubSummaryDto } from 'src/app/services/super-admin-club.service';
+import { SuperAdminLiveItemDto } from 'src/app/services/super-admin-dashboard.service';
 import { SuperAdminTournamentSummaryDto } from 'src/app/services/super-admin-tournament.service';
 import { SuperAdminTrainingSummaryDto } from 'src/app/services/super-admin-training.service';
 import { Button } from 'src/app/shared/button/button';
@@ -36,6 +44,8 @@ import {
   SuperAdminClubSearchCriteria,
 } from 'src/app/store/superadmin-clubs/superadmin-clubs.actions';
 import { selectSuperAdminClubsList } from 'src/app/store/superadmin-clubs/superadmin-clubs.selectors';
+import { loadSuperAdminDashboard } from 'src/app/store/superadmin-dashboard/superadmin-dashboard.actions';
+import { selectSuperAdminDashboard } from 'src/app/store/superadmin-dashboard/superadmin-dashboard.selectors';
 import {
   deleteSuperAdminTournaments,
   searchSuperAdminTournaments,
@@ -52,6 +62,7 @@ import { clearSuperAdminSession } from 'src/app/store/superadmin/superadmin.acti
 import { selectSuperAdminPassword } from 'src/app/store/superadmin/superadmin.selectors';
 import { isNavigatingWithinSuperAdmin } from 'src/app/utils/super-admin-session.util';
 import { SuperAdminClubTableComponent } from './components/super-admin-club-table/super-admin-club-table';
+import { SuperAdminLiveBannerComponent } from './components/super-admin-live-banner/super-admin-live-banner';
 import {
   AppSettingChange,
   SuperAdminSettingsComponent,
@@ -70,6 +81,7 @@ const DIALOG_OPTIONS = {
     Button,
     MetricTileComponent,
     SuperAdminClubTableComponent,
+    SuperAdminLiveBannerComponent,
     SuperAdminSettingsComponent,
     SuperAdminTournamentTableComponent,
     SuperAdminTrainingTableComponent,
@@ -84,6 +96,15 @@ export class SuperAdminPageComponent implements OnInit, OnDestroy {
   private readonly router = inject(Router);
 
   public readonly metrics = this.store.selectSignal(selectMetrics);
+  public readonly dashboard = this.store.selectSignal(selectSuperAdminDashboard);
+  /** All-time figures of the dashboard, « — » until they are loaded. */
+  public readonly matchesPlayed = computed(() => `${this.dashboard().data?.matchesPlayed ?? '—'}`);
+  public readonly participations = computed(
+    () => `${this.dashboard().data?.distinctPlayers ?? '—'}`,
+  );
+  public readonly staleTournaments = computed(
+    () => `${this.dashboard().data?.staleTournaments ?? '—'}`,
+  );
   public readonly tournaments = this.store.selectSignal(selectSuperAdminTournamentsList);
   public readonly trainings = this.store.selectSignal(selectSuperAdminTrainingsList);
   public readonly clubs = this.store.selectSignal(selectSuperAdminClubsList);
@@ -115,10 +136,20 @@ export class SuperAdminPageComponent implements OnInit, OnDestroy {
 
   refresh(): void {
     this.store.dispatch(loadMetrics());
+    this.store.dispatch(loadSuperAdminDashboard());
     this.store.dispatch(searchSuperAdminTournaments({ criteria: this.tournaments().criteria }));
     this.store.dispatch(searchSuperAdminTrainings({ criteria: this.trainings().criteria }));
     this.store.dispatch(searchSuperAdminClubs({ criteria: this.clubs().criteria }));
     this.store.dispatch(loadSuperAdminSettings());
+  }
+
+  /** Opens the super-admin page of a live tournament, or of the training of a live session. */
+  onLiveItemSelected(item: SuperAdminLiveItemDto): void {
+    if (item.kind === 'TOURNAMENT') {
+      void this.router.navigate(['/super-admin/tournament', item.id]);
+    } else if (item.trainingId) {
+      void this.router.navigate(['/super-admin/training', item.trainingId]);
+    }
   }
 
   onSettingSave({ key, value }: AppSettingChange): void {

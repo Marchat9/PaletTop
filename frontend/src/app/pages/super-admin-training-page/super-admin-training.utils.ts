@@ -10,11 +10,10 @@ import {
   TrainingSessionClosedBy,
   TrainingTeamDto,
 } from 'src/app/store/training/training.models';
+import { daysSince } from 'src/app/utils/relative-time.util';
 
 /** A member who came within this many days counts as active. */
 export const ACTIVE_MEMBER_DAYS = 30;
-
-const MILLISECONDS_PER_DAY = 86_400_000;
 
 export const NONE = '—';
 
@@ -52,14 +51,6 @@ export function closingOriginLabel(row: SuperAdminTrainingSessionRowDto): string
 export function memberActivity(lastSessionDate: Nullable<string>, now: Date): MemberActivity {
   if (!lastSessionDate) return 'never';
   return daysSince(lastSessionDate, now) <= ACTIVE_MEMBER_DAYS ? 'active' : 'inactive';
-}
-
-/** Whole days between a past date and `now` (0 on the same day). */
-export function daysSince(date: string, now: Date): number {
-  const start = new Date(date);
-  const startDay = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.max(0, Math.round((today - startDay) / MILLISECONDS_PER_DAY));
 }
 
 /** « 30/11/2026 ». */

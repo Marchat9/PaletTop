@@ -38,6 +38,7 @@ const initialCriteria: SuperAdminTournamentSearchCriteria = {
   pageSize: 20,
   search: '',
   status: null,
+  mode: null,
   sortBy: 'createdAt',
   sortDir: 'DESC',
 };

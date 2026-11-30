@@ -147,6 +147,109 @@ const MEMBER_STATS_SQL = `
     WHERE member.training_id = $1
 `;
 
+/** An OPEN session with the progress of its last round. */
+export interface TrainingSessionLiveStatsRow {
+    id: string;
+    code: string;
+    trainingId: string;
+    trainingName: string;
+    date: Date;
+    lastActivityAt: Date;
+    /** Number of the last round; null before any round. */
+    currentRound: number | null;
+    /** Validated matches of the last round, byes excluded. */
+    validatedMatches: number;
+    /** Matches of the last round, byes excluded. */
+    totalMatches: number;
+    /**
+     * The last round still has unvalidated matches but none left to play: every one has its score
+     * and only waits for the organizer's validation.
+     */
+    awaitingValidation: boolean;
+}
+
+/** Training play over the whole history, cancelled sessions left out. */
+export interface TrainingPlayStatsRow {
+    /** Validated matches, byes excluded. */
+    matchesPlayed: number;
+    /** People who played one of those matches (see PLAY_STATS_SQL). */
+    distinctPlayers: number;
+}
+
+/**
+ * Every OPEN session with its last round's match counts, in one query whatever their number.
+ * $1 OPEN, $2 VALIDATED, $3 PENDING and $4 ONGOING (the matches still to be played).
+ */
+const LIVE_STATS_SQL = `
+    WITH s AS (
+        SELECT id, code, date, "lastActivityAt", training_id
+        FROM training_session
+        WHERE status = $1
+    ),
+    last_round AS (
+        SELECT DISTINCT ON (r.session_id) r.session_id, r.id, r."roundNumber"
+        FROM training_round r
+        WHERE r.session_id IN (SELECT id FROM s)
+        ORDER BY r.session_id, r."roundNumber" DESC
+    ),
+    counts AS (
+        SELECT
+            m.round_id,
+            (COUNT(*) FILTER (WHERE NOT m."isBye"))::int AS total,
+            (COUNT(*) FILTER (WHERE NOT m."isBye" AND m.status = $2))::int AS validated,
+            (COUNT(*) FILTER (WHERE NOT m."isBye" AND m.status IN ($3, $4)))::int AS playing
+        FROM training_match m
+        WHERE m.round_id IN (SELECT id FROM last_round)
+        GROUP BY m.round_id
+    )
+    SELECT
+        s.id,
+        s.code,
+        s.training_id AS "trainingId",
+        training.name AS "trainingName",
+        s.date,
+        s."lastActivityAt" AS "lastActivityAt",
+        last_round."roundNumber" AS "currentRound",
+        COALESCE(counts.validated, 0) AS "validatedMatches",
+        COALESCE(counts.total, 0) AS "totalMatches",
+        COALESCE(counts.validated < counts.total AND counts.playing = 0, false)
+            AS "awaitingValidation"
+    FROM s
+    JOIN training ON training.id = s.training_id
+    LEFT JOIN last_round ON last_round.session_id = s.id
+    LEFT JOIN counts ON counts.round_id = last_round.id
+    ORDER BY s."lastActivityAt" DESC
+`;
+
+/**
+ * Over every training and date, cancelled sessions left out: validated matches (byes excluded) and
+ * the people who played them, through their team memberships. A member counts once by member id
+ * across all the sessions of their training. A guest has no identity beyond their session: one
+ * per session and name, compared like the check-in does (trimmed, lower case), so that a guest
+ * who left and checked in again counts once, as countDistinctParticipants does.
+ */
+const PLAY_STATS_SQL = `
+    WITH played AS (
+        SELECT m.team_a_id, m.team_b_id
+        FROM training_match m
+        JOIN training_session s ON s.id = m.session_id
+        WHERE s.status <> $1 AND m.status = $2 AND NOT m."isBye"
+    ),
+    people AS (
+        SELECT DISTINCT
+            COALESCE(
+                'member:' || p.member_id::text,
+                'guest:' || p.session_id::text || ':' || lower(btrim(p.name))
+            ) AS person
+        FROM training_team_member tm
+        JOIN training_participant p ON p.id = tm.participant_id
+        WHERE tm.team_id IN (SELECT team_a_id FROM played UNION SELECT team_b_id FROM played)
+    )
+    SELECT
+        (SELECT COUNT(*) FROM played)::int AS "matchesPlayed",
+        (SELECT COUNT(*) FROM people)::int AS "distinctPlayers"
+`;
+
 @Injectable()
 export class TrainingSessionRepository {
     private readonly logger = new Logger(TrainingSessionRepository.name);
@@ -489,6 +592,30 @@ export class TrainingSessionRepository {
     /** Every session of the training with its counts, most recent first (cancelled ones included). */
     findStatsByTraining(trainingId: string): Promise<TrainingSessionStatsRow[]> {
         return this.repo.query(SESSION_STATS_SQL, [trainingId, MatchStatus.VALIDATED]);
+    }
+
+    /** Every OPEN session with the progress of its last round, most recently active first. */
+    async findLiveStats(): Promise<TrainingSessionLiveStatsRow[]> {
+        const rows: TrainingSessionLiveStatsRow[] = await this.repo.query(LIVE_STATS_SQL, [
+            TrainingSessionStatus.OPEN,
+            MatchStatus.VALIDATED,
+            MatchStatus.PENDING,
+            MatchStatus.ONGOING,
+        ]);
+        return rows.map((row) => ({
+            ...row,
+            date: new Date(row.date),
+            lastActivityAt: new Date(row.lastActivityAt),
+        }));
+    }
+
+    /** Played matches and players over the whole history (see PLAY_STATS_SQL). */
+    async findPlayStats(): Promise<TrainingPlayStatsRow> {
+        const rows: TrainingPlayStatsRow[] = await this.repo.query(PLAY_STATS_SQL, [
+            TrainingSessionStatus.CANCELLED,
+            MatchStatus.VALIDATED,
+        ]);
+        return rows[0] ?? { matchesPlayed: 0, distinctPlayers: 0 };
     }
 
     /** One row per roster member of the training, cancelled sessions left out. */

@@ -15,6 +15,11 @@
         [options]="statusFilterOptions"
         (valueChange)="onStatusFilterChange($event)"
       ></app-input-select>
+      <app-input-select
+        [value]="list().criteria.mode ?? ''"
+        [options]="modeFilterOptions"
+        (valueChange)="onModeFilterChange($event)"
+      ></app-input-select>
     </div>
   </div>
 
@@ -64,18 +69,21 @@
                 }
               </button>
             </th>
-            <th class="sortable">
-              <button type="button" class="sort-btn" (click)="onSort('date')">
-                Date
-                @if (sortState().column === 'date') {
-                  <span class="sort-indicator">{{ sortState().indicator }}</span>
-                }
-              </button>
-            </th>
+            <th>Mode</th>
             <th class="sortable">
               <button type="button" class="sort-btn" (click)="onSort('teamsCount')">
                 Équipes
                 @if (sortState().column === 'teamsCount') {
+                  <span class="sort-indicator">{{ sortState().indicator }}</span>
+                }
+              </button>
+            </th>
+            <th>Avancement</th>
+            <th>Dernière activité</th>
+            <th class="sortable">
+              <button type="button" class="sort-btn" (click)="onSort('date')">
+                Date
+                @if (sortState().column === 'date') {
                   <span class="sort-indicator">{{ sortState().indicator }}</span>
                 }
               </button>
@@ -92,7 +100,8 @@
           </tr>
         </thead>
         <tbody>
-          @for (tournament of list().items; track tournament.id) {
+          @for (row of rows(); track row.tournament.id) {
+            @let tournament = row.tournament;
             <tr>
               <td class="col-check">
                 <input
@@ -110,8 +119,24 @@
                   {{ statusLabels[tournament.status] }}
                 </app-status-pill>
               </td>
-              <td>{{ tournament.date | date: 'dd/MM/yyyy' }}</td>
+              <td>{{ row.modeLabel }}</td>
               <td>{{ tournament.teamsCount }}</td>
+              <td class="col-progress">
+                @if (row.hasMatches) {
+                  <div class="progress">
+                    <app-progress-bar
+                      [ratio]="row.progressRatio"
+                      [tone]="row.progressTone"
+                      [label]="row.progressLabel"
+                    />
+                    <span class="progress-label">{{ row.progressLabel }}</span>
+                  </div>
+                } @else {
+                  <span class="muted">Pas démarré</span>
+                }
+              </td>
+              <td [class.stale]="row.isStale">{{ row.lastActivity }}</td>
+              <td>{{ tournament.date | date: 'dd/MM/yyyy' }}</td>
               <td>{{ tournament.createdAt | date: 'dd/MM/yyyy' }}</td>
               <td class="col-actions">
                 <app-button-icon
@@ -133,7 +158,7 @@
             </tr>
           } @empty {
             <tr>
-              <td colspan="7" class="empty-row">
+              <td colspan="10" class="empty-row">
                 @if (list().isLoading) {
                   Chargement…
                 } @else if (list().error) {

@@ -19,8 +19,14 @@ export interface SuperAdminTrainingSummaryDto {
   code: string;
   name: string;
   description?: string;
+  /** Sessions not cancelled. */
   sessionsCount: number;
   openSessionsCount: number;
+  membersCount: number;
+  /** Validated matches of the non-cancelled sessions, byes excluded. */
+  validatedMatchesCount: number;
+  /** Date of the latest non-cancelled session. */
+  lastSessionDate: Nullable<string>;
   createdAt: string;
 }
 

@@ -149,6 +149,11 @@
     }
   }
 
+  .never-used {
+    color: var(--color-warning);
+    font-weight: 600;
+  }
+
   .col-actions {
     display: flex;
     gap: 0.35rem;

@@ -12,7 +12,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import { combineLatest, distinctUntilChanged, first, map, skip } from 'rxjs';
+import { combineLatest, distinctUntilChanged, filter, first, map, skip } from 'rxjs';
 import { ConfirmationPopupComponent } from 'src/app/modales/confirmation-popup/confirmation-popup';
 import { SuperAdminPasswordResetPopupComponent } from 'src/app/modales/super-admin-password-reset-popup/super-admin-password-reset-popup';
 import { SuperAdminTournamentDeletePopupComponent } from 'src/app/modales/super-admin-tournament-delete-popup/super-admin-tournament-delete-popup';
@@ -50,16 +50,14 @@ import {
   deleteSuperAdminTournamentsSuccess,
 } from 'src/app/store/superadmin-tournaments/superadmin-tournaments.actions';
 import { clearSuperAdminSession } from 'src/app/store/superadmin/superadmin.actions';
+import { competitionModeLabel } from 'src/app/utils/competition-mode.util';
 import { isNavigatingWithinSuperAdmin } from 'src/app/utils/super-admin-session.util';
 import { TournamentConfigurationTabComponent } from './components/tournament-configuration-tab/tournament-configuration-tab';
 import { TournamentMatchesTabComponent } from './components/tournament-matches-tab/tournament-matches-tab';
 import { TournamentOverviewTabComponent } from './components/tournament-overview-tab/tournament-overview-tab';
 import { TournamentRankingTabComponent } from './components/tournament-ranking-tab/tournament-ranking-tab';
 import { TournamentTeamsTabComponent } from './components/tournament-teams-tab/tournament-teams-tab';
-import {
-  competitionModeLabel,
-  TOURNAMENT_STATUS_PRESENTATION,
-} from './super-admin-tournament.labels';
+import { TOURNAMENT_STATUS_PRESENTATION } from './super-admin-tournament.labels';
 
 const DIALOG_OPTIONS = {
   panelClass: 'dialog-panel',
@@ -295,11 +293,15 @@ export class SuperAdminTournamentPageComponent implements OnDestroy {
       });
   }
 
-  /** Goes back to the list once the deletion succeeded; on failure, stays on the page. */
+  /**
+   * Goes back to the list once the deletion succeeded; on failure, stays on the page (the
+   * failure is notified by the effects). Only this tournament's deletion outcome counts.
+   */
   private deleteThenLeave(id: string): void {
     this.actions$
       .pipe(
         ofType(deleteSuperAdminTournamentsSuccess, deleteSuperAdminTournamentsFailure),
+        filter((action) => action.ids.includes(id)),
         first(),
         takeUntilDestroyed(this.destroyRef),
       )

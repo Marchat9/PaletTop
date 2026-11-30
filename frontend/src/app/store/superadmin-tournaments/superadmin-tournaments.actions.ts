@@ -1,4 +1,5 @@
 import { createAction, props } from '@ngrx/store';
+import { CompetitionMode } from 'src/app/models/tournament-configuration-detail.model';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 import { SuperAdminTournamentSummaryDto } from 'src/app/services/super-admin-tournament.service';
 
@@ -10,6 +11,7 @@ export interface SuperAdminTournamentSearchCriteria {
   pageSize: number;
   search: string;
   status: TournamentStatus | null;
+  mode: CompetitionMode | null;
   sortBy: SuperAdminTournamentSortBy;
   sortDir: 'ASC' | 'DESC';
 }
@@ -31,12 +33,14 @@ export const deleteSuperAdminTournaments = createAction(
   '[SuperAdminTournaments] Delete',
   props<{ ids: string[] }>(),
 );
+/** Carries the requested ids, so that a page only reacts to its own deletion. */
 export const deleteSuperAdminTournamentsSuccess = createAction(
   '[SuperAdminTournaments] Delete Success',
+  props<{ ids: string[] }>(),
 );
 export const deleteSuperAdminTournamentsFailure = createAction(
   '[SuperAdminTournaments] Delete Failure',
-  props<{ error: string }>(),
+  props<{ ids: string[]; error: string }>(),
 );
 
 export const changeSuperAdminTournamentsStatus = createAction(

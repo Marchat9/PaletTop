@@ -14,7 +14,8 @@ import {
   eliminationSeedingOptions,
   pairingModeOptions,
 } from 'src/app/shared/tournament-configuration/tournament-create.data';
-import { competitionModeLabel, scoreCalculationLabel } from '../../super-admin-tournament.labels';
+import { competitionModeLabel } from 'src/app/utils/competition-mode.util';
+import { scoreCalculationLabel } from '../../super-admin-tournament.labels';
 
 /** One « label : value » line of a configuration card. */
 interface ConfigurationFact {

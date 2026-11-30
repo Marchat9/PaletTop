@@ -1,0 +1,47 @@
+<section class="live-banner" aria-label="En direct maintenant">
+  <header class="live-header">
+    <span class="live-dot" [class.is-idle]="liveCount() === 0" aria-hidden="true"></span>
+    <h2 class="live-title">En direct maintenant</h2>
+    @if (liveCount() > 0) {
+      <span class="live-count">· {{ liveCount() }} en cours</span>
+    }
+  </header>
+
+  @if (error(); as message) {
+    <div class="live-error" role="alert">
+      <app-icon name="error" [ariaHidden]="true" />
+      <span>{{ message }}</span>
+    </div>
+  } @else if (isFirstLoad()) {
+    <p class="live-empty">Chargement…</p>
+  } @else {
+    @if (liveCount() > 0) {
+      <div class="live-grid">
+        @for (card of cards(); track card.item.id) {
+          <button
+            type="button"
+            class="live-card"
+            [class.is-stale]="card.isStale"
+            (click)="onSelect(card)"
+          >
+            <span class="live-card-title">{{ card.title }}</span>
+            <strong class="live-card-progress">{{ card.progressLabel }}</strong>
+            <app-progress-bar
+              [ratio]="card.progressRatio"
+              [tone]="card.progressTone"
+              [label]="card.progressLabel"
+            />
+            <span class="live-card-activity">
+              @if (card.isStale) {
+                <app-icon name="warning" [ariaHidden]="true" />
+              }
+              {{ card.activityLabel }}
+            </span>
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="live-empty">Aucun tournoi ni entraînement en cours pour le moment.</p>
+    }
+  }
+</section>

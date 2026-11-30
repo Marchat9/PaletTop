@@ -5,9 +5,9 @@ import { InputSelect, InputSelectOption } from 'src/app/shared/input-select/inpu
 import { InputText } from 'src/app/shared/input-text/input-text';
 import { StatusPill } from 'src/app/shared/status-pill/status-pill';
 import { normalizeSearch } from 'src/app/utils/normalize-search.util';
+import { daysSince } from 'src/app/utils/relative-time.util';
 import {
   ACTIVE_MEMBER_DAYS,
-  daysSince,
   formatShortDate,
   MemberActivity,
   memberActivity,

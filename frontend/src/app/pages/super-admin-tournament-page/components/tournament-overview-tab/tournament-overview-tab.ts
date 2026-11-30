@@ -13,7 +13,8 @@ import { Card } from 'src/app/shared/card/card';
 import { Leaderboard } from 'src/app/shared/leaderboard/leaderboard';
 import { MetricTileComponent } from 'src/app/shared/metric-tile/metric-tile';
 import { toTournamentLeaderboard } from 'src/app/utils/leaderboard.util';
-import { competitionModeLabel, scoreCalculationLabel } from '../../super-admin-tournament.labels';
+import { competitionModeLabel } from 'src/app/utils/competition-mode.util';
+import { scoreCalculationLabel } from '../../super-admin-tournament.labels';
 
 /** One « label : value » line of the configuration card. */
 interface OverviewFact {

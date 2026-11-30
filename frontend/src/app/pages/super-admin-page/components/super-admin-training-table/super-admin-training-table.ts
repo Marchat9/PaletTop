@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { Nullable } from 'src/app/models/nullable.model';
 import { SuperAdminTrainingSummaryDto } from 'src/app/services/super-admin-training.service';
 import { Button } from 'src/app/shared/button/button';
 import { ButtonIcon } from 'src/app/shared/button-icon/button-icon';
@@ -19,6 +20,7 @@ import {
   SuperAdminTrainingSortBy,
 } from 'src/app/store/superadmin-trainings/superadmin-trainings.actions';
 import { SuperAdminTrainingsListState } from 'src/app/store/superadmin-trainings/superadmin-trainings.reducer';
+import { daysSince } from 'src/app/utils/relative-time.util';
 import {
   computeSortState,
   computeTotalPages,
@@ -27,6 +29,29 @@ import {
   selectAll,
   toggleSelection,
 } from '../super-admin-table.utils';
+
+/** One row of the table, with its derived columns ready to display. */
+interface TrainingRowView {
+  training: SuperAdminTrainingSummaryDto;
+  /** « aujourd'hui », « il y a 12 j », « Jamais ». */
+  lastSession: string;
+  /** No session yet: the training was never used. */
+  isNeverUsed: boolean;
+}
+
+function lastSessionLabel(lastSessionDate: Nullable<string>, now: Date): string {
+  if (!lastSessionDate) return 'Jamais';
+  const days = daysSince(lastSessionDate, now);
+  return days === 0 ? "aujourd'hui" : `il y a ${days} j`;
+}
+
+function toRow(training: SuperAdminTrainingSummaryDto, now: Date): TrainingRowView {
+  return {
+    training,
+    lastSession: lastSessionLabel(training.lastSessionDate, now),
+    isNeverUsed: !training.lastSessionDate,
+  };
+}
 
 @Component({
   selector: 'app-super-admin-training-table',
@@ -43,6 +68,12 @@ export class SuperAdminTrainingTableComponent {
   readonly passwordResetRequested = output<SuperAdminTrainingSummaryDto>();
   readonly deleteOneRequested = output<SuperAdminTrainingSummaryDto>();
   readonly deleteSelectionRequested = output<string[]>();
+
+  /** Relative dates are computed when the page arrives: a refresh brings them up to date. */
+  readonly rows = computed<TrainingRowView[]>(() => {
+    const now = new Date();
+    return this.list().items.map((training) => toRow(training, now));
+  });
 
   readonly selectedIds = signal<Set<string>>(new Set());
   readonly selectedCount = computed(() => this.selectedIds().size);

@@ -61,10 +61,15 @@ export class SuperAdminTournamentsController {
                 pageSize,
                 search: dto.search,
                 status: dto.status,
+                mode: dto.mode,
                 sortBy: dto.sortBy,
                 sortDir: dto.sortDir,
             });
-            return { items: items.map(toSuperAdminTournamentSummaryDto), total };
+            const now = new Date();
+            return {
+                items: items.map((item) => toSuperAdminTournamentSummaryDto(item, now)),
+                total,
+            };
         });
     }
 

@@ -1,13 +1,7 @@
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
-import {
-  CompetitionMode,
-  ScoreCalculation,
-} from 'src/app/models/tournament-configuration-detail.model';
+import { ScoreCalculation } from 'src/app/models/tournament-configuration-detail.model';
 import { StatusPillTone } from 'src/app/shared/status-pill/status-pill';
-import {
-  competitionModeOptions,
-  scoreCalculationOptions,
-} from 'src/app/shared/tournament-configuration/tournament-create.data';
+import { scoreCalculationOptions } from 'src/app/shared/tournament-configuration/tournament-create.data';
 
 /** How a tournament status reads in the super-admin pages: label and pill colour. */
 export interface TournamentStatusPresentation {
@@ -24,10 +18,6 @@ export const TOURNAMENT_STATUS_PRESENTATION: Record<
   [TournamentStatus.FINISHED]: { label: 'Terminé', tone: 'success' },
   [TournamentStatus.CANCELLED]: { label: 'Annulé', tone: 'error' },
 };
-
-export function competitionModeLabel(mode: CompetitionMode): string {
-  return competitionModeOptions.find((option) => option.value === mode)?.label ?? mode;
-}
 
 export function scoreCalculationLabel(calculation: ScoreCalculation): string {
   return (

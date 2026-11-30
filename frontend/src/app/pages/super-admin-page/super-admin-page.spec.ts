@@ -21,6 +21,11 @@ import { SuperAdminTournamentSummaryDto } from 'src/app/services/super-admin-tou
 import { SuperAdminTrainingSummaryDto } from 'src/app/services/super-admin-training.service';
 import { loadMetrics } from 'src/app/store/metrics/metrics.actions';
 import {
+  SuperAdminDashboardDto,
+  SuperAdminLiveItemDto,
+} from 'src/app/services/super-admin-dashboard.service';
+import { loadSuperAdminDashboard } from 'src/app/store/superadmin-dashboard/superadmin-dashboard.actions';
+import {
   deleteSuperAdminClubs,
   searchSuperAdminClubs,
 } from 'src/app/store/superadmin-clubs/superadmin-clubs.actions';
@@ -40,6 +45,7 @@ const TOURNAMENT_CRITERIA = {
   pageSize: 20,
   search: '',
   status: null,
+  mode: null,
   sortBy: 'createdAt' as const,
   sortDir: 'DESC' as const,
 };
@@ -58,6 +64,9 @@ const TRAINING: SuperAdminTrainingSummaryDto = {
   name: 'Entraînement du lundi',
   sessionsCount: 2,
   openSessionsCount: 1,
+  membersCount: 0,
+  validatedMatchesCount: 0,
+  lastSessionDate: null,
   createdAt: '2026-08-03T10:00:00.000Z',
 };
 
@@ -74,8 +83,13 @@ const DRAFT_TOURNAMENT: SuperAdminTournamentSummaryDto = {
   code: 'DRAFT-01',
   name: 'Tournoi Brouillon',
   status: TournamentStatus.DRAFT,
+  competitionMode: 'standard',
   date: '2026-08-10',
   teamsCount: 4,
+  validatedMatchesCount: 0,
+  totalMatchesCount: 0,
+  lastActivityAt: null,
+  isStale: false,
   createdAt: '2026-08-01T10:00:00.000Z',
 };
 
@@ -84,8 +98,13 @@ const ACTIVE_TOURNAMENT: SuperAdminTournamentSummaryDto = {
   code: 'ACTIVE-01',
   name: 'Tournoi Actif',
   status: TournamentStatus.ACTIVE,
+  competitionMode: 'standard',
   date: '2026-08-10',
   teamsCount: 6,
+  validatedMatchesCount: 0,
+  totalMatchesCount: 0,
+  lastActivityAt: null,
+  isStale: false,
   createdAt: '2026-08-02T10:00:00.000Z',
 };
 
@@ -99,6 +118,37 @@ const CLUB_WITHOUT_PLAYERS: SuperAdminClubSummaryDto = {
   id: 'id-without-players',
   name: 'Saint-Étienne',
   playersCount: 0,
+};
+
+const LIVE_TOURNAMENT: SuperAdminLiveItemDto = {
+  kind: 'TOURNAMENT',
+  id: 'id-active',
+  code: 'ACTIVE-01',
+  name: 'Tournoi Actif',
+  trainingId: null,
+  progressLabel: 'Partie 2 · 1/3 matchs validés',
+  progressRatio: 1 / 3,
+  lastActivityAt: null,
+  isStale: false,
+};
+
+const LIVE_SESSION: SuperAdminLiveItemDto = {
+  kind: 'TRAINING_SESSION',
+  id: 'id-session',
+  code: 'SESS-01',
+  name: 'Entraînement du lundi',
+  trainingId: 'id-training',
+  progressLabel: 'Manche 1 · 0/2 matchs validés',
+  progressRatio: 0,
+  lastActivityAt: null,
+  isStale: false,
+};
+
+const DASHBOARD: SuperAdminDashboardDto = {
+  matchesPlayed: 318,
+  distinctPlayers: 264,
+  staleTournaments: 3,
+  live: [LIVE_TOURNAMENT, LIVE_SESSION],
 };
 
 const urlSerializer = new DefaultUrlSerializer();
@@ -132,6 +182,7 @@ function setup(
           appSettings: initialAppSettingsState,
           superadmin: { authentication: { data: password, isLoading: false, error: null } },
           metrics: { data: null, isLoading: false, error: null },
+          superAdminDashboard: { data: DASHBOARD, isLoading: false, error: null },
           superAdminTournaments: {
             list: {
               items: tournamentItems,
@@ -267,6 +318,39 @@ describe('SuperAdminPageComponent', () => {
       searchSuperAdminTrainings({ criteria: TRAINING_CRITERIA }),
     );
     expect(store.dispatch).toHaveBeenCalledWith(searchSuperAdminClubs({ criteria: CLUB_CRITERIA }));
+  });
+
+  it('loads the dashboard on init and on refresh', () => {
+    const { fixture, store } = setup('secret');
+    expect(store.dispatch).toHaveBeenCalledWith(loadSuperAdminDashboard());
+    (store.dispatch as unknown as { mockClear: () => void }).mockClear();
+
+    fixture.componentInstance.refresh();
+
+    expect(store.dispatch).toHaveBeenCalledWith(loadSuperAdminDashboard());
+  });
+
+  it('shows the live banner and the all-time statistic tiles', () => {
+    const { fixture } = setup('secret');
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelectorAll('app-super-admin-live-banner .live-card')).toHaveLength(2);
+    const tiles = Array.from(element.querySelectorAll('app-metric-tile')).map((tile) =>
+      tile.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(tiles).toEqual(
+      expect.arrayContaining(['318Matchs joués', '264Participations', '3Tournois bloqués']),
+    );
+  });
+
+  it('opens the super-admin page of a live tournament or of the training of a live session', () => {
+    const { fixture, routerMock } = setup('secret');
+
+    fixture.componentInstance.onLiveItemSelected(LIVE_TOURNAMENT);
+    fixture.componentInstance.onLiveItemSelected(LIVE_SESSION);
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/super-admin/tournament', 'id-active']);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/super-admin/training', 'id-training']);
   });
 
   it('filters the tournament table by status when a stat tile is clicked', () => {

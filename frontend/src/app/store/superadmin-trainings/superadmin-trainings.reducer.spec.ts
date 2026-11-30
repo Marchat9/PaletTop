@@ -46,6 +46,9 @@ describe('superAdminTrainingsReducer', () => {
         name: 'A',
         sessionsCount: 2,
         openSessionsCount: 1,
+        membersCount: 0,
+        validatedMatchesCount: 0,
+        lastSessionDate: null,
         createdAt: '2026-01-01',
       },
     ];
