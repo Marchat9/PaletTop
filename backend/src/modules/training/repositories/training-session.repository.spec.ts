@@ -1,3 +1,4 @@
+import { TrainingClubRankingCache } from 'src/modules/training/services/training-club-ranking-cache.service';
 import { describe, expect, it, vi } from 'vitest';
 import { Repository } from 'typeorm';
 import { TrainingSession } from 'src/entities/training-session.entity';
@@ -8,6 +9,7 @@ describe('TrainingSessionRepository.findStatsByTraining', () => {
         const typeormRepo = { query: vi.fn(async (_sql: string, _params: unknown[]) => []) };
         const repository = new TrainingSessionRepository(
             typeormRepo as unknown as Repository<TrainingSession>,
+            new TrainingClubRankingCache(),
         );
 
         await repository.findStatsByTraining('training-1');
@@ -16,5 +18,56 @@ describe('TrainingSessionRepository.findStatsByTraining', () => {
         expect(sql).toContain(
             "COUNT(DISTINCT COALESCE('member:' || p.member_id::text, 'guest:' || lower(btrim(p.name))))",
         );
+    });
+});
+
+describe('TrainingSessionRepository season queries', () => {
+    /** A query builder that records its conditions and answers with `raw`. */
+    function setup(raw: { rows?: { id: string }[]; row?: { day: string | null } }) {
+        const conditions: { sql: string; params?: Record<string, unknown> }[] = [];
+        const builder = {
+            select: vi.fn().mockReturnThis(),
+            where: vi.fn((sql: string, params?: Record<string, unknown>) => {
+                conditions.push({ sql, params });
+                return builder;
+            }),
+            andWhere: vi.fn((sql: string, params?: Record<string, unknown>) => {
+                conditions.push({ sql, params });
+                return builder;
+            }),
+            getRawMany: vi.fn(async () => raw.rows ?? []),
+            getRawOne: vi.fn(async () => raw.row),
+        };
+        const typeormRepo = { createQueryBuilder: vi.fn(() => builder) };
+        const repository = new TrainingSessionRepository(
+            typeormRepo as unknown as Repository<TrainingSession>,
+            new TrainingClubRankingCache(),
+        );
+        return { repository, conditions };
+    }
+
+    const leavesCancelledOut = (conditions: { sql: string; params?: Record<string, unknown> }[]) =>
+        conditions.some(
+            (condition) =>
+                condition.sql === 'session.status != :cancelled' &&
+                condition.params?.cancelled === 'CANCELLED',
+        );
+
+    it('leaves cancelled sessions out of the sessions of a period', async () => {
+        const { repository, conditions } = setup({ rows: [{ id: 's1' }] });
+
+        const ids = await repository.findIdsByTrainingBetween('training-1', '2026-09-01', null);
+
+        expect(ids).toEqual(['s1']);
+        expect(leavesCancelledOut(conditions)).toBe(true);
+    });
+
+    it('leaves cancelled sessions out of the first session day', async () => {
+        const { repository, conditions } = setup({ row: { day: '2026-10-05' } });
+
+        const day = await repository.findFirstDayByTraining('training-1');
+
+        expect(day).toBe('2026-10-05');
+        expect(leavesCancelledOut(conditions)).toBe(true);
     });
 });

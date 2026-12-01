@@ -511,7 +511,7 @@ export class TrainingSessionRepository {
 
     /**
      * Sessions of a training whose Paris calendar day is in [`from`, `to`) (`YYYY-MM-DD`, either
-     * bound open when null).
+     * bound open when null). Cancelled sessions do not count.
      */
     async findIdsByTrainingBetween(
         trainingId: string,
@@ -521,7 +521,10 @@ export class TrainingSessionRepository {
         const query = this.repo
             .createQueryBuilder('session')
             .select('session.id', 'id')
-            .where('session.training_id = :trainingId', { trainingId });
+            .where('session.training_id = :trainingId', { trainingId })
+            .andWhere('session.status != :cancelled', {
+                cancelled: TrainingSessionStatus.CANCELLED,
+            });
         if (from !== null) {
             query.andWhere(`${SESSION_PARIS_DAY} >= :from`, { from });
         }
@@ -532,12 +535,15 @@ export class TrainingSessionRepository {
         return rows.map((row) => row.id);
     }
 
-    /** Paris calendar day (`YYYY-MM-DD`) of the training's first session, null without any. */
+    /** Paris calendar day (`YYYY-MM-DD`) of the training's first session, cancelled ones left out, null without any. */
     async findFirstDayByTraining(trainingId: string): Promise<string | null> {
         const row = await this.repo
             .createQueryBuilder('session')
             .select(`to_char(MIN(${SESSION_PARIS_DAY}), 'YYYY-MM-DD')`, 'day')
             .where('session.training_id = :trainingId', { trainingId })
+            .andWhere('session.status != :cancelled', {
+                cancelled: TrainingSessionStatus.CANCELLED,
+            })
             .getRawOne<{ day: string | null }>();
         return row?.day ?? null;
     }
