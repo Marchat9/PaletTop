@@ -21,6 +21,10 @@
       (tileClicked)="onTileClicked($event)"
     />
 
+    @if (seasonStats(); as stats) {
+      <app-player-season-card [stats]="stats" (openStats)="openStats()" />
+    }
+
     <!-- The last match stays on screen, frozen: say what is still possible. -->
     @if (canStillValidate()) {
       <div class="session-closed" [appAnimateOnChange]="isSessionClosed()" [animateOnInit]="true">

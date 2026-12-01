@@ -1,0 +1,38 @@
+<div class="admin-training-stats-page">
+  <app-back-link [label]="training()?.name || 'Retour au club'" (clicked)="backToTraining()" />
+
+  <app-admin-page-header eyebrow="Statistiques du club" icon="person" [title]="memberName()">
+    <div class="toolbar">
+      <div class="field">
+        <label class="field-label" for="member-stats-member">Joueur</label>
+        <app-input-select
+          id="member-stats-member"
+          icon="person"
+          [options]="memberOptions()"
+          [value]="memberId() ?? ''"
+          [disabled]="!training()"
+          (valueChange)="changeMember($event)"
+        />
+      </div>
+      <div class="field">
+        <label class="field-label" for="member-stats-period">Période</label>
+        <app-input-select
+          id="member-stats-period"
+          icon="calendar_month"
+          [options]="periodOptions()"
+          [value]="selectedPeriod()"
+          [disabled]="!stats() || statsLoading()"
+          (valueChange)="changePeriod($event)"
+        />
+      </div>
+    </div>
+  </app-admin-page-header>
+
+  @if (stats(); as memberStats) {
+    <app-training-member-stats [stats]="memberStats" />
+  } @else if (statsLoading() || !training()) {
+    <app-skeleton [rows]="4" height="8rem" />
+  } @else {
+    <p class="empty">Les statistiques de ce membre ne sont pas disponibles.</p>
+  }
+</div>

@@ -23,14 +23,7 @@
   Faites glisser le tableau vers la gauche pour voir les tours suivants
 </div>
 
-<div
-  class="plan-table__scroll"
-  [class.dragging]="dragging()"
-  (mousedown)="onMouseDown($event)"
-  (mousemove)="onMouseMove($event)"
-  (mouseup)="onMouseUp()"
-  (mouseleave)="onMouseUp()"
->
+<div class="plan-table__scroll" appDragScroll>
   <table class="plan-table__table">
     <thead>
       <tr>

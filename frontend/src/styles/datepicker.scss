@@ -1,0 +1,110 @@
+// Datepicker popup: rendered in an overlay, outside the input-date component that opens it.
+.mat-mdc-menu-panel {
+  &.mat-datepicker-popup {
+    .mat-mdc-menu-content {
+      background-color: var(--color-surface-container) !important;
+      padding: 0.5rem;
+    }
+  }
+}
+
+.mat-calendar {
+  background-color: var(--color-surface-container);
+  color: var(--color-on-surface);
+  font-family: var(--font-body);
+
+  .mat-calendar-header {
+    background-color: transparent;
+    padding: 0.5rem;
+  }
+
+  .mat-calendar-header-label {
+    color: var(--color-on-surface);
+    font-family: var(--font-headline);
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+
+  .mat-calendar-body-cell {
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+
+    &:hover:not(.mat-calendar-body-disabled) {
+      background-color: var(--color-surface-container-high);
+      border-radius: 0.5rem;
+    }
+
+    &.mat-calendar-body-today:not(.mat-calendar-body-selected) {
+      border: 2px solid var(--color-primary);
+      border-radius: 0.5rem;
+    }
+  }
+
+  .mat-calendar-body-selected {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+    border-radius: 0.5rem;
+    font-weight: 600;
+
+    &:hover {
+      background-color: color-mix(in srgb, var(--color-primary) 90%, var(--color-on-primary));
+    }
+  }
+
+  .mat-calendar-body-disabled {
+    color: var(--color-on-surface-variant);
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .mat-calendar-body-preview {
+    background-color: color-mix(in srgb, var(--color-primary) 20%, transparent);
+    border-radius: 0.5rem;
+  }
+
+  .mat-calendar-period-button {
+    color: var(--color-on-surface);
+    font-family: var(--font-headline);
+    font-weight: 600;
+
+    &:hover {
+      background-color: var(--color-surface-container-high);
+      border-radius: 0.5rem;
+    }
+  }
+
+  // Navigation buttons
+  .mat-calendar-previous-button,
+  .mat-calendar-next-button {
+    color: var(--color-on-surface-variant);
+
+    &:hover:not(:disabled) {
+      background-color: var(--color-surface-container-high);
+    }
+
+    &:active:not(:disabled) {
+      background-color: color-mix(
+        in srgb,
+        var(--color-primary) 20%,
+        var(--color-surface-container-high)
+      );
+    }
+  }
+}
+
+// Month/Year view
+.mat-calendar-table {
+  border-collapse: separate;
+  border-spacing: 0.25rem;
+}
+
+.mat-calendar-table-header {
+  th {
+    color: var(--color-on-surface-variant);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+}

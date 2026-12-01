@@ -14,6 +14,17 @@
     (createSession)="createSession()"
   />
 
+  <app-training-club-ranking-card
+    [ranking]="clubRanking()"
+    [isLoading]="clubRankingLoading()"
+    [pdfLoading]="isPdfExporting()"
+    (seasonChange)="changeSeason($event)"
+    (exportPdf)="exportClubRankingPdf()"
+    (exportCsv)="exportClubRankingCsv()"
+    (manageSeason)="openSeasonSettings()"
+    (openStats)="openMemberStats($event)"
+  />
+
   <app-training-roster-card
     [members]="training()?.members ?? []"
     [adminMemberId]="training()?.adminMemberId ?? null"

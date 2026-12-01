@@ -11,6 +11,7 @@ import {
   OnInit,
   signal,
   DestroyRef,
+  untracked,
 } from '@angular/core';
 import { formatDate } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -52,6 +53,7 @@ import {
   loadTrainingLeaderboard,
   loadTrainingSessionPublic,
 } from 'src/app/store/training/training.session.actions';
+import { loadTrainingRounds } from 'src/app/store/training/training.round.actions';
 import { Dialog } from '@angular/cdk/dialog';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Overlay } from '@angular/cdk/overlay';
@@ -67,6 +69,7 @@ import {
 import {
   selectCurrentTrainingAdminInformations,
   selectCurrentTrainingSessionData,
+  selectCurrentTrainingSessionIsLoading,
   selectStartTrainingMatchError,
   selectStartTrainingMatchLoading,
   selectTrainingClubLeaderboard,
@@ -75,13 +78,35 @@ import {
   selectTrainingParticipantCurrentMatchError,
   selectTrainingParticipantCurrentMatchIsLoading,
   selectTrainingParticipantHistory,
+  selectTrainingRounds,
+  selectTrainingRoundsIsLoading,
+  selectMemberStats,
+  selectMemberStatsLive,
   selectUpdateTrainingScoreError,
   selectValidateTrainingMatchError,
   selectValidateTrainingMatchLoading,
 } from 'src/app/store/training/training.selectors';
 import { toClubLeaderboard, toSessionLeaderboard } from 'src/app/utils/leaderboard.util';
 import { Button } from 'src/app/shared/button/button';
-import { historyToResults, myTeam, toPlayerMatchView } from './player-training-session-page.utils';
+import { trainingBadgeTitle } from 'src/app/shared/training-badge/training-badge';
+import { addNotification, setLocalStorageData } from 'src/app/store/app-config/app-config.actions';
+import {
+  SEEN_TRAINING_BADGES_STORAGE_KEY,
+  selectSeenTrainingBadges,
+} from 'src/app/store/app-config/app-config.selectors';
+import { checkSeenTrainingBadges } from 'src/app/store/app-config/seen-training-badges';
+import { loadOwnStats } from 'src/app/store/training/training.stats.actions';
+import { TrainingMemberStatsDto } from 'src/app/store/training/training.models';
+import { newId } from 'src/app/utils/unique-id.util';
+import { PlayerSeasonCard } from './components/player-season-card/player-season-card';
+import {
+  historyToResults,
+  LiveStatsBaseline,
+  liveStatsCheckpoint,
+  NO_LIVE_STATS_BASELINE,
+  myTeam,
+  toPlayerMatchView,
+} from './player-training-session-page.utils';
 
 @Component({
   selector: 'app-player-training-session-page',
@@ -95,6 +120,7 @@ import { historyToResults, myTeam, toPlayerMatchView } from './player-training-s
     PageState,
     PlayerFinalRank,
     PlayerHeader,
+    PlayerSeasonCard,
     PlayerTeammates,
   ],
   templateUrl: './player-training-session-page.html',
@@ -116,8 +142,12 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   // Training whose admin page sent the player here, if any.
   private readonly adminTrainingCode = signal<string | null>(null);
 
-  // Plain non-reactive field: a guard held by a signal would re-run the effect.
+  // Plain non-reactive fields: a guard held by a signal would re-run the effect.
   private loadedFor: string | null = null;
+  private statsLoadedFor: string | null = null;
+  private badgesCheckedFor: TrainingMemberStatsDto | null = null;
+  /** Last end of round (or close) seen live. */
+  private liveBaseline: LiveStatsBaseline = NO_LIVE_STATS_BASELINE;
 
   // Selects
   private readonly currentMatchState = this.store.selectSignal(
@@ -142,6 +172,24 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   private readonly adminInformations = this.store.selectSignal(
     selectCurrentTrainingAdminInformations,
   );
+  private readonly memberStats = this.store.selectSignal(selectMemberStats);
+  /** The stats on screen come from a live refresh: their new tiers deserve a toast. */
+  private readonly memberStatsLive = this.store.selectSignal(selectMemberStatsLive);
+  private readonly rounds = this.store.selectSignal(selectTrainingRounds);
+  private readonly roundsLoading = this.store.selectSignal(selectTrainingRoundsIsLoading);
+  private readonly sessionLoading = this.store.selectSignal(selectCurrentTrainingSessionIsLoading);
+  /** Rounds and session of this page loaded: the websocket keeps them up to date from then on. */
+  private readonly liveStateReady = computed(
+    () =>
+      !!this.sessionCode() &&
+      this.session()?.code === this.sessionCode() &&
+      !this.sessionLoading() &&
+      !this.roundsLoading(),
+  );
+  private readonly statsCheckpoint = computed(() =>
+    liveStatsCheckpoint(this.session()?.status ?? null, this.rounds()),
+  );
+  private readonly seenBadges = this.store.selectSignal(selectSeenTrainingBadges);
 
   /** The admin who plays: the link alone is not enough, it must match their saved access. */
   public readonly canBackToAdmin = computed(() => {
@@ -154,6 +202,14 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   public readonly roundNumber = computed(() => this.currentMatchState()?.roundNumber ?? null);
   public readonly isSittingOut = computed(() => this.currentMatchState()?.sitOut ?? false);
   public readonly awaitingResync = this.store.selectSignal(selectTrainingParticipantAwaitingResync);
+  /** Club member behind the player: a guest has none, and no statistics either. */
+  private readonly memberId = computed(() => this.me()?.memberId ?? null);
+  /** « Ma saison »: only the player's own stats, never those of another member still in memory. */
+  public readonly seasonStats = computed(() => {
+    const stats = this.memberStats();
+    const memberId = this.memberId();
+    return stats && memberId && stats.memberId === memberId ? stats : null;
+  });
   private readonly match = computed(() => this.currentMatchState()?.match ?? null);
   public readonly isSessionClosed = computed(() => this.session()?.status === 'CLOSED');
   public readonly pointsPerGame = computed(() => this.session()?.pointsPerGame ?? 13);
@@ -341,12 +397,49 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
       this.reload(sessionCode, participantCode);
     });
 
+    // « Ma saison »: once the player is known to be a club member (a guest has no statistics).
+    effect(() => {
+      const sessionCode = this.sessionCode();
+      const participantCode = this.participantCode();
+      if (!sessionCode || !participantCode || !this.memberId()) {
+        return;
+      }
+      const key = `${sessionCode}:${participantCode}`;
+      if (this.statsLoadedFor === key) {
+        return;
+      }
+      this.statsLoadedFor = key;
+      this.store.dispatch(loadOwnStats({ sessionCode, participantCode }));
+    });
+
+    // End of a round or close of the session, seen live: the badges may have moved.
+    effect(() => {
+      const checkpoint = this.statsCheckpoint();
+      if (this.liveStateReady()) {
+        untracked(() => this.onStatsCheckpoint(checkpoint));
+      }
+    });
+
+    // « Nouveau badge »: a toast for each tier earned live; any other load only syncs the cache.
+    effect(() => {
+      const stats = this.seasonStats();
+      if (!stats || this.badgesCheckedFor === stats) {
+        return;
+      }
+      this.badgesCheckedFor = stats;
+      this.announceNewBadges(stats, untracked(this.memberStatsLive));
+    });
+
     // Reconnection or return to the foreground: a round or some scores may have been missed.
     onResyncRequested(() => {
       const sessionCode = this.sessionCode();
       const participantCode = this.participantCode();
       if (sessionCode && participantCode) {
         this.reload(sessionCode, participantCode);
+        // Missed while away: synced without a toast.
+        if (untracked(this.memberId)) {
+          this.store.dispatch(loadOwnStats({ sessionCode, participantCode, refresh: true }));
+        }
       }
     });
   }
@@ -450,6 +543,10 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
     );
   }
 
+  public openStats(): void {
+    this.router.navigate(['/player/training', this.sessionCode(), this.participantCode(), 'stats']);
+  }
+
   /** The « Séance » and « Club » tiles open their leaderboard. */
   public onTileClicked(tile: PlayerStatTile): void {
     if (tile.key === 'session-rank') {
@@ -484,7 +581,61 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * The first time the live state is seen, it is only remembered. Then each new end of round (or
+   * the close) reloads the player's stats, whose new tiers are announced. A correction inside a
+   * round already over does not count twice.
+   */
+  private onStatsCheckpoint(checkpoint: string | null): void {
+    const baseline = this.liveBaseline;
+    if (!baseline.baselineSet) {
+      this.liveBaseline = { baselineSet: true, key: checkpoint };
+      return;
+    }
+    if (checkpoint === null || checkpoint === baseline.key) {
+      return;
+    }
+    this.liveBaseline = { baselineSet: true, key: checkpoint };
+    const sessionCode = this.sessionCode();
+    const participantCode = this.participantCode();
+    if (!sessionCode || !participantCode || !this.memberId()) {
+      return;
+    }
+    this.store.dispatch(loadOwnStats({ sessionCode, participantCode, live: true, refresh: true }));
+  }
+
+  /**
+   * Stores the tiers seen on this device; only a live refresh (`announce`) shows a toast for the new
+   * ones. The first visit only seeds the cache.
+   */
+  private announceNewBadges(stats: TrainingMemberStatsDto, announce: boolean): void {
+    const seen = untracked(this.seenBadges);
+    const { newBadges, entries } = checkSeenTrainingBadges(seen, stats.memberId, stats.badges);
+    for (const badge of announce ? newBadges : []) {
+      this.store.dispatch(
+        addNotification({
+          notification: {
+            id: newId(),
+            message: `Nouveau badge : ${trainingBadgeTitle(badge)}`,
+            typeIcon: 'success',
+            type: 'success',
+            createdAt: Date.now(),
+          },
+        }),
+      );
+    }
+    if (entries) {
+      this.store.dispatch(
+        setLocalStorageData({ key: SEEN_TRAINING_BADGES_STORAGE_KEY, value: entries }),
+      );
+    }
+  }
+
   private reload(sessionCode: string, participantCode: string): void {
+    // What the reload brings in happened while the page was not watching: no toast for it.
+    this.liveBaseline = NO_LIVE_STATS_BASELINE;
+    // The rounds tell when one is over (to refresh the badges live).
+    this.store.dispatch(loadTrainingRounds({ sessionCode }));
     this.store.dispatch(loadTrainingParticipantCurrentMatch({ sessionCode, participantCode }));
     this.store.dispatch(loadTrainingParticipantHistory({ sessionCode, participantCode }));
     this.store.dispatch(loadTrainingSessionPublic({ sessionCode }));

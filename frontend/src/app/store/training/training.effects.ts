@@ -18,6 +18,7 @@ import {
 import { Nullable } from 'src/app/models/nullable.model';
 import { TrainingRoundDto } from './training.models';
 import { TrainingService } from 'src/app/services/training.service';
+import { TrainingStatsService } from 'src/app/services/training-stats.service';
 import { convertErrorToString } from 'src/app/utils/api-call.utils';
 import { withTimeoutAndOneRetry } from 'src/app/utils/reload-retry.util';
 import {
@@ -144,8 +145,23 @@ import {
   validateTrainingMatchSuccess,
 } from './training.match.actions';
 import {
+  loadClubRanking,
+  loadClubRankingFailure,
+  loadClubRankingSuccess,
+  loadMemberStats,
+  loadMemberStatsFailure,
+  loadMemberStatsSuccess,
+  loadOwnStats,
+  loadOwnStatsUnavailable,
+  manageSeasonFailure,
+  manageSeasonSuccess,
+  resumeAutomaticSeasons,
+  startManualSeason,
+} from './training.stats.actions';
+import {
   selectCurrentTrainingAdminInformations,
   selectCurrentTrainingParticipantInformations,
+  selectOwnStatsSeasonId,
   selectTrainingParticipantCurrentMatch,
   selectTrainingRounds,
 } from './training.selectors';
@@ -157,6 +173,7 @@ export class TrainingEffects {
   private readonly actions$ = inject(Actions);
   private readonly store = inject(Store);
   private readonly trainingService = inject(TrainingService);
+  private readonly trainingStatsService = inject(TrainingStatsService);
   private readonly scoreEntryBase = new ScoreEntryBase();
 
   // ---------------- Training creation / player join ----------------
@@ -713,6 +730,116 @@ export class TrainingEffects {
     ),
   );
 
+  // ---------------- Stats ----------------
+
+  loadClubRanking$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(loadClubRanking),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      switchMap(([{ seasonId }, adminInfo]) =>
+        this.trainingStatsService
+          .getClubRanking(adminInfo?.code ?? '', adminInfo?.password ?? '', seasonId)
+          .pipe(
+            map((ranking) => loadClubRankingSuccess({ ranking })),
+            catchError((error) =>
+              of(loadClubRankingFailure({ error: convertErrorToString(error) })),
+            ),
+          ),
+      ),
+    ),
+  );
+
+  startManualSeason$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(startManualSeason),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      concatMap(([{ input }, adminInfo]) =>
+        this.trainingStatsService
+          .startManualSeason(adminInfo?.code ?? '', adminInfo?.password ?? '', input)
+          .pipe(
+            map((seasons) => manageSeasonSuccess({ seasons })),
+            catchError((error) => of(manageSeasonFailure({ error: convertErrorToString(error) }))),
+          ),
+      ),
+    ),
+  );
+
+  resumeAutomaticSeasons$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(resumeAutomaticSeasons),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      concatMap(([, adminInfo]) =>
+        this.trainingStatsService
+          .resumeAutomaticSeasons(adminInfo?.code ?? '', adminInfo?.password ?? '')
+          .pipe(
+            map((seasons) => manageSeasonSuccess({ seasons })),
+            catchError((error) => of(manageSeasonFailure({ error: convertErrorToString(error) }))),
+          ),
+      ),
+    ),
+  );
+
+  // The seasons come back most recent first: the ranking switches to the newest one, the season
+  // just started (or the current automatic one).
+  reloadClubRankingAfterSeasonChange$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(manageSeasonSuccess),
+      map(({ seasons }) => loadClubRanking({ seasonId: seasons[0]?.id })),
+    ),
+  );
+
+  loadMemberStats$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(loadMemberStats),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      switchMap(([{ memberId, seasonId }, adminInfo]) =>
+        this.trainingStatsService
+          .getMemberStats(adminInfo?.code ?? '', adminInfo?.password ?? '', memberId, seasonId)
+          .pipe(
+            map((stats) => loadMemberStatsSuccess({ stats, live: false })),
+            catchError((error) =>
+              of(
+                loadMemberStatsFailure({
+                  error: convertErrorToString(error),
+                  status: httpStatusOf(error),
+                }),
+              ),
+            ),
+          ),
+      ),
+    ),
+  );
+
+  loadOwnStats$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(loadOwnStats),
+      // In order, none cancelled: a resync's silent load must neither drop a live answer (its
+      // toast) nor let it land first (it would toast tiers missed while away, the silent one
+      // syncing the seen badges too late).
+      concatMap(({ sessionCode, participantCode, seasonId, live }) =>
+        this.trainingStatsService.getOwnStats(sessionCode, participantCode, seasonId).pipe(
+          map((stats) => loadMemberStatsSuccess({ stats, live: live ?? false })),
+          // A guest has no statistics: not an error worth a toast on their session page.
+          catchError((error) =>
+            of(
+              error instanceof HttpErrorResponse && error.status === 404
+                ? loadOwnStatsUnavailable()
+                : loadMemberStatsFailure({
+                    error: convertErrorToString(error),
+                    status: httpStatusOf(error),
+                  }),
+            ),
+          ),
+          // Another season picked since: this answer (or failure) is for a pick the player left,
+          // the page keeps loading the last one. The session page never picks one: unaffected.
+          withLatestFrom(this.store.select(selectOwnStatsSeasonId)),
+          filter(([, lastSeasonId]) => lastSeasonId === (seasonId ?? null)),
+          map(([result]) => result),
+        ),
+      ),
+    ),
+  );
+
   // The refusal for an unvalidated match is shown on the page, next to the close button. Any
   // other failure (network, server, expired password) would leave no message at all.
   closeSessionErrors$ = createEffect(() =>
@@ -772,6 +899,9 @@ export class TrainingEffects {
         updateTrainingScoreFailure,
         validateTrainingMatchFailure,
         adminUpdateTrainingScoreFailure,
+        loadClubRankingFailure,
+        // No manageSeasonFailure: the season popup shows it, open on the form it refused.
+        loadMemberStatsFailure,
       ),
       map(({ error }) =>
         addNotification({
@@ -794,4 +924,9 @@ function hasUnvalidatedMatchInLatestRound(rounds: TrainingRoundDto[]): boolean {
     null,
   );
   return !!latest?.matches.some((match) => !match.isBye && match.status !== 'VALIDATED');
+}
+
+/** HTTP status of a refusal from the server; null for anything else (network, code error). */
+function httpStatusOf(error: unknown): number | null {
+  return error instanceof HttpErrorResponse && error.status > 0 ? error.status : null;
 }

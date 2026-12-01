@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import { Training } from 'src/entities/training.entity';
 import { TrainingMatch } from 'src/entities/training-match.entity';
 import { TrainingSession } from 'src/entities/training-session.entity';
 import { TrainingTeam } from 'src/entities/training-team.entity';
-import { TrainingParticipant } from 'src/entities/training-participant.entity';
 import { MatchStatus } from 'src/enum/status.enum';
 import { TrainingMatchRepository } from '../repositories/training-match.repository';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
@@ -10,16 +10,19 @@ import {
     TrainingClubLeaderboardEntryDto,
     TrainingLeaderboardEntryDto,
 } from '../responses/training-leaderboard.dto';
+import { TrainingClubRankingDto } from '../responses/training-club-ranking.dto';
+import { toTrainingSeasonDto } from '../responses/training-season.dto';
+import { toParisDate } from '../utils/paris-date.utils';
+import { rankTrainingPlayers } from '../utils/training-ranking.utils';
+import { ALL_SEASONS_ID, findSeason, isAutomatic, TrainingSeason } from '../utils/season.utils';
+import { TrainingSeasonsService } from './training-seasons.service';
 
-/** Who a leaderboard line is for: a session participant, or a club roster member. */
-interface RankedPlayer {
-    id: string;
-    name: string;
-}
-
-interface RankedEntry extends RankedPlayer {
-    wins: number;
-    points: number;
+/** A club ranking and the sessions it adds up (those with a validated match). */
+interface ClubRankingFigures {
+    entries: TrainingClubLeaderboardEntryDto[];
+    sessionCount: number;
+    /** Paris day of the latest of those sessions, null when there is none. */
+    lastSessionDate: string | null;
 }
 
 @Injectable()
@@ -27,6 +30,7 @@ export class TrainingLeaderboardService {
     constructor(
         private readonly trainingSessionRepo: TrainingSessionRepository,
         private readonly trainingMatchRepo: TrainingMatchRepository,
+        private readonly trainingSeasonsService: TrainingSeasonsService,
     ) {}
 
     async getLeaderboard(sessionCode: string): Promise<TrainingLeaderboardEntryDto[]> {
@@ -39,29 +43,107 @@ export class TrainingLeaderboardService {
     async getLeaderboardBySessionId(sessionId: string): Promise<TrainingLeaderboardEntryDto[]> {
         const matches = await this.trainingMatchRepo.findValidatedBySession(sessionId);
 
-        return this.rank(matches, (participant) => participant).map(({ id, ...entry }) => ({
-            participantId: id,
-            ...entry,
-        }));
+        return rankTrainingPlayers(matches, (participant) => participant).map(
+            ({ id, ...entry }) => ({
+                participantId: id,
+                ...entry,
+            }),
+        );
     }
 
     /**
-     * Club leaderboard seen from a session: wins and points of every roster member added up over
-     * all the club's sessions up to this one (current one included, later ones left out). A guest,
-     * or a member since removed from the roster, does not appear.
+     * Club leaderboard seen from a session: results of every roster member added up over the
+     * club's sessions of the session's season, up to this one (current one included, later ones
+     * left out). A guest, or a member since removed from the roster, does not appear.
      */
     async getClubLeaderboard(sessionCode: string): Promise<TrainingClubLeaderboardEntryDto[]> {
         const session = await this.trainingSessionRepo.findByCodeOrThrow(sessionCode);
-        const sessionIds = await this.trainingSessionRepo.findIdsByTrainingUpTo(session);
+        const { seasons } = await this.trainingSeasonsService.resolve(session.training);
+        const season = findSeason(seasons, toParisDate(session.date));
+        const [upToSession, inSeason] = await Promise.all([
+            this.trainingSessionRepo.findIdsByTrainingUpTo(session),
+            this.trainingSessionRepo.findIdsByTrainingBetween(
+                session.training.id,
+                season.from,
+                season.to,
+            ),
+        ]);
+        const seasonIds = new Set(inSeason);
+        return this.clubEntries(upToSession.filter((id) => seasonIds.has(id)));
+    }
+
+    /** Club leaderboard over a season, or over every session when `season` is null. */
+    async getClubRanking(
+        training: Training,
+        season: TrainingSeason | null,
+    ): Promise<TrainingClubLeaderboardEntryDto[]> {
+        return (await this.clubRankingFigures(training, season)).entries;
+    }
+
+    /** Club ranking for the admin: the season asked for (the newest by default) or `all`. */
+    async getClubRankingForAdmin(
+        code: string,
+        password: string,
+        seasonId?: string,
+    ): Promise<TrainingClubRankingDto> {
+        const { training, seasons, season } = await this.trainingSeasonsService.resolveForAdmin(
+            code,
+            password,
+            seasonId,
+        );
+        const { entries, sessionCount, lastSessionDate } = await this.clubRankingFigures(
+            training,
+            season,
+        );
+        return {
+            seasons: seasons.map(toTrainingSeasonDto),
+            seasonId: season?.id ?? ALL_SEASONS_ID,
+            automatic: isAutomatic(seasons),
+            sessionCount,
+            lastSessionDate,
+            entries,
+        };
+    }
+
+    private async clubRankingFigures(
+        training: Training,
+        season: TrainingSeason | null,
+    ): Promise<ClubRankingFigures> {
+        const sessionIds = await this.trainingSessionRepo.findIdsByTrainingBetween(
+            training.id,
+            season?.from ?? null,
+            season?.to ?? null,
+        );
+        return this.clubFigures(sessionIds);
+    }
+
+    private async clubEntries(sessionIds: string[]): Promise<TrainingClubLeaderboardEntryDto[]> {
+        return (await this.clubFigures(sessionIds)).entries;
+    }
+
+    private async clubFigures(sessionIds: string[]): Promise<ClubRankingFigures> {
         const matches = await this.trainingMatchRepo.findValidatedBySessions(sessionIds);
 
         const sessionsByMember = this.sessionsPlayedByMember(matches);
         // Credited to the roster member, so that their sessions add up; a guest has none.
-        return this.rank(matches, (participant) => participant.member).map(({ id, ...entry }) => ({
-            memberId: id,
-            ...entry,
-            sessionsPlayed: sessionsByMember.get(id)?.size ?? 0,
-        }));
+        const entries = rankTrainingPlayers(matches, (participant) => participant.member).map(
+            ({ id, ...entry }) => ({
+                memberId: id,
+                ...entry,
+                sessionsPlayed: sessionsByMember.get(id)?.size ?? 0,
+            }),
+        );
+        const sessions = new Map(
+            matches
+                .filter((match) => match.session)
+                .map((match) => [match.session.id, match.session]),
+        );
+        const lastSessionDate =
+            [...sessions.values()]
+                .map((session) => toParisDate(session.date))
+                .sort()
+                .at(-1) ?? null;
+        return { entries, sessionCount: sessions.size, lastSessionDate };
     }
 
     /** Distinct sessions in which each roster member played at least one of these matches. */
@@ -169,44 +251,5 @@ export class TrainingLeaderboardService {
             credit(match.teamB, match.scoreB / target);
         }
         return totals;
-    }
-
-    /**
-     * Wins and points of validated matches, credited to whoever `creditedTo` returns for each
-     * player (none: not ranked), sorted by wins then points.
-     *
-     * Aggregates over ALL members of the team as it was at match time (no leftAt filter): a fixed
-     * team dissolved after this match keeps that match in the credit history of its former members,
-     * per the "leaderboard by participant" product decision.
-     */
-    private rank(
-        matches: TrainingMatch[],
-        creditedTo: (participant: TrainingParticipant) => RankedPlayer | null | undefined,
-    ): RankedEntry[] {
-        const totals = new Map<string, RankedEntry>();
-        const creditTeam = (team: TrainingTeam, score: number, won: boolean) => {
-            for (const teamMember of team.members ?? []) {
-                const player = creditedTo(teamMember.participant);
-                if (!player) {
-                    continue;
-                }
-                const entry = totals.get(player.id) ?? {
-                    id: player.id,
-                    name: player.name,
-                    wins: 0,
-                    points: 0,
-                };
-                entry.wins += won ? 1 : 0;
-                entry.points += score;
-                totals.set(player.id, entry);
-            }
-        };
-        for (const match of matches) {
-            creditTeam(match.teamA, match.scoreA, match.scoreA > match.scoreB);
-            if (match.teamB) {
-                creditTeam(match.teamB, match.scoreB, match.scoreB > match.scoreA);
-            }
-        }
-        return [...totals.values()].sort((a, b) => b.wins - a.wins || b.points - a.points);
     }
 }

@@ -1,0 +1,73 @@
+import { createAction, props } from '@ngrx/store';
+import {
+  StartManualSeasonInput,
+  TrainingClubRankingDto,
+  TrainingMemberStatsDto,
+  TrainingSeasonDto,
+} from './training.models';
+
+// The training code and the admin password come from the admin training state.
+
+// --------- Club ranking (admin) ---------
+export const loadClubRanking = createAction(
+  '[Training Stats] Load Club Ranking',
+  props<{ seasonId?: string }>(),
+);
+export const loadClubRankingSuccess = createAction(
+  '[Training Stats] Load Club Ranking Success',
+  props<{ ranking: TrainingClubRankingDto }>(),
+);
+export const loadClubRankingFailure = createAction(
+  '[Training Stats] Load Club Ranking Failure',
+  props<{ error: string }>(),
+);
+// -------------------------------------------------------
+
+// --------- Seasons (admin) ---------
+export const startManualSeason = createAction(
+  '[Training Stats] Start Manual Season',
+  props<{ input: StartManualSeasonInput }>(),
+);
+export const resumeAutomaticSeasons = createAction('[Training Stats] Resume Automatic Seasons');
+export const manageSeasonSuccess = createAction(
+  '[Training Stats] Manage Season Success',
+  props<{ seasons: TrainingSeasonDto[] }>(),
+);
+export const manageSeasonFailure = createAction(
+  '[Training Stats] Manage Season Failure',
+  props<{ error: string }>(),
+);
+// -------------------------------------------------------
+
+// --------- Member statistics (admin, or the player themself) ---------
+export const loadMemberStats = createAction(
+  '[Training Stats] Load Member Stats',
+  props<{ memberId: string; seasonId?: string }>(),
+);
+/** The player's own statistics to load, from their session and participant codes. */
+export interface LoadOwnStatsRequest {
+  sessionCode: string;
+  participantCode: string;
+  seasonId?: string;
+  /** Refreshed at the end of a round or at the close: its new badge tiers get a toast. */
+  live?: boolean;
+  /** The same participant reloaded (live, resync): the stats on screen stay until the answer. */
+  refresh?: boolean;
+}
+
+export const loadOwnStats = createAction(
+  '[Training Stats] Load Own Stats',
+  props<LoadOwnStatsRequest>(),
+);
+export const loadMemberStatsSuccess = createAction(
+  '[Training Stats] Load Member Stats Success',
+  props<{ stats: TrainingMemberStatsDto; live: boolean }>(),
+);
+/** The participant has no statistics (a guest): nothing to show, and no error either. */
+export const loadOwnStatsUnavailable = createAction('[Training Stats] Load Own Stats Unavailable');
+/** `status`: HTTP status of the refusal, null without an answer (network). */
+export const loadMemberStatsFailure = createAction(
+  '[Training Stats] Load Member Stats Failure',
+  props<{ error: string; status: number | null }>(),
+);
+// -------------------------------------------------------

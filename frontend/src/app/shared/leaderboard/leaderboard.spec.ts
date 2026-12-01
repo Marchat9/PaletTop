@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LeaderboardTable } from 'src/app/models/leaderboard.model';
 import { toSessionLeaderboard } from 'src/app/utils/leaderboard.util';
 import { Leaderboard } from './leaderboard';
@@ -10,7 +10,10 @@ const players = (count: number) =>
     participantId: `P${index + 1}`,
     name: `Joueur ${index + 1}`,
     wins: count - index,
+    losses: index,
     points: 10 * (count - index),
+    pointsAgainst: 10 * index,
+    goalAverage: 10 * (count - 2 * index),
   }));
 
 function setup(inputs: Record<string, unknown>) {
@@ -34,10 +37,10 @@ describe('Leaderboard', () => {
     const headers = Array.from(element.querySelectorAll('thead th')).map((th) =>
       th.textContent?.trim(),
     );
-    expect(headers).toEqual(['Rang#', 'Joueur', 'V', 'Pts']);
+    expect(headers).toEqual(['Rang#', 'Joueur', 'V', 'GA', 'Pts']);
     expect(bodyRows(element)).toEqual([
-      ['1', 'Joueur 1', '2', '20'],
-      ['2', 'Joueur 2', '1', '10'],
+      ['1', 'Joueur 1', '2', '+20', '20'],
+      ['2', 'Joueur 2', '1', '0', '10'],
     ]);
   });
 
@@ -56,7 +59,10 @@ describe('Leaderboard', () => {
       participantId: name,
       name,
       wins: 2,
+      losses: 1,
       points: 26,
+      pointsAgainst: 20,
+      goalAverage: 6,
     }));
     const element = setup({ table: toSessionLeaderboard(tied), showPodium: true });
 
@@ -158,5 +164,28 @@ describe('Leaderboard', () => {
     );
     expect(headings).toEqual(['Tableau principal', 'Consolante']);
     expect(element.querySelectorAll('tbody tr:not(.section-row)')).toHaveLength(3);
+  });
+
+  it('rend les lignes cliquables et émet leur id quand elles sont sélectionnables', () => {
+    const fixture = TestBed.createComponent(Leaderboard);
+    fixture.componentRef.setInput('table', toSessionLeaderboard(players(2)));
+    fixture.componentRef.setInput('selectable', true);
+    fixture.detectChanges();
+    const selected = vi.fn();
+    fixture.componentInstance.rowSelected.subscribe(selected);
+    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('tbody tr');
+
+    rows[1].click();
+    rows[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+    expect(selected.mock.calls).toEqual([['P2'], ['P1']]);
+    expect(rows[0].getAttribute('tabindex')).toBe('0');
+  });
+
+  it('ne rend pas les lignes cliquables par défaut', () => {
+    const element = setup({ table: toSessionLeaderboard(players(1)) });
+
+    expect(element.querySelector('tbody tr')?.getAttribute('tabindex')).toBeNull();
+    expect(element.querySelector('.is-selectable')).toBeNull();
   });
 });

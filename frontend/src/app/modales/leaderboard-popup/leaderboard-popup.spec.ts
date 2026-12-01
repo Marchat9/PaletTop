@@ -15,6 +15,7 @@ import {
   selectRankingError,
   selectRankingIsLoading,
 } from 'src/app/store/ranking/ranking.selectors';
+import { TRAINING_RANKING_LEGEND } from 'src/app/utils/leaderboard.util';
 import { LeaderboardPopup, LeaderboardPopupData } from './leaderboard-popup';
 
 function setup(data: LeaderboardPopupData, dialogRef = { close: vi.fn() }) {
@@ -28,8 +29,26 @@ function setup(data: LeaderboardPopupData, dialogRef = { close: vi.fn() }) {
           {
             selector: selectTrainingClubLeaderboard,
             value: [
-              { memberId: 'M1', name: 'Jean', wins: 3, points: 39, sessionsPlayed: 2 },
-              { memberId: 'M2', name: 'Marie', wins: 1, points: 20, sessionsPlayed: 1 },
+              {
+                memberId: 'M1',
+                name: 'Jean',
+                wins: 3,
+                losses: 1,
+                points: 39,
+                pointsAgainst: 33,
+                goalAverage: 6,
+                sessionsPlayed: 2,
+              },
+              {
+                memberId: 'M2',
+                name: 'Marie',
+                wins: 1,
+                losses: 1,
+                points: 20,
+                pointsAgainst: 18,
+                goalAverage: 2,
+                sessionsPlayed: 1,
+              },
             ],
           },
           { selector: selectTrainingClubLeaderboardIsLoading, value: false },
@@ -37,8 +56,24 @@ function setup(data: LeaderboardPopupData, dialogRef = { close: vi.fn() }) {
           {
             selector: selectTrainingLeaderboard,
             value: [
-              { participantId: 'P1', name: 'Julie', wins: 2, points: 26 },
-              { participantId: 'P2', name: 'Pierre', wins: 1, points: 23 },
+              {
+                participantId: 'P1',
+                name: 'Julie',
+                wins: 2,
+                losses: 1,
+                points: 26,
+                pointsAgainst: 22,
+                goalAverage: 4,
+              },
+              {
+                participantId: 'P2',
+                name: 'Pierre',
+                wins: 1,
+                losses: 1,
+                points: 23,
+                pointsAgainst: 21,
+                goalAverage: 2,
+              },
             ],
           },
           { selector: selectTrainingLeaderboardIsLoading, value: false },
@@ -94,6 +129,26 @@ describe('LeaderboardPopup', () => {
 
     element.querySelector<HTMLElement>('.popup-close')!.click();
     expect(dialogRef.close).toHaveBeenCalled();
+  });
+
+  it('affiche défaites et goal-average du club, avec l’ordre du classement', () => {
+    const element = setup({ scope: 'club', highlightedId: null });
+
+    const headers = Array.from(element.querySelectorAll('thead th')).map((th) =>
+      th.textContent?.trim(),
+    );
+    expect(headers.slice(-5)).toEqual(['Séances', 'V', 'D', 'GA', 'Pts']);
+    expect(element.textContent).not.toContain('victoires et points additionnés');
+    expect(element.querySelector('.legend')?.textContent?.trim()).toBe(TRAINING_RANKING_LEGEND);
+  });
+
+  it('affiche le goal-average de la séance', () => {
+    const element = setup({ scope: 'session', highlightedId: null });
+
+    const headers = Array.from(element.querySelectorAll('thead th')).map((th) =>
+      th.textContent?.trim(),
+    );
+    expect(headers.slice(-3)).toEqual(['V', 'GA', 'Pts']);
   });
 
   it('met en surbrillance le membre transmis à l’ouverture', () => {

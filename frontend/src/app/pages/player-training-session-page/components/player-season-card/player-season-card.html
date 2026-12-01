@@ -1,0 +1,34 @@
+<app-card>
+  <section class="season-card" aria-labelledby="season-card-title">
+    <div class="season-head">
+      <app-icon name="insights" iconClass="season-icon" [ariaHidden]="true" />
+      <h3 id="season-card-title">Ma saison</h3>
+      <span class="season-name">{{ seasonName() }}</span>
+    </div>
+
+    <div class="season-row">
+      @for (figure of figures(); track figure.label) {
+        <div class="season-stat">
+          <strong>{{ figure.value }}</strong>
+          <span>{{ figure.label }}</span>
+        </div>
+      }
+
+      @if (earnedBadges().length > 0) {
+        <div class="season-badges">
+          @for (badge of earnedBadges(); track badge.key) {
+            <app-training-badge [badge]="badge" variant="mini" />
+          }
+        </div>
+      }
+
+      <app-button
+        class="season-link"
+        title="Mes statistiques"
+        icon="bar_chart"
+        variant="secondary"
+        (clicked)="openStats.emit()"
+      />
+    </div>
+  </section>
+</app-card>

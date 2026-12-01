@@ -138,8 +138,7 @@ function presentationOf(data: LeaderboardPopupData): LeaderboardPopupPresentatio
         icon: 'military_tech',
         title: 'Classement du',
         highlight: 'club',
-        subtitle:
-          'Cumul de toutes les séances du club : victoires et points additionnés, invités non comptés.',
+        subtitle: 'Cumul des séances du club, invités non comptés.',
         emptyLabel:
           "Aucun membre du club n'a encore de match validé (les invités ne sont pas comptés).",
       };

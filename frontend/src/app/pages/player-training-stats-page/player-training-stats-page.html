@@ -1,0 +1,32 @@
+<section class="player-training-stats-page">
+  <app-back-link label="Retour à la séance" (clicked)="backToSession()" />
+
+  @if (unavailable()) {
+    <p class="empty">Tes statistiques ne sont pas disponibles.</p>
+  } @else {
+    <app-player-header [eyebrow]="eyebrow()" [title]="stats()?.name ?? null" [showAvatar]="true" />
+
+    <p class="privacy">
+      <app-icon name="lock" iconClass="privacy-icon" [ariaHidden]="true" />
+      Ces statistiques ne sont visibles que par toi et l'administrateur du club.
+    </p>
+
+    <div class="field">
+      <label class="field-label" for="own-stats-period">Période</label>
+      <app-input-select
+        id="own-stats-period"
+        icon="calendar_month"
+        [options]="periodOptions()"
+        [value]="selectedPeriod()"
+        [disabled]="!stats() || statsLoading()"
+        (valueChange)="changePeriod($event)"
+      />
+    </div>
+
+    @if (statsLoading()) {
+      <app-skeleton [rows]="4" height="8rem" />
+    } @else if (stats(); as memberStats) {
+      <app-training-member-stats [stats]="memberStats" [forPlayer]="true" />
+    }
+  }
+</section>

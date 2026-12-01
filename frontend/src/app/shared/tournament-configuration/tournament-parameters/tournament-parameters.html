@@ -53,7 +53,11 @@
     @if (!hiddenFields().includes('date')) {
       <div class="form-group">
         <label class="form-label">Date de l'événement <span class="mandatory">*</span></label>
-        <app-input-date [minDate]="minDate" [formControl]="group().controls.date"></app-input-date>
+        <app-input-date
+          [minDate]="minDate"
+          [required]="true"
+          [formControl]="group().controls.date"
+        ></app-input-date>
       </div>
     }
 

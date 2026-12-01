@@ -14,11 +14,16 @@ import { TournamentModeParameterForm } from '../shared/tournament-configuration/
 export function convertTournamentFormToTournamentConfigurationDto(
   tournamentForm: TournamentConfigurationForm,
 ): TournamentConfigurationDto {
+  const date = tournamentForm.controls.parameters.controls.date.value;
+  // The control is required: a valid form, the only one converted, always holds a date.
+  if (!date) {
+    throw new Error('The tournament date is missing: only a valid form can be converted.');
+  }
   return {
     name: tournamentForm.controls.parameters.controls.name.value,
     code: tournamentForm.controls.parameters.controls.code.value,
     adminPassword: tournamentForm.controls.parameters.controls.adminPassword.value,
-    date: tournamentForm.controls.parameters.controls.date.value,
+    date,
     description: tournamentForm.controls.parameters.controls.description.value ?? '',
 
     configuration: convertToTournamentConfigurationDetailsDto(tournamentForm),

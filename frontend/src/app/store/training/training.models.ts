@@ -153,24 +153,166 @@ export interface TrainingCurrentMatchDto {
   sitOut: boolean;
 }
 
+/**
+ * Session leaderboard, by participant: ranked by wins, then goal average, then points scored. Byes
+ * are never counted: a training bye cannot be scored, so it is never validated.
+ */
 export interface TrainingLeaderboardEntryDto {
   participantId: string;
   name: string;
   wins: number;
+  losses: number;
   points: number;
+  pointsAgainst: number;
+  /** Points scored minus points conceded. */
+  goalAverage: number;
 }
 
 /**
- * Club leaderboard: wins and points of each roster member, added up over all the club's sessions up
- * to the one it is read from. Guests are left out.
+ * Club leaderboard: the results of each roster member added up over the club's sessions, ranked
+ * like a session. Guests are left out.
  */
 export interface TrainingClubLeaderboardEntryDto {
   memberId: string;
   name: string;
   wins: number;
+  losses: number;
   points: number;
+  pointsAgainst: number;
+  /** Points scored minus points conceded. */
+  goalAverage: number;
   /** Number of the club's sessions in which the member played at least one validated match. */
   sessionsPlayed: number;
+}
+
+export interface TrainingSeasonDto {
+  /** ISO start date (`YYYY-MM-DD`). */
+  id: string;
+  name: string;
+  /** Inclusive start date. */
+  from: string;
+  /** Exclusive end date, null while the season runs. */
+  to: string | null;
+  manual: boolean;
+}
+
+/** Club ranking over one season (or every session), with the seasons to pick from. */
+export interface TrainingClubRankingDto {
+  /** Most recent first. */
+  seasons: TrainingSeasonDto[];
+  /** Id of the season ranked, or `all`. */
+  seasonId: string;
+  /** True when the training is on automatic seasons (no manual season running). */
+  automatic: boolean;
+  /** Sessions of the period with at least one validated match: the ones the ranking adds up. */
+  sessionCount: number;
+  /** Paris day (`YYYY-MM-DD`) of the latest of those sessions, null when there is none. */
+  lastSessionDate: string | null;
+  entries: TrainingClubLeaderboardEntryDto[];
+}
+
+/** A manual season to start (`YYYY-MM-DD` dates, the end included). */
+export interface StartManualSeasonInput {
+  startsOn: string;
+  /** No end planned when null. */
+  endsOn: string | null;
+  /** The server names it after the season it starts in, numbered, when null. */
+  name: string | null;
+}
+
+export type TrainingBadgeKey =
+  'streak' | 'king' | 'assiduous' | 'unbeaten' | 'perfect' | 'duo' | 'social' | 'marathon';
+
+/** -1 below bronze, 0 bronze, 1 silver, 2 gold. */
+export type TrainingBadgeTier = -1 | 0 | 1 | 2;
+
+export interface TrainingBadgeDto {
+  key: TrainingBadgeKey;
+  tier: TrainingBadgeTier;
+  /** Raw value the tier is computed from. */
+  value: number;
+  /** Next threshold to reach, null at gold. */
+  next: number | null;
+}
+
+/** The member's place in one session of the period. */
+export interface TrainingFormPointDto {
+  sessionCode: string;
+  /** Paris calendar day (`YYYY-MM-DD`). */
+  date: string;
+  /** Rank in the session leaderboard (ties share it), null when the member was absent. */
+  rank: number | null;
+  /** Number of players ranked in the session. */
+  of: number;
+  wins: number;
+  losses: number;
+}
+
+/** A partner or an opponent the member met often enough. */
+export interface TrainingDuoDto {
+  memberId: string;
+  name: string;
+  /** Matches played together (partner) or against each other (opponent). */
+  played: number;
+  /** The member's wins among those matches. */
+  wins: number;
+}
+
+/** The member's result in one session they played. */
+export interface TrainingSessionLineDto {
+  sessionCode: string;
+  /** Paris calendar day (`YYYY-MM-DD`). */
+  date: string;
+  played: number;
+  wins: number;
+  losses: number;
+  /** Points scored minus points conceded. */
+  goalAverage: number;
+  points: number;
+  rank: number;
+  /** Number of players ranked in the session. */
+  of: number;
+}
+
+/** Figures of a member over a period (a season, or every session). Byes are ignored. */
+export interface MemberPeriodStats {
+  /** Sessions of the period in which the member is ranked. */
+  sessionsPlayed: number;
+  /** Sessions of the period with at least one validated match. */
+  sessionsTotal: number;
+  played: number;
+  wins: number;
+  losses: number;
+  points: number;
+  pointsAgainst: number;
+  /** Points scored minus points conceded. */
+  goalAverage: number;
+  /** Longest run of consecutive wins. */
+  bestStreak: number;
+  /** Consecutive wins up to the last match of the period. */
+  currentStreak: number;
+  /** Every session of the period, oldest first. */
+  form: TrainingFormPointDto[];
+  /** Partners of at least 3 matches, best win rate first. */
+  partners: TrainingDuoDto[];
+  /** Opponents of at least 3 matches, toughest (lowest win rate for the member) first. */
+  opponents: TrainingDuoDto[];
+  /** Sessions the member played, most recent first. */
+  history: TrainingSessionLineDto[];
+}
+
+export interface TrainingMemberStatsDto extends MemberPeriodStats {
+  memberId: string;
+  name: string;
+  /** The period: a season, or null for every session. */
+  season: TrainingSeasonDto | null;
+  /** Seasons to pick from, most recent first. */
+  seasons: TrainingSeasonDto[];
+  /** Rank in the club ranking of the period, null when the member is not in it. */
+  clubRank: number | null;
+  clubSize: number;
+  /** Computed over the whole history, whatever the period. */
+  badges: TrainingBadgeDto[];
 }
 
 export interface TrainingAdminSession {
@@ -239,4 +381,20 @@ export interface TrainingState {
    */
   participantAwaitingResync: boolean;
   participantHistory: ApiCall<TrainingMatchDto[]>;
+
+  /** Club ranking of the admin, over the season picked. */
+  clubRanking: ApiCall<Nullable<TrainingClubRankingDto>>;
+  /** Statistics of one member: read by the admin, or by the player themself. */
+  memberStats: ApiCall<Nullable<TrainingMemberStatsDto>>;
+  /** The member stats come from a live refresh of the player page (end of round, close). */
+  memberStatsLive: boolean;
+  /** HTTP status of the last member stats refusal (400: a season the server does not know). */
+  memberStatsErrorStatus: number | null;
+  /**
+   * Season of the player's own stats asked last (null: the current one). The answers of an
+   * earlier pick, still in flight, are dropped: the page waits for this one.
+   */
+  ownStatsSeasonId: string | null;
+  /** Starting a manual season, or going back to automatic seasons. */
+  manageSeason: ApiCall<null>;
 }

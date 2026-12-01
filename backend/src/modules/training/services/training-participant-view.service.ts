@@ -77,7 +77,8 @@ export class TrainingParticipantViewService {
         return (team.members ?? []).some((m) => m.participant.id === participantId);
     }
 
-    private async findParticipantOrThrow(
+    /** The session and the participant identified by their codes (404 on a wrong participant code). */
+    async findParticipantOrThrow(
         sessionCode: string,
         participantCode: string,
     ): Promise<{ session: TrainingSession; participant: TrainingParticipant }> {

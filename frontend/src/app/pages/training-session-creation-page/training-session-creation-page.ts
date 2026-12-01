@@ -266,8 +266,9 @@ export class TrainingSessionCreationPage implements OnInit {
 
   // ========= Form =========
 
-  public onDateChange(value: Date): void {
-    this.date.set(this.toInputDate(value));
+  /** Null while the field is empty or holds no usable date: the session cannot be created. */
+  public onDateChange(value: Date | null): void {
+    this.date.set(value ? this.toInputDate(value) : '');
   }
 
   public reusePreviousSettings(): void {

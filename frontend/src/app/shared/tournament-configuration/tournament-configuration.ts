@@ -149,7 +149,7 @@ export class TournamentConfiguration implements OnInit {
           nonNullable: true,
           validators: this.hiddenFields().includes('adminPassword') ? [] : [Validators.required],
         }),
-        date: new FormControl(tournament?.date ?? new Date(), {
+        date: new FormControl<Date | null>(tournament?.date ?? new Date(), {
           nonNullable: true,
           validators: [Validators.required, Validators.nullValidator],
         }),

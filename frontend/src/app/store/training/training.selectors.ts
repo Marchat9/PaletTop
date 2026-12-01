@@ -332,3 +332,45 @@ export const selectTrainingParticipantAwaitingResync = createSelector(
   selectTrainingState,
   (state) => state.participantAwaitingResync,
 );
+
+// ---------- Stats ----------
+export const selectClubRanking = createSelector(
+  selectTrainingState,
+  (state) => state.clubRanking.data,
+);
+export const selectClubRankingLoading = createSelector(
+  selectTrainingState,
+  (state) => state.clubRanking.isLoading,
+);
+export const selectMemberStats = createSelector(
+  selectTrainingState,
+  (state) => state.memberStats.data,
+);
+export const selectMemberStatsLive = createSelector(
+  selectTrainingState,
+  (state) => state.memberStatsLive,
+);
+export const selectMemberStatsErrorStatus = createSelector(
+  selectTrainingState,
+  (state) => state.memberStatsErrorStatus,
+);
+export const selectMemberStatsLoading = createSelector(
+  selectTrainingState,
+  (state) => state.memberStats.isLoading,
+);
+export const selectOwnStatsSeasonId = createSelector(
+  selectTrainingState,
+  (state) => state.ownStatsSeasonId,
+);
+export const selectMemberStatsError = createSelector(
+  selectTrainingState,
+  (state) => state.memberStats.error,
+);
+export const selectManageSeasonLoading = createSelector(
+  selectTrainingState,
+  (state) => state.manageSeason.isLoading,
+);
+export const selectManageSeasonError = createSelector(
+  selectTrainingState,
+  (state) => state.manageSeason.error,
+);

@@ -1,0 +1,120 @@
+<div class="popup-container popup-surface">
+  <div class="popup-header">
+    <h2 class="popup-title">
+      <app-icon name="event_repeat" iconClass="icon" [ariaHidden]="true" />
+      Gérer la saison
+    </h2>
+    <button class="popup-close" type="button" aria-label="Fermer" (click)="onCancel()">
+      <app-icon name="close" />
+    </button>
+  </div>
+
+  <app-switch
+    label="Saisons automatiques (1er septembre → 31 août)"
+    [checked]="automaticOn()"
+    (checkedChange)="onAutomaticChange($event)"
+  />
+
+  @switch (change()) {
+    @case ('manual') {
+      <p class="popup-subtitle">
+        Saison manuelle : vous choisissez quand elle commence et, si vous voulez, quand elle se
+        termine. Le classement du club et les statistiques repartent de zéro à partir du début
+        choisi.
+      </p>
+
+      <div class="season-form">
+        <div class="field-group">
+          <label class="field-label" for="season-name">Nom</label>
+          <app-input-text
+            id="season-name"
+            icon="label"
+            [placeholder]="namePlaceholder()"
+            [value]="name()"
+            (valueChange)="onNameChange($event)"
+          />
+        </div>
+
+        <div class="dates">
+          <div class="field-group">
+            <span class="field-label">Début</span>
+            <app-input-date
+              [value]="startDate()"
+              [minDate]="minStartDate"
+              [maxDate]="maxStartDate"
+              [required]="true"
+              (valueChange)="onStartChange($event)"
+              (invalidChange)="onStartInvalidChange($event)"
+            />
+            @if (startError(); as error) {
+              <p class="field-error" role="alert">{{ error }}</p>
+            }
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">Fin <span class="optional">(optionnel)</span></span>
+            <app-input-date
+              [value]="endDate()"
+              [minDate]="startDate()"
+              [clearable]="true"
+              clearLabel="Retirer la date de fin"
+              (valueChange)="onEndChange($event)"
+              (invalidChange)="onEndInvalidChange($event)"
+            />
+            @if (endError(); as error) {
+              <p class="field-error" role="alert">{{ error }}</p>
+            }
+          </div>
+        </div>
+      </div>
+
+      <app-inline-notice>
+        Sans date de fin, la saison continue jusqu'à ce que vous repassiez en automatique ou
+        démarriez une autre saison. Avec une date de fin, les saisons automatiques reprennent le
+        lendemain. Les badges déjà gagnés sont conservés.
+      </app-inline-notice>
+    }
+    @case ('automatic') {
+      @if (currentStartsToday) {
+        <p class="popup-subtitle">
+          La saison manuelle « {{ current.name }} », commencée aujourd'hui, sera supprimée.
+        </p>
+      } @else {
+        <p class="popup-subtitle">
+          La saison manuelle « {{ current.name }} » (depuis le {{ currentStart }}) s'arrêtera le
+          <strong>{{ currentStopDay }}</strong
+          >.
+        </p>
+      }
+      <app-inline-notice>
+        À partir d'aujourd'hui, {{ today }}, retour aux saisons automatiques : «
+        {{ resumedSeasonName }} » jusqu'au {{ automaticSeasonEnd }}, puis une nouvelle saison chaque
+        1er septembre. Les saisons passées restent consultables dans « Période ».
+      </app-inline-notice>
+    }
+    @case ('none') {
+      <p class="popup-subtitle">
+        Les saisons automatiques sont actives : « {{ current.name }} » jusqu'au
+        {{ automaticSeasonEnd }}. Désactivez-les pour démarrer une saison manuelle.
+      </p>
+    }
+  }
+
+  @if (requestError(); as error) {
+    <app-inline-notice class="season-request-error" tone="alert" role="alert">
+      {{ error }}
+    </app-inline-notice>
+  }
+
+  <div class="actions">
+    <app-button title="Annuler" icon="close" variant="secondary" (clicked)="onCancel()" />
+    <app-button
+      [title]="primaryLabel()"
+      icon="check"
+      variant="primary"
+      [loading]="loading()"
+      [disabled]="!canSubmit()"
+      (clicked)="onSubmit()"
+    />
+  </div>
+</div>

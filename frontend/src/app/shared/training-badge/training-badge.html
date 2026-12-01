@@ -1,0 +1,23 @@
+@if (variant() === 'mini') {
+  <span
+    class="mini"
+    [class]="tier().className"
+    role="img"
+    [attr.aria-label]="ariaLabel()"
+    [attr.title]="ariaLabel()"
+  >
+    <app-icon [name]="definition().icon" iconClass="medal-icon" [ariaHidden]="true" />
+  </span>
+} @else {
+  <div class="badge" [class]="tier().className" role="group" [attr.aria-label]="ariaLabel()">
+    <span class="medal">
+      <app-icon [name]="definition().icon" iconClass="medal-icon" [ariaHidden]="true" />
+      @if (tier().level; as level) {
+        <span class="level" aria-hidden="true">{{ level }}</span>
+      }
+    </span>
+    <span class="name">{{ definition().name }}</span>
+    <span class="description">{{ definition().description }}</span>
+    <span class="progress">{{ progress() }}</span>
+  </div>
+}

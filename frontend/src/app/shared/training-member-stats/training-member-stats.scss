@@ -1,0 +1,228 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.member-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+
+  app-card {
+    min-width: 0;
+  }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+    gap: 0.75rem;
+
+    // Two per row on a phone: tighter tiles, without their icon.
+    @media (width < 700px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.5rem;
+
+      ::ng-deep .info-tile {
+        gap: 0.5rem;
+        padding: 0.6rem;
+
+        .icon-box {
+          display: none;
+        }
+      }
+    }
+  }
+
+  .two-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+
+    @media (width < 900px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+
+.stats-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+
+  .card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    ::ng-deep .title-icon {
+      color: var(--color-primary);
+      font-size: 1.35rem;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+
+      .count {
+        font-weight: 500;
+        color: var(--color-on-surface-variant);
+      }
+    }
+  }
+
+  .description {
+    margin: -0.25rem 0 0;
+    font-size: 0.85rem;
+    color: var(--color-on-surface-variant);
+  }
+
+  .empty {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--color-on-surface-variant);
+  }
+}
+
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+
+  th,
+  td {
+    padding: 0.45rem 0.6rem;
+    text-align: left;
+  }
+
+  th {
+    border-bottom: 1px solid var(--color-outline-variant);
+    font-family: var(--font-label);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--color-on-surface-variant);
+    white-space: nowrap;
+
+    abbr {
+      text-decoration: none;
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--color-border-subtle);
+
+    &:last-child {
+      border-bottom: none;
+    }
+
+    &:nth-child(even) td {
+      background: color-mix(in srgb, var(--color-on-surface) 5%, transparent);
+    }
+  }
+
+  .col-name {
+    max-width: 0;
+    font-weight: 500;
+
+    .name {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .col-stat {
+    width: 3.5rem;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-on-surface-variant);
+
+    &.col-rate {
+      width: 7rem;
+    }
+  }
+
+  .rate {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+
+    .rate-bar {
+      width: 3rem;
+      height: 0.35rem;
+      border-radius: 1rem;
+      background: var(--color-surface-container-highest);
+      overflow: hidden;
+
+      .rate-fill {
+        display: block;
+        height: 100%;
+        background: var(--color-primary);
+      }
+    }
+  }
+
+  // Sessions played: the date never wraps nor spills out of its cell. On a phone it loses its
+  // century and the columns their spare padding; still too wide, the table scrolls in its card.
+  &.history-table {
+    .col-date {
+      white-space: nowrap;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+
+      .date-short {
+        display: none;
+      }
+    }
+
+    @media (width < 480px) {
+      th,
+      td {
+        padding: 0.45rem 0.35rem;
+      }
+
+      // Each statistic shrinks to its content: the date keeps the room left.
+      .col-stat {
+        width: 1%;
+      }
+
+      .col-date {
+        .date-long {
+          display: none;
+        }
+
+        .date-short {
+          display: inline;
+        }
+      }
+    }
+  }
+
+  ::ng-deep .crown {
+    margin-right: 0.2rem;
+    font-size: 1rem;
+    vertical-align: middle;
+    color: var(--color-medal-gold);
+    font-variation-settings: 'FILL' 1;
+  }
+}
+
+.history-card {
+  .table-scroll {
+    min-width: 0;
+    overflow-x: auto;
+  }
+}
+
+.badges-card {
+  .badges {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 0.75rem;
+  }
+}

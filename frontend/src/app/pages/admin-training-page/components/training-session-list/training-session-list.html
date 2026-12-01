@@ -23,7 +23,7 @@
       </p>
     } @else {
       <div class="sessions" [appStagger]="staggerKey()">
-        @for (session of sessions(); track session.code) {
+        @for (session of visibleSessions(); track session.code) {
           <button
             type="button"
             class="session-row"
@@ -44,6 +44,16 @@
           </button>
         }
       </div>
+
+      @if (previousCount() > 0) {
+        <app-button
+          class="more-toggle"
+          [title]="toggleLabel()"
+          [icon]="showPrevious() ? 'expand_less' : 'expand_more'"
+          variant="secondary"
+          (clicked)="togglePrevious()"
+        />
+      }
     }
   </div>
 </app-card>

@@ -7,6 +7,7 @@ import {
     OneToMany,
     PrimaryGeneratedColumn,
 } from 'typeorm';
+import { TrainingManualSeason } from './training-manual-season.entity';
 import { TrainingMember } from './training-member.entity';
 import { TrainingSession } from './training-session.entity';
 
@@ -44,4 +45,7 @@ export class Training {
 
     @OneToMany(() => TrainingSession, (session) => session.training)
     sessions!: TrainingSession[];
+
+    @OneToMany(() => TrainingManualSeason, (season) => season.training)
+    manualSeasons!: TrainingManualSeason[];
 }

@@ -1,16 +1,35 @@
 <div class="input-date-wrapper">
   <input
     class="input-date with-icon"
+    [class.with-clear]="showClear()"
     matInput
     [matDatepicker]="picker"
-    [value]="internalValue()"
+    [value]="displayedValue()"
     (dateChange)="onDateChange($event)"
+    (input)="onTextInput($event)"
     [min]="minDate()"
     [max]="maxDate()"
     [disabled]="disabled()"
     [required]="required()"
+    [class.invalid]="invalid()"
+    [attr.aria-invalid]="invalid() ? 'true' : null"
+    placeholder="jj/mm/aaaa"
     (click)="picker.open()"
   />
+  @if (showClear()) {
+    <button
+      class="input-date-clear"
+      type="button"
+      [attr.aria-label]="clearLabel()"
+      [attr.title]="clearLabel()"
+      (click)="clear()"
+    >
+      <app-icon name="close" [ariaHidden]="true" />
+    </button>
+  }
   <app-icon name="calendar_month" iconClass="input-icon" (click)="picker.open()" />
   <mat-datepicker #picker></mat-datepicker>
 </div>
+@if (errorMessage(); as message) {
+  <p class="input-date-error" role="alert">{{ message }}</p>
+}

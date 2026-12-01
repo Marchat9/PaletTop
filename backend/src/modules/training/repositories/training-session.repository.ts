@@ -3,8 +3,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, In, LessThan, Repository, UpdateResult } from 'typeorm';
 import { TrainingSession } from 'src/entities/training-session.entity';
 import { TrainingSessionStatus } from 'src/enum/training.enum';
+import { APP_TIME_ZONE } from '../utils/paris-date.utils';
 
 const FIXED_TEAM_JOIN_CONDITION = 'team.round_id IS NULL';
+/** Calendar day of a session in Paris, where the app's users live (seasons are counted in days). */
+const SESSION_PARIS_DAY = `(session.date AT TIME ZONE '${APP_TIME_ZONE}')::date`;
 
 @Injectable()
 export class TrainingSessionRepository {
@@ -220,6 +223,39 @@ export class TrainingSessionRepository {
             )
             .getRawMany<{ id: string }>();
         return rows.map((row) => row.id);
+    }
+
+    /**
+     * Sessions of a training whose Paris calendar day is in [`from`, `to`) (`YYYY-MM-DD`, either
+     * bound open when null).
+     */
+    async findIdsByTrainingBetween(
+        trainingId: string,
+        from: string | null,
+        to: string | null,
+    ): Promise<string[]> {
+        const query = this.repo
+            .createQueryBuilder('session')
+            .select('session.id', 'id')
+            .where('session.training_id = :trainingId', { trainingId });
+        if (from !== null) {
+            query.andWhere(`${SESSION_PARIS_DAY} >= :from`, { from });
+        }
+        if (to !== null) {
+            query.andWhere(`${SESSION_PARIS_DAY} < :to`, { to });
+        }
+        const rows = await query.getRawMany<{ id: string }>();
+        return rows.map((row) => row.id);
+    }
+
+    /** Paris calendar day (`YYYY-MM-DD`) of the training's first session, null without any. */
+    async findFirstDayByTraining(trainingId: string): Promise<string | null> {
+        const row = await this.repo
+            .createQueryBuilder('session')
+            .select(`to_char(MIN(${SESSION_PARIS_DAY}), 'YYYY-MM-DD')`, 'day')
+            .where('session.training_id = :trainingId', { trainingId })
+            .getRawOne<{ day: string | null }>();
+        return row?.day ?? null;
     }
 
     /** Ids of the most recent sessions of a training (most recent first), excluding one. */

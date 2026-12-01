@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Button } from 'src/app/shared/button/button';
 import { Card } from 'src/app/shared/card/card';
@@ -7,6 +7,9 @@ import { Skeleton } from 'src/app/shared/skeleton/skeleton';
 import { StaggerDirective } from 'src/app/shared/stagger/stagger.directive';
 import { StatusPill } from 'src/app/shared/status-pill/status-pill';
 import { TrainingSessionSummaryDto } from 'src/app/store/training/training.models';
+
+/** Sessions listed before « Voir les N séances précédentes ». */
+const LATEST_SESSION_COUNT = 4;
 
 @Component({
   selector: 'app-training-session-list',
@@ -23,10 +26,35 @@ export class TrainingSessionList {
   public readonly createSession = output<void>();
 
   protected readonly hasSessions = computed(() => this.sessions().length > 0);
+  protected readonly showPrevious = signal(false);
+
+  // Most recent first, whatever the order of the list (a session can be created for a past date).
+  private readonly sortedSessions = computed(() =>
+    [...this.sessions()].sort((first, second) => second.date.localeCompare(first.date)),
+  );
+  protected readonly previousCount = computed(() =>
+    Math.max(0, this.sessions().length - LATEST_SESSION_COUNT),
+  );
+  protected readonly visibleSessions = computed(() =>
+    this.showPrevious()
+      ? this.sortedSessions()
+      : this.sortedSessions().slice(0, LATEST_SESSION_COUNT),
+  );
+  protected readonly toggleLabel = computed(() => {
+    if (this.showPrevious()) {
+      return 'Masquer les séances précédentes';
+    }
+    const count = this.previousCount();
+    return count === 1 ? 'Voir la séance précédente' : `Voir les ${count} séances précédentes`;
+  });
   // Replay key for the cascade: the list changes when a session is created or reloaded.
   protected readonly staggerKey = computed(() =>
     this.sessions()
       .map((session) => session.code)
       .join('-'),
   );
+
+  protected togglePrevious(): void {
+    this.showPrevious.update((shown) => !shown);
+  }
 }

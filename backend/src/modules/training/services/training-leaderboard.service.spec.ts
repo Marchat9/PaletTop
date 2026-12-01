@@ -1,8 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Training } from 'src/entities/training.entity';
 import { TrainingMatch } from 'src/entities/training-match.entity';
 import { TrainingSession } from 'src/entities/training-session.entity';
 import { MatchStatus } from 'src/enum/status.enum';
+import { toParisDate } from '../utils/paris-date.utils';
 import { TrainingLeaderboardService } from './training-leaderboard.service';
+import { TrainingSeasonsService } from './training-seasons.service';
 
 function player(participantId: string, memberId?: string) {
     return { participant: { id: participantId, member: memberId ? { id: memberId } : null } };
@@ -27,7 +30,11 @@ function match(
 function makeService(historyMatches: TrainingMatch[]) {
     const sessionRepo = { findRecentIdsByTraining: vi.fn().mockResolvedValue(['prev-session']) };
     const matchRepo = { findValidatedBySessions: vi.fn().mockResolvedValue(historyMatches) };
-    const service = new TrainingLeaderboardService(sessionRepo as never, matchRepo as never);
+    const service = new TrainingLeaderboardService(
+        sessionRepo as never,
+        matchRepo as never,
+        {} as never,
+    );
     return { service, sessionRepo, matchRepo };
 }
 
@@ -78,6 +85,7 @@ describe('TrainingLeaderboardService.getLevelByParticipant', () => {
         const serviceNoHistory = new TrainingLeaderboardService(
             sessionRepo as never,
             matchRepo as never,
+            {} as never,
         );
 
         const current = [match([player('P1', 'M1')], 11, [player('G')], 4)];
@@ -98,13 +106,32 @@ describe('TrainingLeaderboardService.getClubLeaderboard', () => {
     }
 
     function makeClubService(matches: TrainingMatch[]) {
-        const current = { id: 'S2', training: { id: 'T' } } as unknown as TrainingSession;
+        const current = {
+            id: 'S2',
+            date: new Date('2026-10-06T18:00:00Z'),
+            training: { id: 'T' },
+        } as unknown as TrainingSession;
         const sessionRepo = {
             findByCodeOrThrow: vi.fn().mockResolvedValue(current),
             findIdsByTrainingUpTo: vi.fn().mockResolvedValue(['S1', 'S2']),
+            findIdsByTrainingBetween: vi.fn().mockResolvedValue(['S1', 'S2', 'S3']),
         };
         const matchRepo = { findValidatedBySessions: vi.fn().mockResolvedValue(matches) };
-        const service = new TrainingLeaderboardService(sessionRepo as never, matchRepo as never);
+        const season = {
+            id: '2026-09-01',
+            name: 'Saison 2026-2027',
+            from: '2026-09-01',
+            to: null,
+            manual: false,
+        };
+        const seasonsService = {
+            resolve: vi.fn().mockResolvedValue({ seasons: [season], season }),
+        };
+        const service = new TrainingLeaderboardService(
+            sessionRepo as never,
+            matchRepo as never,
+            seasonsService as never,
+        );
         return { service, sessionRepo, matchRepo, current };
     }
 
@@ -133,11 +160,39 @@ describe('TrainingLeaderboardService.getClubLeaderboard', () => {
         const leaderboard = await service.getClubLeaderboard('123456');
 
         expect(sessionRepo.findIdsByTrainingUpTo).toHaveBeenCalledWith(current);
+        expect(sessionRepo.findIdsByTrainingBetween).toHaveBeenCalledWith('T', '2026-09-01', null);
         expect(matchRepo.findValidatedBySessions).toHaveBeenCalledWith(['S1', 'S2']);
         expect(leaderboard).toEqual([
-            { memberId: 'M2', name: 'Marie', wins: 2, points: 33, sessionsPlayed: 2 },
-            { memberId: 'M1', name: 'Jean', wins: 1, points: 24, sessionsPlayed: 2 },
-            { memberId: 'M3', name: 'Luc', wins: 0, points: 2, sessionsPlayed: 1 },
+            {
+                memberId: 'M2',
+                name: 'Marie',
+                wins: 2,
+                losses: 1,
+                points: 33,
+                pointsAgainst: 26,
+                goalAverage: 7,
+                sessionsPlayed: 2,
+            },
+            {
+                memberId: 'M1',
+                name: 'Jean',
+                wins: 1,
+                losses: 1,
+                points: 24,
+                pointsAgainst: 20,
+                goalAverage: 4,
+                sessionsPlayed: 2,
+            },
+            {
+                memberId: 'M3',
+                name: 'Luc',
+                wins: 0,
+                losses: 1,
+                points: 2,
+                pointsAgainst: 13,
+                goalAverage: -11,
+                sessionsPlayed: 1,
+            },
         ]);
     });
 
@@ -157,8 +212,283 @@ describe('TrainingLeaderboardService.getClubLeaderboard', () => {
         const leaderboard = await service.getClubLeaderboard('123456');
 
         expect(leaderboard).toEqual([
-            { memberId: 'M1', name: 'Jean', wins: 1, points: 13, sessionsPlayed: 1 },
-            { memberId: 'M2', name: 'Marie', wins: 0, points: 4, sessionsPlayed: 1 },
+            {
+                memberId: 'M1',
+                name: 'Jean',
+                wins: 1,
+                losses: 0,
+                points: 13,
+                pointsAgainst: 4,
+                goalAverage: 9,
+                sessionsPlayed: 1,
+            },
+            {
+                memberId: 'M2',
+                name: 'Marie',
+                wins: 0,
+                losses: 1,
+                points: 4,
+                pointsAgainst: 13,
+                goalAverage: -9,
+                sessionsPlayed: 1,
+            },
         ]);
+    });
+});
+
+describe('TrainingLeaderboardService.getLeaderboardBySessionId', () => {
+    function named(participantId: string) {
+        return { participant: { id: participantId, name: participantId, member: null } };
+    }
+
+    function bye(team: ReturnType<typeof named>[]): TrainingMatch {
+        return {
+            isBye: true,
+            status: MatchStatus.VALIDATED,
+            scoreA: 0,
+            scoreB: 0,
+            teamA: { members: team },
+            teamB: null,
+        } as unknown as TrainingMatch;
+    }
+
+    async function leaderboardOf(matches: TrainingMatch[]) {
+        const matchRepo = { findValidatedBySession: vi.fn().mockResolvedValue(matches) };
+        const service = new TrainingLeaderboardService(
+            {} as never,
+            matchRepo as never,
+            {} as never,
+        );
+        return service.getLeaderboardBySessionId('S');
+    }
+
+    it('ranks equal wins by goal-average before points', async () => {
+        // A: 2 wins, GA +1, 32 points. B: 2 wins, GA +6, 22 points.
+        const leaderboard = await leaderboardOf([
+            match([named('A')], 11, [named('X')], 10),
+            match([named('A')], 11, [named('X')], 10),
+            match([named('A')], 10, [named('X')], 11),
+            match([named('B')], 11, [named('Y')], 0),
+            match([named('B')], 11, [named('Y')], 5),
+            match([named('B')], 0, [named('Y')], 11),
+        ]);
+
+        const names = leaderboard.map((entry) => entry.name).filter((name) => 'AB'.includes(name));
+        expect(names).toEqual(['B', 'A']);
+    });
+
+    it('ranks equal wins and goal-average by points scored', async () => {
+        // A: 1 win, GA +2, 11 points. B: 1 win, GA +2, 13 points.
+        const leaderboard = await leaderboardOf([
+            match([named('A')], 11, [named('X')], 9),
+            match([named('B')], 13, [named('Y')], 11),
+        ]);
+
+        const names = leaderboard.map((entry) => entry.name).filter((name) => 'AB'.includes(name));
+        expect(names).toEqual(['B', 'A']);
+    });
+
+    it('reports losses, points against and goal-average', async () => {
+        const leaderboard = await leaderboardOf([
+            match([named('A')], 11, [named('X')], 7),
+            match([named('A')], 5, [named('Y')], 11),
+        ]);
+
+        expect(leaderboard.find((entry) => entry.name === 'A')).toEqual({
+            participantId: 'A',
+            name: 'A',
+            wins: 1,
+            losses: 1,
+            points: 16,
+            pointsAgainst: 18,
+            goalAverage: -2,
+        });
+    });
+
+    it('ignores byes for losses and goal-average', async () => {
+        const leaderboard = await leaderboardOf([bye([named('A')])]);
+
+        expect(leaderboard).toEqual([
+            {
+                participantId: 'A',
+                name: 'A',
+                wins: 0,
+                losses: 0,
+                points: 0,
+                pointsAgainst: 0,
+                goalAverage: 0,
+            },
+        ]);
+    });
+});
+
+describe('TrainingLeaderboardService club ranking by season', () => {
+    interface FakeSession {
+        id: string;
+        code: string;
+        date: Date;
+        createdAt: Date;
+        training: Training;
+    }
+
+    const training = { id: 'T', code: 'CLUB-1' } as Training;
+    const sessions: FakeSession[] = [
+        {
+            id: 'S-AUG',
+            code: '111111',
+            date: new Date('2026-08-25T18:00:00Z'),
+            createdAt: new Date('2026-08-25T18:00:00Z'),
+            training,
+        },
+        {
+            id: 'S-SEP',
+            code: '222222',
+            date: new Date('2026-09-08T18:00:00Z'),
+            createdAt: new Date('2026-09-08T18:00:00Z'),
+            training,
+        },
+        // Open, no validated match yet: neither counted nor dating the ranking.
+        {
+            id: 'S-OCT',
+            code: '333333',
+            date: new Date('2026-10-13T18:00:00Z'),
+            createdAt: new Date('2026-10-13T18:00:00Z'),
+            training,
+        },
+    ];
+
+    function named(participantId: string, memberId: string) {
+        return { participant: { id: participantId, member: { id: memberId, name: memberId } } };
+    }
+
+    // Jean wins in August, Marie in September.
+    const matches = [
+        {
+            ...match([named('a1', 'Jean')], 13, [named('a2', 'Marie')], 5),
+            session: sessions[0],
+        },
+        {
+            ...match([named('b2', 'Marie')], 13, [named('b1', 'Jean')], 9),
+            session: sessions[1],
+        },
+    ] as TrainingMatch[];
+
+    function makeService(manualSeasons: object[] = []) {
+        const sessionRepo = {
+            findByCodeOrThrow: vi.fn((code: string) =>
+                Promise.resolve(sessions.find((session) => session.code === code)),
+            ),
+            findIdsByTrainingUpTo: vi.fn((current: FakeSession) =>
+                Promise.resolve(
+                    sessions
+                        .filter((session) => session.date <= current.date)
+                        .map((session) => session.id),
+                ),
+            ),
+            findIdsByTrainingBetween: vi.fn(
+                (_trainingId: string, from: string | null, to: string | null) =>
+                    Promise.resolve(
+                        sessions
+                            .filter((session) => {
+                                const day = toParisDate(session.date);
+                                return (from === null || day >= from) && (to === null || day < to);
+                            })
+                            .map((session) => session.id),
+                    ),
+            ),
+            findFirstDayByTraining: vi.fn(() => Promise.resolve('2026-08-25')),
+        };
+        const matchRepo = {
+            findValidatedBySessions: vi.fn((ids: string[]) =>
+                Promise.resolve(matches.filter((played) => ids.includes(played.session.id))),
+            ),
+        };
+        const manualSeasonRepo = { findByTraining: vi.fn(() => Promise.resolve(manualSeasons)) };
+        const authService = { findWithAdminAuth: vi.fn(() => Promise.resolve(training)) };
+        const seasonsService = new TrainingSeasonsService(
+            authService as never,
+            manualSeasonRepo as never,
+            sessionRepo as never,
+        );
+        return new TrainingLeaderboardService(
+            sessionRepo as never,
+            matchRepo as never,
+            seasonsService,
+        );
+    }
+
+    beforeEach(() => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-11-29T10:00:00Z'));
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('club ranking from a session only counts its season up to that session', async () => {
+        const service = makeService();
+
+        const august = await service.getClubLeaderboard('111111');
+        const september = await service.getClubLeaderboard('222222');
+
+        expect(august.map((entry) => [entry.memberId, entry.wins])).toEqual([
+            ['Jean', 1],
+            ['Marie', 0],
+        ]);
+        expect(september.map((entry) => [entry.memberId, entry.wins])).toEqual([
+            ['Marie', 1],
+            ['Jean', 0],
+        ]);
+        expect(september.every((entry) => entry.sessionsPlayed === 1)).toBe(true);
+    });
+
+    it('club ranking with "all" counts every session', async () => {
+        const service = makeService();
+
+        const ranking = await service.getClubRanking(training, null);
+
+        expect(ranking.map((entry) => [entry.memberId, entry.wins, entry.sessionsPlayed])).toEqual([
+            ['Jean', 1, 2],
+            ['Marie', 1, 2],
+        ]);
+    });
+
+    it('admin club ranking defaults to the newest season, automatic', async () => {
+        const ranking = await makeService().getClubRankingForAdmin('CLUB-1', 'secret');
+
+        expect(ranking.seasonId).toBe('2026-09-01');
+        expect(ranking.seasons.map((season) => season.id)).toEqual(['2026-09-01', '2025-09-01']);
+        expect(ranking.automatic).toBe(true);
+        expect(ranking.sessionCount).toBe(1);
+        expect(ranking.lastSessionDate).toBe('2026-09-08');
+        expect(ranking.entries.map((entry) => [entry.memberId, entry.wins])).toEqual([
+            ['Marie', 1],
+            ['Jean', 0],
+        ]);
+    });
+
+    it('admin club ranking echoes "all" back and counts every session', async () => {
+        const ranking = await makeService().getClubRankingForAdmin('CLUB-1', 'secret', 'all');
+
+        expect(ranking.seasonId).toBe('all');
+        expect(ranking.sessionCount).toBe(2);
+        expect(ranking.lastSessionDate).toBe('2026-09-08');
+        expect(ranking.entries.map((entry) => [entry.memberId, entry.wins])).toEqual([
+            ['Jean', 1],
+            ['Marie', 1],
+        ]);
+    });
+
+    it('admin club ranking is not automatic while a manual season runs', async () => {
+        const service = makeService([{ name: 'Hiver', startsOn: '2026-11-01', endsOn: null }]);
+
+        const ranking = await service.getClubRankingForAdmin('CLUB-1', 'secret');
+
+        expect(ranking.automatic).toBe(false);
+        expect(ranking.seasonId).toBe('2026-11-01');
+        expect(ranking.entries).toEqual([]);
+        expect(ranking.sessionCount).toBe(0);
+        expect(ranking.lastSessionDate).toBeNull();
     });
 });
