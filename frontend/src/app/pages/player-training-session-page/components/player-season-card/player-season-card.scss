@@ -75,11 +75,8 @@
     }
 
     .season-link {
+      // Pushed to the right, also when it wraps onto its own row on a phone.
       margin-left: auto;
-
-      @media (width < 700px) {
-        margin-left: 0;
-      }
     }
   }
 }
