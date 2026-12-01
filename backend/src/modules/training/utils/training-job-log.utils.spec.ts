@@ -93,6 +93,16 @@ describe('autoCloseLogLines', () => {
                     roundNumber: 3,
                 },
                 {
+                    kind: 'closedDroppingRound',
+                    session: session({
+                        code: '222222',
+                        training: LAITON,
+                        date: '2026-11-16T18:00:00Z',
+                        lastActivityAt: '2026-11-16T20:00:00Z',
+                    }),
+                    roundNumber: 2,
+                },
+                {
                     kind: 'closed',
                     session: session({
                         code: '111111',
@@ -106,9 +116,10 @@ describe('autoCloseLogLines', () => {
         );
 
         expect(lines).toEqual([
-            'Clôture des séances inactives depuis plus de 24 h : 2 clôturée(s), 1 laissée(s) ouverte(s)',
+            'Clôture des séances inactives depuis plus de 24 h : 3 clôturée(s), 1 laissée(s) ouverte(s)',
             '  Club du jeudi (QAUI) · séance 565848 du mer. 18/11/2026 · dernière activité le 18/11/2026 à 14:02 · clôturée (round 3 clôturé avec elle)',
             '  Club du jeudi (QAUI) · séance 848422 du jeu. 19/11/2026 · dernière activité le 18/11/2026 à 09:40 · laissée ouverte : round 2 avec des matchs non validés',
+            '  Palet Laiton (LAITON-2026) · séance 222222 du lun. 16/11/2026 · dernière activité le 16/11/2026 à 21:00 · clôturée (round 2 sans match commencé supprimé)',
             '  Palet Laiton (LAITON-2026) · séance 111111 du mar. 17/11/2026 · dernière activité le 17/11/2026 à 21:00 · clôturée',
         ]);
     });

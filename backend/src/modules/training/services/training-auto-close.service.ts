@@ -8,7 +8,7 @@ import { AppSettingKey } from 'src/enum/app-setting.enum';
 import { AppSettingsService } from 'src/modules/app-settings/app-settings.service';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 import { TrainingRoundRepository } from '../repositories/training-round.repository';
-import { hasUnfinishedMatch } from '../utils/round-status.utils';
+import { hasUnfinishedMatch, isUnstartedRound } from '../utils/round-status.utils';
 import { TrainingRoundStatus } from 'src/enum/training.enum';
 import { TrainingRealtimeGateway } from '../training-realtime.gateway';
 import { TrainingSession } from 'src/entities/training-session.entity';
@@ -108,18 +108,26 @@ export class TrainingAutoCloseService implements OnModuleInit, OnModuleDestroy {
 
     /**
      * Whether the idle session can be closed. With every round closed, it can. With a round in
-     * progress whose matches are all validated, that round is closed first. With a match still
-     * unvalidated, the round and the session are both left open.
+     * progress whose matches are all validated, that round is closed first. With a round drawn
+     * but never begun (every match still pending), that round is deleted: nothing played is lost.
+     * With a match begun or unvalidated, the round and the session are both left open.
      */
     private async closeFinishedRound(session: TrainingSession): Promise<AutoCloseOutcome> {
         const round = await this.trainingRoundRepo.findLatestBySession(session.id);
         if (!round || round.status !== TrainingRoundStatus.OPEN) {
             return { kind: 'closed', session };
         }
-        if (hasUnfinishedMatch(round)) {
-            return { kind: 'leftOpen', session, roundNumber: round.roundNumber };
+        if (!hasUnfinishedMatch(round)) {
+            await this.trainingRoundRepo.closeRound(round.id);
+            return { kind: 'closedWithRound', session, roundNumber: round.roundNumber };
         }
-        await this.trainingRoundRepo.closeRound(round.id);
-        return { kind: 'closedWithRound', session, roundNumber: round.roundNumber };
+        // The delete re-checks that no match has begun: one started since the read keeps the round.
+        if (
+            isUnstartedRound(round) &&
+            (await this.trainingRoundRepo.deleteRoundIfUnstarted(round.id))
+        ) {
+            return { kind: 'closedDroppingRound', session, roundNumber: round.roundNumber };
+        }
+        return { kind: 'leftOpen', session, roundNumber: round.roundNumber };
     }
 }

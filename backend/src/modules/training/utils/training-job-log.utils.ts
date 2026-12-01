@@ -10,6 +10,7 @@ import {
 export type AutoCloseOutcome =
     | { kind: 'closed'; session: TrainingSession }
     | { kind: 'closedWithRound'; session: TrainingSession; roundNumber: number }
+    | { kind: 'closedDroppingRound'; session: TrainingSession; roundNumber: number }
     | { kind: 'leftOpen'; session: TrainingSession; roundNumber: number };
 
 const ITEM_INDENT = '  ';
@@ -63,6 +64,8 @@ function outcomeLabel(outcome: AutoCloseOutcome): string {
             return 'clôturée';
         case 'closedWithRound':
             return `clôturée (round ${outcome.roundNumber} clôturé avec elle)`;
+        case 'closedDroppingRound':
+            return `clôturée (round ${outcome.roundNumber} sans match commencé supprimé)`;
         case 'leftOpen':
             return `laissée ouverte : round ${outcome.roundNumber} avec des matchs non validés`;
     }

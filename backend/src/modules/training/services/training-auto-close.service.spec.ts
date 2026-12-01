@@ -18,7 +18,7 @@ function round(statuses: MatchStatus[], status = TrainingRoundStatus.OPEN): Trai
     } as unknown as TrainingRound;
 }
 
-function makeService(latestRound: TrainingRound | null) {
+function makeService(latestRound: TrainingRound | null, deletesRound = true) {
     const sessionRepo = {
         findExpiredOpen: vi.fn(() => Promise.resolve([{ id: 's1', code: '123456' }])),
         closeMany: vi.fn((_ids: string[]) => Promise.resolve()),
@@ -27,6 +27,7 @@ function makeService(latestRound: TrainingRound | null) {
     const roundRepo = {
         findLatestBySession: vi.fn(() => Promise.resolve(latestRound)),
         closeRound: vi.fn(() => Promise.resolve()),
+        deleteRoundIfUnstarted: vi.fn(() => Promise.resolve(deletesRound)),
     };
     const service = new TrainingAutoCloseService(
         {
@@ -63,6 +64,54 @@ describe('TrainingAutoCloseService', () => {
 
         expect(sessionRepo.closeMany).not.toHaveBeenCalled();
         expect(roundRepo.closeRound).not.toHaveBeenCalled();
+    });
+
+    it('deletes a round no match of which has begun and closes the idle session', async () => {
+        const { service, sessionRepo, roundRepo } = makeService(
+            round([MatchStatus.PENDING, MatchStatus.PENDING]),
+        );
+
+        await service.runAutoClose();
+
+        expect(roundRepo.deleteRoundIfUnstarted).toHaveBeenCalledWith('round-1');
+        expect(roundRepo.closeRound).not.toHaveBeenCalled();
+        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1']);
+    });
+
+    it('does not count a bye as a begun match when it looks for an abandoned round', async () => {
+        const abandoned = {
+            ...round([MatchStatus.PENDING]),
+            matches: [
+                { isBye: false, status: MatchStatus.PENDING },
+                { isBye: true, status: MatchStatus.VALIDATED },
+            ],
+        } as unknown as TrainingRound;
+        const { service, sessionRepo, roundRepo } = makeService(abandoned);
+
+        await service.runAutoClose();
+
+        expect(roundRepo.deleteRoundIfUnstarted).toHaveBeenCalledWith('round-1');
+        expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s1']);
+    });
+
+    it.each([
+        ['a match is ongoing', [MatchStatus.PENDING, MatchStatus.ONGOING]],
+        ['a score is entered but not validated', [MatchStatus.PENDING, MatchStatus.ENDED]],
+    ])('keeps the round and the session open when %s', async (_label, statuses) => {
+        const { service, sessionRepo, roundRepo } = makeService(round(statuses));
+
+        await service.runAutoClose();
+
+        expect(roundRepo.deleteRoundIfUnstarted).not.toHaveBeenCalled();
+        expect(sessionRepo.closeMany).not.toHaveBeenCalled();
+    });
+
+    it('leaves the session open when a match began after the round was read', async () => {
+        const { service, sessionRepo } = makeService(round([MatchStatus.PENDING]), false);
+
+        await service.runAutoClose();
+
+        expect(sessionRepo.closeMany).not.toHaveBeenCalled();
     });
 
     it('closes the session when all its rounds are already closed', async () => {

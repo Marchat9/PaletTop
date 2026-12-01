@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, UpdateResult } from 'typeorm';
 import { TrainingRound } from 'src/entities/training-round.entity';
+import { MatchStatus } from 'src/enum/status.enum';
 import { TrainingRoundStatus } from 'src/enum/training.enum';
 
 const MATCH_TEAM_RELATIONS = {
@@ -44,6 +45,30 @@ export class TrainingRoundRepository {
 
     closeRound(roundId: string): Promise<UpdateResult> {
         return this.repo.update(roundId, { status: TrainingRoundStatus.CLOSED });
+    }
+
+    /**
+     * Deletes a round (its matches and teams go with it, ON DELETE CASCADE) only if none of its
+     * matches has begun. The check is in the DELETE itself: a match a player starts in between
+     * keeps the round. Returns whether the round was deleted.
+     */
+    async deleteRoundIfUnstarted(roundId: string): Promise<boolean> {
+        const result = await this.repo
+            .createQueryBuilder()
+            .delete()
+            .from(TrainingRound)
+            .where('id = :roundId', { roundId })
+            .andWhere(
+                `NOT EXISTS (
+                    SELECT 1 FROM training_match
+                    WHERE training_match.round_id = :roundId
+                      AND training_match."isBye" = false
+                      AND training_match.status != :pending
+                )`,
+                { pending: MatchStatus.PENDING },
+            )
+            .execute();
+        return (result.affected ?? 0) > 0;
     }
 
     findAllBySession(sessionId: string): Promise<TrainingRound[]> {
