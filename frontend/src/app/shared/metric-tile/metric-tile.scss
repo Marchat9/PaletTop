@@ -43,9 +43,19 @@
     padding: 1.4rem;
 
     @media (width < 768px) {
+      // The tiles share a row of fixed width here, so the value can shrink to its tile whatever the
+      // number of tiles. Not on desktop, where tiles are sized by their content: containment would
+      // collapse them.
+      container-type: inline-size;
       --label-font-size: 0.62rem;
-      --value-font-size: 1.45rem;
-      padding: 1rem;
+      // A bit smaller than "normal" and with narrower sides: a value such as 10/24 must stay in
+      // its tile when several share a phone-wide row.
+      --value-font-size: 1.25rem;
+      padding: 1rem 0.5rem;
+
+      .value {
+        font-size: min(var(--value-font-size), 100cqw / 2.6);
+      }
     }
   }
 
@@ -102,6 +112,8 @@
 
   .value {
     margin: 0;
+    max-width: 100%;
+    white-space: nowrap;
     color: var(--color-primary);
     font-family: var(--font-headline);
     font-weight: 800;
