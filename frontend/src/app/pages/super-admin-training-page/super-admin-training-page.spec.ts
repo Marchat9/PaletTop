@@ -182,6 +182,92 @@ describe('SuperAdminTrainingPageComponent', () => {
     );
   });
 
+  it('loads the sessions with the matches tab, which has no request of its own', () => {
+    const { dispatchSpy } = setup({ tab: 'matches' });
+
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      loadSuperAdminTrainingTab({ id: 't1', tab: 'sessions', force: false }),
+    );
+    expect(dispatchSpy).not.toHaveBeenCalledWith(expect.objectContaining({ tab: 'matches' }));
+  });
+
+  describe('matches tab', () => {
+    function withSessions(sessions: SuperAdminTrainingSessionRowDto[], selectedId: string | null) {
+      const context = setup({ tab: 'matches' });
+      context.store.overrideSelector(selectSuperAdminTrainingSelectedSessionId, selectedId);
+      context.store.overrideSelector(selectSuperAdminTrainingSessions, {
+        ...EMPTY_BLOCK,
+        data: sessions,
+      });
+      context.store.refreshState();
+      return context;
+    }
+
+    it('shows the open session by default', () => {
+      const { dispatchSpy } = withSessions([row('s1', 'CLOSED'), row('s2', 'OPEN')], null);
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadSuperAdminTrainingSessionDetail({ sessionId: 's2' }),
+      );
+    });
+
+    it('shows the most recent session when none is open', () => {
+      const { dispatchSpy } = withSessions([row('s1', 'CLOSED'), row('s2', 'CLOSED')], null);
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadSuperAdminTrainingSessionDetail({ sessionId: 's1' }),
+      );
+    });
+
+    it('keeps the session already picked', () => {
+      const { dispatchSpy } = withSessions([row('s1', 'OPEN'), row('s2', 'CLOSED')], 's2');
+
+      expect(dispatchSpy).not.toHaveBeenCalledWith(
+        loadSuperAdminTrainingSessionDetail({ sessionId: 's1' }),
+      );
+    });
+
+    it('opens the matches tab on the session asked for from the sessions tab', () => {
+      const { component, dispatchSpy, router } = setup({ tab: 'sessions' });
+      const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      component.onMatchesRequested(row('s2', 'CLOSED'));
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadSuperAdminTrainingSessionDetail({ sessionId: 's2' }),
+      );
+      expect(navigate).toHaveBeenCalledWith(
+        [],
+        expect.objectContaining({ queryParams: { tab: 'matches' } }),
+      );
+    });
+
+    it('loads the detail of the session picked', () => {
+      const { component, dispatchSpy } = setup({ tab: 'matches' });
+
+      component.onMatchesSessionChange('s3');
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadSuperAdminTrainingSessionDetail({ sessionId: 's3' }),
+      );
+    });
+
+    it('gives the open session back to the sessions tab when it is left', () => {
+      const { store, dispatchSpy, queryParamMap } = withSessions(
+        [row('s1', 'OPEN'), row('s2', 'CLOSED')],
+        's2',
+      );
+      dispatchSpy.mockClear();
+
+      queryParamMap.next(convertToParamMap({ tab: 'sessions' }));
+      store.refreshState();
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadSuperAdminTrainingSessionDetail({ sessionId: 's1' }),
+      );
+    });
+  });
+
   it('loads the ranking of the session chosen', () => {
     const { component, dispatchSpy } = setup({ tab: 'ranking' });
 

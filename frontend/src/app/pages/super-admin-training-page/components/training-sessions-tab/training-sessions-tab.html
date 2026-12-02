@@ -18,6 +18,12 @@
           </div>
           <div class="actions">
             <app-button
+              title="Voir les matchs"
+              icon="list_alt"
+              variant="secondary"
+              (clicked)="matchesRequested.emit(open.row)"
+            />
+            <app-button
               title="Voir en spectateur"
               icon="open_in_new"
               variant="secondary"
@@ -40,6 +46,13 @@
           </div>
         </div>
 
+        @if (open.autoClose; as autoClose) {
+          <div class="auto-close">
+            <app-status-pill [tone]="autoClose.tone">{{ autoClose.label }}</app-status-pill>
+            <span class="muted">{{ autoClose.detail }}</span>
+          </div>
+        }
+
         @if (openSessionDetailError(); as error) {
           <app-page-state tone="error" [message]="error" />
         } @else if (isDetailLoading()) {
@@ -50,7 +63,13 @@
               <strong>{{ open.roundTitle }}</strong>
               @for (match of open.matches; track match.id) {
                 <div class="match-line">
-                  <span>{{ match.teams }}</span>
+                  <div class="match-line-teams">
+                    <span>{{ match.teamA }}</span>
+                    @if (match.teamB) {
+                      <span class="vs">vs</span>
+                      <span>{{ match.teamB }}</span>
+                    }
+                  </div>
                   <span class="match-state" [class]="match.progress">{{ match.state }}</span>
                 </div>
               } @empty {
@@ -119,6 +138,12 @@
                 <td>{{ session.closingOrigin }}</td>
                 <td>
                   <div class="row-actions">
+                    <app-button
+                      title="Matchs"
+                      icon="list_alt"
+                      variant="secondary"
+                      (clicked)="matchesRequested.emit(session.row)"
+                    />
                     @if (session.canForceClose) {
                       <app-button
                         title="Clôturer"

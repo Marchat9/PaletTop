@@ -55,6 +55,13 @@
       }
     }
 
+    .auto-close {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+    }
+
     .open-panels {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
@@ -88,6 +95,21 @@
 
             &.bye {
               color: var(--color-on-surface-variant);
+            }
+          }
+
+          .match-line-teams {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0.1rem 0.4rem;
+            // Long names wrap inside the line instead of pushing the state out of the card.
+            min-width: 0;
+
+            .vs {
+              color: var(--color-primary);
+              font-weight: 700;
+              font-size: 1rem;
             }
           }
         }

@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Nullable } from 'src/app/models/nullable.model';
 import {
+  SuperAdminTrainingSessionAutoCloseDto,
   SuperAdminTrainingSessionDetailDto,
   SuperAdminTrainingSessionRowDto,
 } from 'src/app/services/super-admin-training.service';
@@ -40,9 +41,17 @@ interface SessionRowView {
 /** One match of the current round of the open session. */
 interface OpenMatchView {
   id: string;
-  teams: string;
+  teamA: string;
+  teamB: string | null;
   state: string;
   progress: MatchProgress;
+}
+
+/** Whether the auto-close job would close the open session, its texts ready for the template. */
+interface AutoCloseView {
+  tone: StatusPillTone;
+  label: string;
+  detail: string;
 }
 
 /** The open session block: its row, and its current round once the detail is loaded. */
@@ -51,6 +60,8 @@ interface OpenSessionView {
   title: string;
   roundTitle: string;
   matches: OpenMatchView[];
+  /** Null until the detail is loaded. */
+  autoClose: Nullable<AutoCloseView>;
   players: PresentPlayer[];
 }
 
@@ -70,10 +81,54 @@ function matchState(match: TrainingMatchDto, progress: MatchProgress): string {
 
 function toMatchView(match: TrainingMatchDto): OpenMatchView {
   const progress = matchProgress(match);
-  const teams = match.teamB
-    ? `${teamLabel(match.teamA)} vs ${teamLabel(match.teamB)}`
-    : teamLabel(match.teamA);
-  return { id: match.id, teams, state: matchState(match, progress), progress };
+  const teamA = teamLabel(match.teamA);
+  const teamB = match.teamB ? teamLabel(match.teamB) : null;
+  return { id: match.id, teamA, teamB, state: matchState(match, progress), progress };
+}
+
+function formatDateTime(date: string): string {
+  return new Date(date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+/** What the auto-close job does with the open session, said in a label and a sentence. */
+function toAutoCloseView(autoClose: SuperAdminTrainingSessionAutoCloseDto): AutoCloseView {
+  const { idleHours, blockedByRound, closesRound, dropsRound } = autoClose;
+  if (!autoClose.enabled) {
+    return {
+      tone: 'neutral',
+      label: 'Clôture automatique désactivée',
+      detail:
+        'La clôture automatique est désactivée dans les paramètres : la session reste ouverte.',
+    };
+  }
+  if (autoClose.eligible) {
+    let round = '';
+    if (closesRound) {
+      round = ` La manche ${closesRound} sera clôturée avec elle.`;
+    } else if (dropsRound) {
+      round = ` La manche ${dropsRound}, dont aucun match n'a commencé, sera supprimée.`;
+    }
+    return {
+      tone: 'pending',
+      label: 'Éligible à la clôture automatique',
+      detail: `Sans activité depuis plus de ${idleHours} h : elle sera clôturée au prochain passage du job.${round}`,
+    };
+  }
+  if (blockedByRound !== null) {
+    const when = autoClose.idleElapsed
+      ? `Sans activité depuis plus de ${idleHours} h, mais`
+      : `Éligible dès le ${formatDateTime(autoClose.eligibleFrom)} (${idleHours} h sans activité), mais`;
+    return {
+      tone: 'draft',
+      label: 'Non éligible : manche en cours',
+      detail: `${when} la manche ${blockedByRound} a un match commencé ou à valider : elle ne sera pas clôturée tant qu'il n'est pas validé.`,
+    };
+  }
+  return {
+    tone: 'neutral',
+    label: 'Pas encore éligible à la clôture automatique',
+    detail: `Éligible dès le ${formatDateTime(autoClose.eligibleFrom)} (${idleHours} h sans activité).`,
+  };
 }
 
 function toRowView(row: SuperAdminTrainingSessionRowDto): SessionRowView {
@@ -113,6 +168,8 @@ export class TrainingSessionsTabComponent {
   public readonly forceCloseRequested = output<SuperAdminTrainingSessionRowDto>();
   public readonly cancelRequested = output<SuperAdminTrainingSessionRowDto>();
   public readonly restoreRequested = output<SuperAdminTrainingSessionRowDto>();
+  /** The matches of this session are asked for, in the "Matches" tab. */
+  public readonly matchesRequested = output<SuperAdminTrainingSessionRowDto>();
 
   private readonly openRow = computed(() =>
     this.sessions().find((session) => session.status === 'OPEN'),
@@ -135,6 +192,7 @@ export class TrainingSessionsTabComponent {
       title: `Session du ${formatShortDate(row.date)} · ${row.code}`,
       roundTitle: round ? `Manche ${round.roundNumber} · matchs` : 'Aucune manche',
       matches: round ? round.matches.map(toMatchView) : [],
+      autoClose: detail?.autoClose ? toAutoCloseView(detail.autoClose) : null,
       players: presentPlayers(detail?.session.participants ?? []),
     };
   });

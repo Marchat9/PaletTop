@@ -11,7 +11,7 @@ import { InputSelect, InputSelectOption } from 'src/app/shared/input-select/inpu
 import { MetricTileComponent } from 'src/app/shared/metric-tile/metric-tile';
 import { StatusPill, StatusPillTone } from 'src/app/shared/status-pill/status-pill';
 import { byeLabelOf } from 'src/app/utils/bye-label.util';
-import { matchDurationMinutes } from '../../super-admin-tournament.utils';
+import { matchDurationMinutes } from 'src/app/utils/match-duration.util';
 
 type MatchFilter = 'all' | 'not_validated' | 'validated' | 'bye';
 

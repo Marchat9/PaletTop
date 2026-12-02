@@ -53,12 +53,23 @@
             (forceCloseRequested)="onForceCloseRequested($event)"
             (cancelRequested)="onCancelRequested($event)"
             (restoreRequested)="onRestoreRequested($event)"
+            (matchesRequested)="onMatchesRequested($event)"
           />
         } @else if (sessions().error) {
           <app-page-state tone="error" [message]="sessions().error!" />
         } @else {
           <app-page-state tone="loading" message="Chargement des sessions…" />
         }
+      }
+      @case ('matches') {
+        <app-training-matches-tab
+          [sessions]="sessionRows()"
+          [sessionId]="selectedSessionId()"
+          [detail]="selectedSession().data"
+          [isLoading]="selectedSession().isLoading"
+          [error]="selectedSession().error"
+          (sessionChange)="onMatchesSessionChange($event)"
+        />
       }
       @case ('members') {
         @if (members().data; as members) {

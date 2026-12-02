@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchDurationMinutes } from './super-admin-tournament.utils';
+import { matchDurationMinutes } from './match-duration.util';
 
 describe('matchDurationMinutes', () => {
   it('duration is null when the match is not finished', () => {

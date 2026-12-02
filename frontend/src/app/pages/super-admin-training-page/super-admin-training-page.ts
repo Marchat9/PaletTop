@@ -4,7 +4,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy } from 
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { combineLatest, distinctUntilChanged, filter, first, map, skip, skipWhile } from 'rxjs';
+import {
+  combineLatest,
+  distinctUntilChanged,
+  filter,
+  first,
+  map,
+  pairwise,
+  skip,
+  skipWhile,
+} from 'rxjs';
 import {
   SuperAdminSessionCancelData,
   SuperAdminSessionCancelPopupComponent,
@@ -53,6 +62,7 @@ import {
 import { clearSuperAdminSession } from 'src/app/store/superadmin/superadmin.actions';
 import { PendingMatchesStrategy } from 'src/app/store/training/training.models';
 import { isNavigatingWithinSuperAdmin } from 'src/app/utils/super-admin-session.util';
+import { TrainingMatchesTabComponent } from './components/training-matches-tab/training-matches-tab';
 import { TrainingMembersTabComponent } from './components/training-members-tab/training-members-tab';
 import { TrainingOverviewTabComponent } from './components/training-overview-tab/training-overview-tab';
 import { TrainingRankingTabComponent } from './components/training-ranking-tab/training-ranking-tab';
@@ -65,10 +75,12 @@ const DIALOG_OPTIONS = {
 } as const;
 
 const TAB_QUERY_PARAM = 'tab';
-const DEFAULT_TAB: SuperAdminTrainingTab = 'overview';
-const TAB_IDS: SuperAdminTrainingTab[] = ['overview', 'sessions', 'members', 'ranking'];
+const DEFAULT_TAB: PageTab = 'overview';
+/** The "Matches" tab has no request of its own: it reads the sessions list and one session. */
+type PageTab = SuperAdminTrainingTab | 'matches';
+const TAB_IDS: PageTab[] = ['overview', 'sessions', 'matches', 'members', 'ranking'];
 
-function toTab(value: string | null): SuperAdminTrainingTab {
+function toTab(value: string | null): PageTab {
   return TAB_IDS.find((tab) => tab === value) ?? DEFAULT_TAB;
 }
 
@@ -90,6 +102,7 @@ function openSessionId(sessions: Nullable<SuperAdminTrainingSessionRowDto[]>): N
     DetailTabsComponent,
     InlineNotice,
     PageState,
+    TrainingMatchesTabComponent,
     TrainingMembersTabComponent,
     TrainingOverviewTabComponent,
     TrainingRankingTabComponent,
@@ -128,7 +141,7 @@ export class SuperAdminTrainingPageComponent implements OnDestroy {
   public readonly selectedSession = this.store.selectSignal(
     selectSuperAdminTrainingSelectedSession,
   );
-  private readonly selectedSessionId = this.store.selectSignal(
+  public readonly selectedSessionId = this.store.selectSignal(
     selectSuperAdminTrainingSelectedSessionId,
   );
   public readonly sessionAction = this.store.selectSignal(selectSuperAdminTrainingSessionAction);
@@ -146,6 +159,7 @@ export class SuperAdminTrainingPageComponent implements OnDestroy {
           ? `Sessions (${training.sessionsCount + training.cancelledSessionsCount})`
           : 'Sessions',
       },
+      { id: 'matches', label: 'Matchs' },
       { id: 'members', label: training ? `Membres (${training.membersCount})` : 'Membres' },
       { id: 'ranking', label: 'Classement' },
     ];
@@ -164,11 +178,13 @@ export class SuperAdminTrainingPageComponent implements OnDestroy {
         if (tab !== 'overview') {
           this.store.dispatch(loadSuperAdminTrainingTab({ id, tab: 'overview', force: false }));
         }
-        // The ranking picks its session among the sessions of the training.
-        if (tab === 'ranking') {
+        // The ranking and the matches pick their session among the sessions of the training.
+        if (tab === 'ranking' || tab === 'matches') {
           this.store.dispatch(loadSuperAdminTrainingTab({ id, tab: 'sessions', force: false }));
         }
-        this.store.dispatch(loadSuperAdminTrainingTab({ id, tab, force: false }));
+        if (tab !== 'matches') {
+          this.store.dispatch(loadSuperAdminTrainingTab({ id, tab, force: false }));
+        }
       });
 
     // The error of a session action belongs to the tab it was run from.
@@ -176,7 +192,8 @@ export class SuperAdminTrainingPageComponent implements OnDestroy {
       .pipe(map(toTab), distinctUntilChanged(), skip(1), takeUntilDestroyed())
       .subscribe(() => this.store.dispatch(dismissSuperAdminSessionActionError()));
 
-    // The open session's current round is shown in the "Sessions" tab: follow the open session.
+    // The open session's rounds are shown in the "Sessions" tab: follow the open session. The
+    // "Matches" tab picks the session it shows itself.
     this.store
       .select(selectSuperAdminTrainingSessions)
       .pipe(
@@ -185,10 +202,40 @@ export class SuperAdminTrainingPageComponent implements OnDestroy {
         takeUntilDestroyed(),
       )
       .subscribe((sessionId) => {
+        if (this.activeTab() === 'matches') {
+          return;
+        }
         if (sessionId) {
           this.store.dispatch(loadSuperAdminTrainingSessionDetail({ sessionId }));
         } else if (this.selectedSessionId()) {
           this.store.dispatch(clearSuperAdminTrainingSessionDetail());
+        }
+      });
+
+    // The "Matches" tab shows the session picked there, or by default the open one, else the most
+    // recent: once the sessions are known, and again when the tab is opened.
+    combineLatest([this.tab$.pipe(map(toTab)), this.store.select(selectSuperAdminTrainingSessions)])
+      .pipe(takeUntilDestroyed())
+      .subscribe(([tab, sessions]) => {
+        const rows = sessions.data;
+        if (tab !== 'matches' || !rows?.length) {
+          return;
+        }
+        const current = this.selectedSessionId();
+        const target = rows.some((row) => row.id === current)
+          ? current
+          : (openSessionId(rows) ?? rows[0].id);
+        if (target && target !== current) {
+          this.store.dispatch(loadSuperAdminTrainingSessionDetail({ sessionId: target }));
+        }
+      });
+
+    // Leaving the "Matches" tab gives the "Sessions" tab its open session's detail back.
+    this.tab$
+      .pipe(map(toTab), distinctUntilChanged(), pairwise(), takeUntilDestroyed())
+      .subscribe(([previous, tab]) => {
+        if (previous === 'matches' && tab !== 'matches') {
+          this.followOpenSession();
         }
       });
   }
@@ -207,13 +254,15 @@ export class SuperAdminTrainingPageComponent implements OnDestroy {
     if (tab !== 'overview') {
       this.reload('overview');
     }
-    // The session select of the ranking reads the sessions list.
-    if (tab === 'ranking') {
+    // The session selects of the ranking and the matches read the sessions list.
+    if (tab === 'ranking' || tab === 'matches') {
       this.reload('sessions');
     }
-    this.reload(tab);
+    if (tab !== 'matches') {
+      this.reload(tab);
+    }
     const sessionId = this.selectedSessionId();
-    if (tab === 'sessions' && sessionId) {
+    if ((tab === 'sessions' || tab === 'matches') && sessionId) {
       this.store.dispatch(loadSuperAdminTrainingSessionDetail({ sessionId }));
     }
   }
@@ -235,6 +284,16 @@ export class SuperAdminTrainingPageComponent implements OnDestroy {
       this.router.createUrlTree(['/spectateur/training', sessionCode]),
     );
     window.open(url, '_blank', 'noopener');
+  }
+
+  /** The "Matches" tab shows the session selected in the store: select this one, then go there. */
+  onMatchesRequested(session: SuperAdminTrainingSessionRowDto): void {
+    this.store.dispatch(loadSuperAdminTrainingSessionDetail({ sessionId: session.id }));
+    this.onTabChange('matches');
+  }
+
+  onMatchesSessionChange(sessionId: string): void {
+    this.store.dispatch(loadSuperAdminTrainingSessionDetail({ sessionId }));
   }
 
   onRankingSessionChange(sessionId: Nullable<string>): void {
