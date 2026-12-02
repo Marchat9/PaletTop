@@ -1,7 +1,9 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Training } from 'src/entities/training.entity';
 import { TrainingSession } from 'src/entities/training-session.entity';
+import { AppSettingKey } from 'src/enum/app-setting.enum';
 import { TrainingSessionStatus } from 'src/enum/training.enum';
+import { AppSettingsService } from 'src/modules/app-settings/app-settings.service';
 import { TrainingMemberRepository } from 'src/modules/training/repositories/training-member.repository';
 import { TrainingSessionRepository } from 'src/modules/training/repositories/training-session.repository';
 import { TrainingRepository } from 'src/modules/training/repositories/training.repository';
@@ -9,11 +11,13 @@ import { TrainingRoundDto } from 'src/modules/training/responses/training-round.
 import { TrainingLeaderboardService } from 'src/modules/training/services/training-leaderboard.service';
 import { TrainingRoundsService } from 'src/modules/training/services/training-rounds.service';
 import { TrainingSessionsService } from 'src/modules/training/services/training-sessions.service';
+import { evaluateAutoClose } from 'src/modules/training/utils/auto-close-eligibility.utils';
 import { hasUnfinishedMatch } from 'src/modules/training/utils/round-status.utils';
 import {
     SuperAdminTrainingMemberRowDto,
     SuperAdminTrainingOverviewDto,
     SuperAdminTrainingRankingResultDto,
+    SuperAdminTrainingSessionAutoCloseDto,
     SuperAdminTrainingSessionDetailDto,
     SuperAdminTrainingSessionRowDto,
     buildSuperAdminTrainingMemberRows,
@@ -39,6 +43,7 @@ export class SuperAdminTrainingDetailService {
         private readonly sessionsService: TrainingSessionsService,
         private readonly roundsService: TrainingRoundsService,
         private readonly leaderboardService: TrainingLeaderboardService,
+        private readonly appSettingsService: AppSettingsService,
     ) {}
 
     async getOverview(id: string): Promise<SuperAdminTrainingOverviewDto> {
@@ -90,7 +95,21 @@ export class SuperAdminTrainingDetailService {
             session: publicSession,
             rounds,
             hasUnvalidatedMatchInLastRound: lastRound ? hasUnfinishedMatch(lastRound) : false,
+            autoClose:
+                session.status === TrainingSessionStatus.OPEN
+                    ? await this.autoCloseOf(session, lastRound)
+                    : null,
         };
+    }
+
+    /** What the auto-close job would do with this open session, read with the job's own rules. */
+    private async autoCloseOf(
+        session: TrainingSession,
+        lastRound: TrainingRoundDto | null,
+    ): Promise<SuperAdminTrainingSessionAutoCloseDto> {
+        const config = await this.appSettingsService.get(AppSettingKey.TRAINING_AUTO_CLOSE);
+        const result = evaluateAutoClose(session.lastActivityAt, lastRound, config, new Date());
+        return { ...result, eligibleFrom: result.eligibleFrom.toISOString() };
     }
 
     async getMembers(id: string): Promise<SuperAdminTrainingMemberRowDto[]> {

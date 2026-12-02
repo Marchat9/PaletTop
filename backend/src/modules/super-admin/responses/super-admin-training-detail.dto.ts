@@ -65,11 +65,32 @@ export interface SuperAdminTrainingOverviewDto {
     recentSessions: SuperAdminTrainingSessionRowDto[];
 }
 
+/** Whether the auto-close job would close an open session, by the job's own rules. */
+export interface SuperAdminTrainingSessionAutoCloseDto {
+    /** The job is switched on in the app settings. */
+    enabled: boolean;
+    idleHours: number;
+    /** Instant from which the session counts as idle: its last activity plus the idle delay. */
+    eligibleFrom: string;
+    /** The idle delay is over. */
+    idleElapsed: boolean;
+    /** Round whose begun or unvalidated match keeps the session open once idle; null when none. */
+    blockedByRound: number | null;
+    /** Round closed along with the session, all its matches being validated; null when none. */
+    closesRound: number | null;
+    /** Round deleted along with closing the session, no match having begun; null when none. */
+    dropsRound: number | null;
+    /** The next run of the job closes the session. */
+    eligible: boolean;
+}
+
 /** A session opened from the "Sessions" tab: works on a cancelled one too. */
 export interface SuperAdminTrainingSessionDetailDto {
     session: TrainingSessionPublicDto;
     rounds: TrainingRoundDto[];
     hasUnvalidatedMatchInLastRound: boolean;
+    /** Only for an open session: null for a closed or cancelled one. */
+    autoClose: SuperAdminTrainingSessionAutoCloseDto | null;
 }
 
 /** Club leaderboard, read from the most recent non-cancelled session (none: no entry). */

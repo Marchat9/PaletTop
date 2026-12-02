@@ -28,6 +28,7 @@ import { TrainingSessionPublicDto } from 'src/modules/training/responses/trainin
 import { TrainingLeaderboardService } from 'src/modules/training/services/training-leaderboard.service';
 import { TrainingRoundsService } from 'src/modules/training/services/training-rounds.service';
 import { TrainingSessionsService } from 'src/modules/training/services/training-sessions.service';
+import { AppSettingsService } from 'src/modules/app-settings/app-settings.service';
 import { SuperAdminTrainingDetailService } from './super-admin-training-detail.service';
 
 const TRAINING_ID = '11111111-1111-4111-8111-111111111111';
@@ -51,6 +52,7 @@ interface Mocks {
         getLeaderboard: Mock<(code: string) => Promise<TrainingLeaderboardEntryDto[]>>;
         getClubLeaderboard: Mock<(code: string) => Promise<TrainingClubLeaderboardEntryDto[]>>;
     };
+    appSettingsService: { get: Mock<() => Promise<{ enabled: boolean; idleHours: number }>> };
 }
 
 const TRAINING = {
@@ -84,6 +86,8 @@ function sessionEntity(trainingId = TRAINING_ID): TrainingSession {
     return {
         id: SESSION_ID,
         code: 'SESS',
+        status: TrainingSessionStatus.CLOSED,
+        lastActivityAt: new Date('2026-03-01T20:30:00.000Z'),
         training: { id: trainingId, code: 'OTHR' },
     } as unknown as TrainingSession;
 }
@@ -117,6 +121,7 @@ function setup(): { service: SuperAdminTrainingDetailService; mocks: Mocks } {
             getLeaderboard: vi.fn(async () => []),
             getClubLeaderboard: vi.fn(async () => []),
         },
+        appSettingsService: { get: vi.fn(async () => ({ enabled: true, idleHours: 24 })) },
     };
     const service = new SuperAdminTrainingDetailService(
         mocks.trainingRepo as unknown as TrainingRepository,
@@ -125,6 +130,7 @@ function setup(): { service: SuperAdminTrainingDetailService; mocks: Mocks } {
         mocks.sessionsService as unknown as TrainingSessionsService,
         mocks.roundsService as unknown as TrainingRoundsService,
         mocks.leaderboardService as unknown as TrainingLeaderboardService,
+        mocks.appSettingsService as unknown as AppSettingsService,
     );
     return { service, mocks };
 }
@@ -213,6 +219,53 @@ describe('SuperAdminTrainingDetailService', () => {
         const detail = await service.getSessionDetail(SESSION_ID);
 
         expect(detail.hasUnvalidatedMatchInLastRound).toBe(false);
+    });
+
+    it('session detail has no auto-close reading for a closed session', async () => {
+        const { service, mocks } = setup();
+
+        const detail = await service.getSessionDetail(SESSION_ID);
+
+        expect(detail.autoClose).toBeNull();
+        expect(mocks.appSettingsService.get).not.toHaveBeenCalled();
+    });
+
+    it('session detail reads whether an open session is eligible to the auto-close', async () => {
+        const { service, mocks } = setup();
+        mocks.trainingSessionRepo.findByIdWithTraining.mockResolvedValue({
+            ...sessionEntity(),
+            status: TrainingSessionStatus.OPEN,
+            lastActivityAt: new Date('2020-01-01T10:00:00.000Z'),
+        } as TrainingSession);
+        mocks.roundsService.listRounds.mockResolvedValue([
+            round(1, [match(MatchStatus.VALIDATED)]),
+        ]);
+
+        const detail = await service.getSessionDetail(SESSION_ID);
+
+        expect(detail.autoClose).toMatchObject({
+            enabled: true,
+            idleHours: 24,
+            eligibleFrom: '2020-01-02T10:00:00.000Z',
+            idleElapsed: true,
+            eligible: true,
+        });
+    });
+
+    it('session detail says a match to validate keeps an idle open session open', async () => {
+        const { service, mocks } = setup();
+        mocks.trainingSessionRepo.findByIdWithTraining.mockResolvedValue({
+            ...sessionEntity(),
+            status: TrainingSessionStatus.OPEN,
+            lastActivityAt: new Date('2020-01-01T10:00:00.000Z'),
+        } as TrainingSession);
+        mocks.roundsService.listRounds.mockResolvedValue([
+            { ...round(2, [match(MatchStatus.ENDED)]), status: TrainingRoundStatus.OPEN },
+        ]);
+
+        const detail = await service.getSessionDetail(SESSION_ID);
+
+        expect(detail.autoClose).toMatchObject({ eligible: false, blockedByRound: 2 });
     });
 
     it('session detail throws for an unknown session', async () => {
