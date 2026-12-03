@@ -1,10 +1,26 @@
 import { NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 import { RealtimeGateway } from 'src/modules/realtime/realtime.gateway';
 import { TournamentRepository } from '../repositories/tournament.repository';
 import { SessionRepository } from '../repositories/session.repository';
 import { TournamentStrategyFactory } from '../strategies/tournament-strategy.factory';
+import { RankingConfig } from 'src/config/ranking.config';
 import { RankingService } from './ranking.service';
+
+const DEFAULT_RANKING_CONFIG: RankingConfig = {
+    debounceMs: 500,
+    burstDebounceMs: 2_000,
+    burstWindowMs: 5_000,
+    burstThreshold: 5,
+    maxWaitMs: 5_000,
+};
+
+function configServiceOf(overrides: Partial<RankingConfig> = {}): ConfigService {
+    return {
+        getOrThrow: vi.fn(() => ({ ...DEFAULT_RANKING_CONFIG, ...overrides })),
+    } as unknown as ConfigService;
+}
 
 describe('RankingService.scheduleRankingUpdate', () => {
     beforeEach(() => vi.useFakeTimers());
@@ -20,6 +36,7 @@ describe('RankingService.scheduleRankingUpdate', () => {
             {} as SessionRepository,
             gateway,
             {} as TournamentStrategyFactory,
+            configServiceOf(),
         );
         const getRanking = vi
             .spyOn(service, 'getGlobalRanking')
@@ -38,6 +55,86 @@ describe('RankingService.scheduleRankingUpdate', () => {
     });
 });
 
+describe('RankingService.scheduleRankingUpdate adaptive debounce', () => {
+    function build(config: Partial<RankingConfig> = {}): {
+        service: RankingService;
+        emitted: Mock;
+    } {
+        const emitted = vi.fn();
+        const service = new RankingService(
+            {} as TournamentRepository,
+            {} as SessionRepository,
+            { emitRankingUpdated: emitted } as unknown as RealtimeGateway,
+            {} as TournamentStrategyFactory,
+            configServiceOf(config),
+        );
+        vi.spyOn(service, 'getGlobalRanking').mockResolvedValue([]);
+        return { service, emitted };
+    }
+
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('emits once, after the short delay, when validations are rare', async () => {
+        const { service, emitted } = build();
+
+        service.scheduleRankingUpdate('T1');
+        await vi.advanceTimersByTimeAsync(499);
+        expect(emitted).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(emitted).toHaveBeenCalledTimes(1);
+    });
+
+    it('waits the long delay once a burst of validations is detected', async () => {
+        const { service, emitted } = build();
+
+        for (let i = 0; i < 5; i++) {
+            service.scheduleRankingUpdate('T1');
+            await vi.advanceTimersByTimeAsync(100);
+        }
+        // 500 ms of silence would have been enough outside a burst.
+        await vi.advanceTimersByTimeAsync(1_500);
+        expect(emitted).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(500);
+
+        expect(emitted).toHaveBeenCalledTimes(1);
+    });
+
+    it('never postpones the ranking beyond the maximum wait, however long the burst lasts', async () => {
+        const { service, emitted } = build();
+
+        for (let elapsed = 0; elapsed < 5_000; elapsed += 100) {
+            service.scheduleRankingUpdate('T1');
+            await vi.advanceTimersByTimeAsync(100);
+        }
+
+        expect(emitted).toHaveBeenCalled();
+    });
+
+    it('tracks each tournament on its own', async () => {
+        const { service, emitted } = build();
+
+        for (let i = 0; i < 5; i++) {
+            service.scheduleRankingUpdate('BUSY');
+        }
+        service.scheduleRankingUpdate('CALM');
+        await vi.advanceTimersByTimeAsync(500);
+
+        expect(emitted).toHaveBeenCalledTimes(1);
+        expect(emitted).toHaveBeenCalledWith('CALM', []);
+    });
+
+    it('takes the delays from the ranking configuration', async () => {
+        const { service, emitted } = build({ debounceMs: 100 });
+
+        service.scheduleRankingUpdate('T1');
+        await vi.advanceTimersByTimeAsync(100);
+
+        expect(emitted).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('RankingService.getPlayerTeam', () => {
     const tournament = {
         id: 'T1',
@@ -52,6 +149,7 @@ describe('RankingService.getPlayerTeam', () => {
             { findAllByTournament: vi.fn().mockResolvedValue([{ matches: [] }]) } as never,
             {} as RealtimeGateway,
             { create: vi.fn().mockReturnValue({ computeTeamStatus }) } as never,
+            configServiceOf(),
         );
         return { service, computeTeamStatus };
     }

@@ -1,4 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { RankingConfig } from 'src/config/ranking.config';
 import { TournamentMatch } from 'src/entities/tounament-match.entity';
 import { TournamentRepository } from 'src/modules/tournaments/repositories/tournament.repository';
 import { RealtimeGateway } from 'src/modules/realtime/realtime.gateway';
@@ -14,24 +16,47 @@ import { TournamentStrategyFactory } from '../strategies/tournament-strategy.fac
 export class RankingService {
     private readonly logger = new Logger(RankingService.name);
     private readonly rankingTimers = new Map<string, ReturnType<typeof setTimeout>>();
+    /** When the broadcast now pending for each tournament was first requested. */
+    private readonly pendingSince = new Map<string, number>();
+    /** Recent scheduling times per tournament, to detect bursts. */
+    private readonly recentSchedules = new Map<string, number[]>();
+    private readonly config: RankingConfig;
 
     constructor(
         private readonly tournamentRepo: TournamentRepository,
         private readonly sessionRepo: SessionRepository,
         private readonly gateway: RealtimeGateway,
         private readonly strategyFactory: TournamentStrategyFactory,
-    ) {}
+        configService: ConfigService,
+    ) {
+        this.config = configService.getOrThrow<RankingConfig>('ranking');
+    }
 
+    /**
+     * Recomputes and broadcasts the ranking once the validations settle. Each broadcast costs a
+     * full ranking computation plus a message to every phone of the tournament, so the delay
+     * adapts: short when validations are rare (the ranking follows quickly), longer during a
+     * burst (many matches ending together), and capped so that a burst never freezes the ranking.
+     */
     scheduleRankingUpdate(tournamentCode: string): void {
+        const now = Date.now();
+        const delay = this.isBurst(tournamentCode, now)
+            ? this.config.burstDebounceMs
+            : this.config.debounceMs;
+
         const existing = this.rankingTimers.get(tournamentCode);
         if (existing) clearTimeout(existing);
+        const pendingSince = this.pendingSince.get(tournamentCode) ?? now;
+        this.pendingSince.set(tournamentCode, pendingSince);
+        const remainingWait = Math.max(0, pendingSince + this.config.maxWaitMs - now);
+        const effectiveDelay = Math.min(delay, remainingWait);
 
-        const delay = parseInt(process.env['RANKING_DEBOUNCE_MS'] ?? '500', 10);
         this.logger.debug(
-            `Ranking update scheduled for tournament ${tournamentCode} in ${delay}ms`,
+            `Ranking update scheduled for tournament ${tournamentCode} in ${effectiveDelay}ms`,
         );
         const timer = setTimeout(async () => {
             this.rankingTimers.delete(tournamentCode);
+            this.pendingSince.delete(tournamentCode);
             // Nobody awaits this callback: an uncaught rejection here (tournament deleted in the
             // meantime, database blip) would bring the whole process down.
             try {
@@ -43,9 +68,19 @@ export class RankingService {
             } catch (error) {
                 this.logger.error(`Ranking update failed for tournament ${tournamentCode}`, error);
             }
-        }, delay);
+        }, effectiveDelay);
 
         this.rankingTimers.set(tournamentCode, timer);
+    }
+
+    /** Records this call, and tells whether enough of them landed in the window to be a burst. */
+    private isBurst(tournamentCode: string, now: number): boolean {
+        const recent = (this.recentSchedules.get(tournamentCode) ?? []).filter(
+            (at) => now - at < this.config.burstWindowMs,
+        );
+        recent.push(now);
+        this.recentSchedules.set(tournamentCode, recent);
+        return recent.length >= this.config.burstThreshold;
     }
 
     async getTeamCurrentMatch(

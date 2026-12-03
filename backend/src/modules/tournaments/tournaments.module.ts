@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import rankingConfig from 'src/config/ranking.config';
 import { TrainingModule } from '../training/training.module';
 import { RealtimeModule } from '../realtime/realtime.module';
 import { MatchesSession } from '../../entities/matches-session.entity';
@@ -42,6 +44,7 @@ import { SessionController } from 'src/modules/tournaments/controllers/session.c
             TournamentPool,
             MatchesSession,
         ]),
+        ConfigModule.forFeature(rankingConfig),
         RealtimeModule,
         TrainingModule,
     ],
