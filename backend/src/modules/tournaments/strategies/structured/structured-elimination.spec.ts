@@ -565,13 +565,13 @@ describe('Structured elimination generated from the frozen plan', () => {
                 result.tournament,
                 result.allMatches,
             );
-            const sectionOf = new Map(standings.map((entry) => [entry.teamId, entry.section]));
+            const sectionOf = new Map(standings.map((entry) => [entry.teamId, entry.sectionLabel]));
             const firstRound = eliminationRounds(result)[0].matches;
 
             const byeTeams = firstRound.filter((m) => m.isBye).map((m) => m.teamA.id);
             expect(byeTeams).toHaveLength(4);
             for (const teamId of byeTeams) {
-                expect(sectionOf.get(teamId)).toBe('principale');
+                expect(sectionOf.get(teamId)).toBe('Principale');
             }
         });
 
@@ -581,7 +581,7 @@ describe('Structured elimination generated from the frozen plan', () => {
                 result.tournament,
                 result.allMatches,
             );
-            const sectionOf = new Map(standings.map((entry) => [entry.teamId, entry.section]));
+            const sectionOf = new Map(standings.map((entry) => [entry.teamId, entry.sectionLabel]));
             const firstRound = eliminationRounds(result)[0].matches;
 
             const losers = firstRound
@@ -589,7 +589,7 @@ describe('Structured elimination generated from the frozen plan', () => {
                 .map((m) => (m.scoreA > m.scoreB ? m.teamB!.id : m.teamA.id));
             expect(losers).toHaveLength(4);
             for (const teamId of losers) {
-                expect(sectionOf.get(teamId)).toBe('challenge_principale');
+                expect(sectionOf.get(teamId)).toBe('Challenge principale');
             }
         });
     });

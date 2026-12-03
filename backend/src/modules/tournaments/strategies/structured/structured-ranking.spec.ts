@@ -172,20 +172,20 @@ describe('StructuredTournamentStrategy.computeStandings', () => {
         const sections = Object.fromEntries(
             strategy
                 .computeStandings(tournament(teams), matches)
-                .map((entry) => [entry.teamId, entry.section]),
+                .map((entry) => [entry.teamId, entry.sectionLabel]),
         );
 
         expect(sections).toEqual({
-            A: GROUP.PRINCIPALE,
-            B: GROUP.PRINCIPALE,
-            C: GROUP.PRINCIPALE,
-            D: GROUP.PRINCIPALE,
-            E: GROUP.CHALLENGE,
-            F: GROUP.CHALLENGE,
-            G: GROUP.CONSOLANTE,
-            H: GROUP.CONSOLANTE,
+            A: 'Principale',
+            B: 'Principale',
+            C: 'Principale',
+            D: 'Principale',
+            E: 'Challenge principale',
+            F: 'Challenge principale',
+            G: 'Consolante A',
+            H: 'Consolante A',
             // Never reached a table: knocked out in the pools.
-            P: 'pools',
+            P: 'Hors tableaux',
         });
     });
 
@@ -193,7 +193,7 @@ describe('StructuredTournamentStrategy.computeStandings', () => {
     it('ne donne aucune section tant qu’aucun tableau n’a commencé', () => {
         const standings = strategy.computeStandings(tournament(['A', 'B']), []);
 
-        expect(standings.map((entry) => entry.section)).toEqual([null, null]);
+        expect(standings.map((entry) => entry.sectionLabel)).toEqual([null, null]);
     });
 
     // As soon as an elimination round starts, its matches tell each team's table: the sections show
@@ -207,15 +207,15 @@ describe('StructuredTournamentStrategy.computeStandings', () => {
 
         expect(order(standings).slice(0, 2).sort()).toEqual(['A', 'B']);
         expect(order(standings).slice(2, 4).sort()).toEqual(['C', 'D']);
-        expect(Object.fromEntries(standings.map((entry) => [entry.teamId, entry.section]))).toEqual(
-            {
-                A: GROUP.PRINCIPALE,
-                B: GROUP.PRINCIPALE,
-                C: GROUP.CONSOLANTE,
-                D: GROUP.CONSOLANTE,
-                P: 'pools',
-            },
-        );
+        expect(
+            Object.fromEntries(standings.map((entry) => [entry.teamId, entry.sectionLabel])),
+        ).toEqual({
+            A: 'Principale',
+            B: 'Principale',
+            C: 'Consolante A',
+            D: 'Consolante A',
+            P: 'Hors tableaux',
+        });
     });
 
     // A team still playing a round ranks above the teams already knocked out of that table.
@@ -240,7 +240,6 @@ describe('StructuredTournamentStrategy.computeStandings', () => {
 
         expect(order(during).slice(0, 3).sort()).toEqual(['A', 'B', 'C']);
         expect(during.find((e) => e.teamId === 'A')).toMatchObject({
-            section: GROUP.PRINCIPALE,
             sectionLabel: 'Principale',
         });
 
@@ -252,7 +251,7 @@ describe('StructuredTournamentStrategy.computeStandings', () => {
 
         // A and B both go through round 1; C, out in that round, comes after them.
         expect(order(after)).toEqual(['B', 'A', 'C', 'D', 'E', 'P']);
-        expect(after.find((e) => e.teamId === 'A')?.section).toBe(GROUP.PRINCIPALE);
+        expect(after.find((e) => e.teamId === 'A')?.sectionLabel).toBe('Principale');
     });
 
     // A team that never reached a table gets a heading of its own, never the previous one.
@@ -262,7 +261,6 @@ describe('StructuredTournamentStrategy.computeStandings', () => {
         ]);
 
         expect(standings.find((e) => e.teamId === 'P')).toMatchObject({
-            section: 'pools',
             sectionLabel: 'Hors tableaux',
         });
     });
@@ -285,13 +283,13 @@ describe('StructuredTournamentStrategy.computeStandings', () => {
 
         expect(order(standings)).toEqual(teams);
         expect(standings.map((e) => e.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-        expect([...new Set(standings.map((e) => `${e.section}|${e.sectionLabel}`))]).toEqual([
-            'principale|Principale',
-            'challenge_principale|Challenge principale',
-            'consolante_1|Consolante A',
-            'challenge_consolante_1|Challenge consolante A',
-            'consolante_2|Consolante B',
-            'challenge_consolante_2|Challenge consolante B',
+        expect([...new Set(standings.map((e) => e.sectionLabel))]).toEqual([
+            'Principale',
+            'Challenge principale',
+            'Consolante A',
+            'Challenge consolante A',
+            'Consolante B',
+            'Challenge consolante B',
         ]);
     });
 
@@ -324,24 +322,15 @@ describe('StructuredTournamentStrategy.computeStandings', () => {
 
             expect(order(standings)).toEqual(['A', 'B', 'D', 'C', 'E', 'F']);
             const byTeam = Object.fromEntries(standings.map((e) => [e.teamId, e]));
-            expect(byTeam['E']).toMatchObject({
-                rank: 5,
-                section: 'eliminated_qualifying',
-                sectionLabel: 'Éliminés en qualifs',
-            });
-            expect(byTeam['F']).toMatchObject({ rank: 6, section: 'eliminated_qualifying' });
-            expect(byTeam['D']).toMatchObject({
-                section: bracketKey(1),
-                sectionLabel: 'Consolante A',
-            });
+            expect(byTeam['E']).toMatchObject({ rank: 5, sectionLabel: 'Éliminés en qualifs' });
+            expect(byTeam['F']).toMatchObject({ rank: 6, sectionLabel: 'Éliminés en qualifs' });
+            expect(byTeam['D']).toMatchObject({ sectionLabel: 'Consolante A' });
         });
 
         it('ne les sépare pas tant que le tournoi est en qualifs', () => {
             const standings = strategy.computeStandings(tournament(teams, config), qualifying);
 
-            expect(standings.every((e) => e.section === null && e.sectionLabel === null)).toBe(
-                true,
-            );
+            expect(standings.every((e) => e.sectionLabel === null)).toBe(true);
         });
     });
 });
