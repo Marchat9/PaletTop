@@ -1,5 +1,3 @@
-import { TrainingMatch } from 'src/entities/training-match.entity';
-import { TrainingTeam } from 'src/entities/training-team.entity';
 import { TrainingSessionStatus } from 'src/enum/training.enum';
 import {
     MemberPeriodStats,
@@ -9,6 +7,7 @@ import {
     WinStreaks,
 } from '../responses/training-member-stats.dto';
 import { MemberMatch, MemberSessionResult } from './badges.utils';
+import { HistoryMatch, HistoryTeam } from './history-match.types';
 import { toParisDate } from './paris-date.utils';
 import { competitionRanks, rankTrainingPlayers } from './training-ranking.utils';
 
@@ -71,7 +70,7 @@ interface MemberAnalysis {
  */
 export function buildMemberStats(
     memberId: string,
-    periodMatches: TrainingMatch[],
+    periodMatches: HistoryMatch[],
     periodSessions: PeriodSession[],
 ): MemberPeriodStats {
     const { matches, standings, names } = analyse(memberId, periodMatches, periodSessions);
@@ -102,7 +101,7 @@ export function buildMemberStats(
 /** The member's matches and session results over the given sessions, for the badges. */
 export function collectMemberHistory(
     memberId: string,
-    matches: TrainingMatch[],
+    matches: HistoryMatch[],
     sessions: PeriodSession[],
 ): MemberHistory {
     const analysis = analyse(memberId, matches, sessions);
@@ -131,7 +130,7 @@ export function collectMemberHistory(
 
 function analyse(
     memberId: string,
-    allMatches: TrainingMatch[],
+    allMatches: HistoryMatch[],
     sessions: PeriodSession[],
 ): MemberAnalysis {
     const chronological = [...sessions].sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -166,7 +165,7 @@ function analyse(
 /** The match from the member's side; null when they did not play it or it is a bye. */
 function memberSide(
     memberId: string,
-    match: TrainingMatch,
+    match: HistoryMatch,
     names: Map<string, string>,
 ): MemberSideMatch | null {
     if (match.isBye || !match.teamB) {
@@ -198,7 +197,7 @@ function memberSide(
 }
 
 /** Roster members of a team; guests (no member) are left out. */
-function rosterOf(team: TrainingTeam): MetMember[] {
+function rosterOf(team: HistoryTeam): MetMember[] {
     return (team.members ?? []).flatMap((teamMember) => {
         const member = teamMember.participant.member;
         return member ? [{ id: member.id, name: member.name }] : [];
@@ -209,7 +208,7 @@ function rosterOf(team: TrainingTeam): MetMember[] {
 function standingIn(
     memberId: string,
     session: PeriodSession,
-    matches: TrainingMatch[],
+    matches: HistoryMatch[],
 ): SessionStanding {
     const ranked = rankTrainingPlayers(matches, (participant) => participant);
     const ranks = competitionRanks(ranked);

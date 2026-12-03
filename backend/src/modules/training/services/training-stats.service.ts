@@ -1,18 +1,18 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Training } from 'src/entities/training.entity';
-import { TrainingMatch } from 'src/entities/training-match.entity';
 import { TrainingMatchRepository } from '../repositories/training-match.repository';
 import { TrainingMemberRepository } from '../repositories/training-member.repository';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 import { TrainingMemberStatsDto } from '../responses/training-member-stats.dto';
 import { toTrainingSeasonDto } from '../responses/training-season.dto';
 import { computeBadges } from '../utils/badges.utils';
+import { buildClubRanking } from '../utils/club-ranking.utils';
+import { HistoryMatch } from '../utils/history-match.types';
 import { buildMemberStats, collectMemberHistory, PeriodSession } from '../utils/member-stats.utils';
 import { toParisDate } from '../utils/paris-date.utils';
 import { TrainingSeason } from '../utils/season.utils';
 import { competitionRanks } from '../utils/training-ranking.utils';
 import { TrainingAuthService } from './training-auth.service';
-import { TrainingLeaderboardService } from './training-leaderboard.service';
 import { TrainingParticipantViewService } from './training-participant-view.service';
 import { TrainingSeasonsService } from './training-seasons.service';
 
@@ -25,7 +25,6 @@ export class TrainingStatsService {
         private readonly trainingSessionRepo: TrainingSessionRepository,
         private readonly trainingMatchRepo: TrainingMatchRepository,
         private readonly trainingSeasonsService: TrainingSeasonsService,
-        private readonly trainingLeaderboardService: TrainingLeaderboardService,
         private readonly trainingAuthService: TrainingAuthService,
         private readonly participantViewService: TrainingParticipantViewService,
     ) {}
@@ -94,16 +93,19 @@ export class TrainingStatsService {
             defaultDay,
         );
 
-        // The whole history is loaded once; the season is filtered in memory.
-        const [allSessionIds, clubRanking] = await Promise.all([
-            this.trainingSessionRepo.findIdsByTrainingBetween(training.id, null, null),
-            this.trainingLeaderboardService.getClubRanking(training, season),
-        ]);
+        // The whole history is read once, flat: the season, the club ranking and the badges are
+        // all derived from it in memory.
+        const allSessionIds = await this.trainingSessionRepo.findIdsByTrainingBetween(
+            training.id,
+            null,
+            null,
+        );
         const allMatches = await this.trainingMatchRepo.findValidatedBySessions(allSessionIds);
         const allSessions = sessionsOf(allMatches);
         const periodSessions = allSessions.filter((session) => isInSeason(session, season));
         const periodIds = new Set(periodSessions.map((session) => session.id));
         const periodMatches = allMatches.filter((match) => periodIds.has(match.session.id));
+        const clubRanking = buildClubRanking(periodMatches).entries;
 
         const history = collectMemberHistory(member.id, allMatches, allSessions);
         const clubIndex = clubRanking.findIndex((entry) => entry.memberId === member.id);
@@ -125,7 +127,7 @@ export class TrainingStatsService {
 }
 
 /** Distinct sessions of these matches: the sessions with at least one validated match. */
-function sessionsOf(matches: TrainingMatch[]): PeriodSession[] {
+function sessionsOf(matches: HistoryMatch[]): PeriodSession[] {
     const sessions = new Map<string, PeriodSession>();
     for (const { session } of matches) {
         sessions.set(session.id, {
