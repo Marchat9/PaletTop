@@ -306,10 +306,10 @@ describe('sections du classement', () => {
   it('nomme le tableau de chaque équipe d’un tournoi structuré avec le libellé du serveur', () => {
     const table = toTournamentLeaderboard(
       [
-        team(1, 'A', { section: 'principale', sectionLabel: 'Principale' }),
-        team(2, 'B', { section: 'consolante_2', sectionLabel: 'Consolante B' }),
-        team(3, 'C', { section: 'eliminated_qualifying', sectionLabel: 'Éliminés en qualifs' }),
-        team(4, 'D', { section: 'pools', sectionLabel: null }),
+        team(1, 'A', { sectionLabel: 'Principale' }),
+        team(2, 'B', { sectionLabel: 'Consolante B' }),
+        team(3, 'C', { sectionLabel: 'Éliminés en qualifs' }),
+        team(4, 'D', { sectionLabel: null }),
       ],
       'victory_goal_average',
     );

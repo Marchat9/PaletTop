@@ -359,7 +359,7 @@ export class StructuredTournamentStrategy extends TournamentStrategy {
                     ? ELIMINATED_QUALIFYING_SECTION
                     : standingSection(item.exit);
             }
-            ranked.push({ ...item.entry, rank, section, sectionLabel: sectionLabel(section) });
+            ranked.push({ ...item.entry, rank, sectionLabel: sectionLabel(section) });
             return ranked;
         }, []);
     }

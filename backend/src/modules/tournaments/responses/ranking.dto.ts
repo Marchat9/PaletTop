@@ -17,11 +17,10 @@ export interface GlobalRankingEntry {
     /** Matches lost: never a bye, never a draw. */
     losses: number;
     /**
-     * Section of the final standings of a structured tournament, once its tables have started
-     * (the 3rd-place match belongs to the principal table). Null or absent: a single ranking.
+     * French label of the section of the final standings of a structured tournament, once its
+     * tables have started (the 3rd-place match belongs to the principal table). Null or absent: a
+     * single ranking. The section key itself is not sent: nothing reads it.
      */
-    section?: RankingSection | null;
-    /** French label of `section`; null without section or for teams that never reached a bracket. */
     sectionLabel?: string | null;
     /**
      * True when the rank comes from the frozen last round of an up-down tournament (plate order)
