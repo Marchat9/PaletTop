@@ -1,3 +1,4 @@
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Training } from 'src/entities/training.entity';
@@ -60,12 +61,15 @@ function makeService(stored: StoredSeason[] = [], firstSessionDay: string | null
         trainingRepo as unknown as TrainingRepository,
         adminPassword as unknown as AdminPasswordService,
     );
+    const cache = new TrainingClubRankingCache();
+    const invalidate = vi.spyOn(cache, 'invalidate');
     const service = new TrainingSeasonsService(
         authService,
         manualSeasonRepo as unknown as TrainingManualSeasonRepository,
         sessionRepo as unknown as TrainingSessionRepository,
+        cache,
     );
-    return { service, manualSeasonRepo, rows };
+    return { service, manualSeasonRepo, rows, invalidate };
 }
 
 describe('TrainingSeasonsService', () => {
@@ -213,6 +217,18 @@ describe('TrainingSeasonsService', () => {
             expect(manualSeasonRepo.save).not.toHaveBeenCalled();
         });
 
+        it('drops the club ranking of the training: its seasons changed', async () => {
+            const { service, invalidate } = makeService([]);
+
+            await service.startManualSeason('CLUB-1', 'secret', {
+                startsOn: '2026-11-15',
+                endsOn: null,
+                name: 'Hiver',
+            });
+
+            expect(invalidate).toHaveBeenCalledTimes(1);
+        });
+
         it('ends the running manual season the day before', async () => {
             const { service, rows } = makeService([
                 { name: 'Automne', startsOn: '2026-10-01', endsOn: null },
@@ -316,6 +332,16 @@ describe('TrainingSeasonsService', () => {
 
             expect(manualSeasonRepo.remove).toHaveBeenCalledTimes(1);
             expect(rows.map((row) => row.name)).toEqual(['Automne']);
+        });
+
+        it('drops the club ranking when going back to automatic seasons', async () => {
+            const { service, invalidate } = makeService([
+                { name: 'Automne', startsOn: '2026-10-01', endsOn: null },
+            ]);
+
+            await service.resumeAutomatic('CLUB-1', 'secret');
+
+            expect(invalidate).toHaveBeenCalledTimes(1);
         });
 
         it('refuses when already automatic', async () => {

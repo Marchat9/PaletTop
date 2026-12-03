@@ -1,3 +1,4 @@
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { describe, expect, it, vi } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { Training } from 'src/entities/training.entity';
@@ -135,6 +136,7 @@ function makeService(memberTrainingId = 'T', history: TrainingMatch[] = matches)
         {} as never,
         {} as never,
     );
+    const cache = new TrainingClubRankingCache();
     const service = new TrainingStatsService(
         memberRepo as never,
         sessionRepo as never,
@@ -142,9 +144,11 @@ function makeService(memberTrainingId = 'T', history: TrainingMatch[] = matches)
         seasonsService as never,
         authService as never,
         participantViewService,
+        cache,
     );
     return {
         service,
+        cache,
         memberRepo,
         sessionRepo,
         matchRepo,
@@ -245,6 +249,49 @@ describe('TrainingStatsService.getMemberStats', () => {
 
         expect(stats.clubRank).toBeNull();
         expect(stats.clubSize).toBe(0);
+    });
+});
+
+describe('TrainingStatsService club ranking cache', () => {
+    it('stores the club ranking it derived, for the next reader of the same club and season', async () => {
+        const { service, cache } = makeService();
+
+        await service.getMemberStats(training, 'ME');
+
+        const stored = cache.get('T', THIS_SEASON);
+        expect(stored?.entries.map((entry) => entry.memberId)).toEqual(['O', 'ME']);
+    });
+
+    it('takes the club rank from the cache when it holds the ranking', async () => {
+        const { service, cache } = makeService();
+        cache.set(
+            'T',
+            THIS_SEASON,
+            {
+                entries: [{ memberId: 'ME', name: 'Name ME', wins: 9 }, { memberId: 'O' }] as never,
+                sessionCount: 1,
+                lastSessionDate: null,
+            },
+            cache.ticket(),
+        );
+
+        const stats = await service.getMemberStats(training, 'ME');
+
+        expect(stats.clubRank).toBe(1);
+        expect(stats.clubSize).toBe(2);
+    });
+
+    it('does not store a ranking invalidated while the history was being read', async () => {
+        const { service, cache, matchRepo } = makeService();
+        const read = matchRepo.findValidatedBySessions.getMockImplementation();
+        matchRepo.findValidatedBySessions.mockImplementation((ids: string[]) => {
+            cache.invalidate('T');
+            return read?.(ids) ?? Promise.resolve([]);
+        });
+
+        await service.getMemberStats(training, 'ME');
+
+        expect(cache.get('T', THIS_SEASON)).toBeNull();
     });
 });
 

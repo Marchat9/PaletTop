@@ -1,3 +1,4 @@
+import { TrainingClubRankingCache } from '../services/training-club-ranking-cache.service';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -32,6 +33,7 @@ export class TrainingRepository {
     constructor(
         @InjectRepository(Training)
         private readonly repo: Repository<Training>,
+        private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
     count(): Promise<number> {
@@ -133,8 +135,9 @@ export class TrainingRepository {
         return { items: items as AdminTrainingSearchItem[], total };
     }
 
-    deleteMany(ids: string[]): Promise<void> {
-        return deleteManyByIds(this.repo, ids);
+    async deleteMany(ids: string[]): Promise<void> {
+        await deleteManyByIds(this.repo, ids);
+        this.clubRankingCache.invalidate();
     }
 
     updateAdminPassword(id: string, newPasswordHash: string): Promise<void> {

@@ -15,6 +15,7 @@ import { buildClubRanking, ClubRankingFigures } from '../utils/club-ranking.util
 import { HistoryMatch, HistoryTeam } from '../utils/history-match.types';
 import { rankTrainingPlayers } from '../utils/training-ranking.utils';
 import { ALL_SEASONS_ID, findSeason, isAutomatic, TrainingSeason } from '../utils/season.utils';
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingSeasonsService } from './training-seasons.service';
 
 @Injectable()
@@ -23,6 +24,7 @@ export class TrainingLeaderboardService {
         private readonly trainingSessionRepo: TrainingSessionRepository,
         private readonly trainingMatchRepo: TrainingMatchRepository,
         private readonly trainingSeasonsService: TrainingSeasonsService,
+        private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
     async getLeaderboard(sessionCode: string): Promise<TrainingLeaderboardEntryDto[]> {
@@ -93,12 +95,19 @@ export class TrainingLeaderboardService {
         training: Training,
         season: TrainingSeason | null,
     ): Promise<ClubRankingFigures> {
+        const cached = this.clubRankingCache.get(training.id, season);
+        if (cached) {
+            return cached;
+        }
+        const ticket = this.clubRankingCache.ticket();
         const sessionIds = await this.trainingSessionRepo.findIdsByTrainingBetween(
             training.id,
             season?.from ?? null,
             season?.to ?? null,
         );
-        return this.clubFigures(sessionIds);
+        const figures = await this.clubFigures(sessionIds);
+        this.clubRankingCache.set(training.id, season, figures, ticket);
+        return figures;
     }
 
     private async clubEntries(sessionIds: string[]): Promise<TrainingClubLeaderboardEntryDto[]> {

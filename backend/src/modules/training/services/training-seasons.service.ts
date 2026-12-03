@@ -16,6 +16,7 @@ import {
     seasonNumber,
     TrainingSeason,
 } from '../utils/season.utils';
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingAuthService } from './training-auth.service';
 
 export interface ResolvedSeason {
@@ -45,6 +46,7 @@ export class TrainingSeasonsService {
         private readonly trainingAuthService: TrainingAuthService,
         private readonly manualSeasonRepo: TrainingManualSeasonRepository,
         private readonly trainingSessionRepo: TrainingSessionRepository,
+        private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
     /**
@@ -150,6 +152,7 @@ export class TrainingSeasonsService {
             }),
         );
         await this.manualSeasonRepo.saveAll(changes);
+        this.clubRankingCache.invalidate(training.id);
         if (cut) {
             this.logger.log(
                 `Manual season ${latest.name} of training ${code} now ends on ${latest.endsOn}`,
@@ -177,6 +180,8 @@ export class TrainingSeasonsService {
             throw new BadRequestException('Les saisons sont déjà automatiques.');
         }
 
+        // Whichever branch, the seasons change (invalidated even if the write fails: harmless).
+        this.clubRankingCache.invalidate(training.id);
         const today = todayInParis();
         if (running.startsOn >= today) {
             await this.manualSeasonRepo.remove(running);

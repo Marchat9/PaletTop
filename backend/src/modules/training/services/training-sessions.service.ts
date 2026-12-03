@@ -33,6 +33,7 @@ import {
 import { TrainingMember } from 'src/entities/training-member.entity';
 import { TrainingSession } from 'src/entities/training-session.entity';
 import { TrainingAuthService } from './training-auth.service';
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingSessionAuthService } from './training-session-auth.service';
 import { TrainingRealtimeGateway } from '../training-realtime.gateway';
 
@@ -54,6 +55,7 @@ export class TrainingSessionsService {
         private readonly trainingSessionAuthService: TrainingSessionAuthService,
         private readonly trainingRealtimeGateway: TrainingRealtimeGateway,
         private readonly trainingRoundRepo: TrainingRoundRepository,
+        private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
     async create(
@@ -119,6 +121,7 @@ export class TrainingSessionsService {
         // Idempotent: closing an already closed session must not overwrite its original closedAt.
         if (session.status !== TrainingSessionStatus.CLOSED) {
             await this.closeWithCurrentRound(session);
+            this.clubRankingCache.invalidate(session.training?.id);
             this.logger.log(`Training session ${sessionCode} closed by the admin`);
             this.trainingRealtimeGateway.emitSessionUpdatedFrom(session);
         }

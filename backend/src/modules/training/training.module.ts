@@ -28,6 +28,7 @@ import { TrainingTeamMemberRepository } from './repositories/training-team-membe
 import { TrainingTeamRepository } from './repositories/training-team.repository';
 import { TrainingRepository } from './repositories/training.repository';
 import { TrainingAutoCloseService } from './services/training-auto-close.service';
+import { TrainingClubRankingCache } from './services/training-club-ranking-cache.service';
 import { TrainingCleanupService } from './services/training-cleanup.service';
 import { TrainingAuthService } from './services/training-auth.service';
 import { TrainingLeaderboardService } from './services/training-leaderboard.service';
@@ -82,6 +83,7 @@ import { TrainingRealtimeGateway } from './training-realtime.gateway';
         TrainingTeamsService,
         TrainingRoundsService,
         TrainingScoreService,
+        TrainingClubRankingCache,
         TrainingLeaderboardService,
         TrainingSeasonsService,
         TrainingStatsService,

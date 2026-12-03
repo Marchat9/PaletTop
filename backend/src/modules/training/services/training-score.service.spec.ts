@@ -1,3 +1,4 @@
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { describe, expect, it, vi } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import { TrainingMatch } from 'src/entities/training-match.entity';
@@ -16,6 +17,7 @@ function makeService(
         code: '1234',
         status,
         pointsPerGame: 13,
+        training: { id: 'club-1' },
     } as unknown as TrainingSession;
 
     const gateway = {
@@ -33,15 +35,19 @@ function makeService(
         areOthersValidatedInRound: vi.fn(() => Promise.resolve(othersValidated)),
     };
 
+    const cache = new TrainingClubRankingCache();
+    const invalidate = vi.spyOn(cache, 'invalidate');
+
     const service = new TrainingScoreService(
         matchRepo as never,
         { touchLastActivity: vi.fn() } as never,
         { findWithAdminAuth: vi.fn(() => Promise.resolve(session)) } as never,
         leaderboardService as never,
         gateway as never,
+        cache,
     );
 
-    return { service, gateway, leaderboardService, matchRepo };
+    return { service, gateway, leaderboardService, matchRepo, invalidate };
 }
 
 function match(overrides: Partial<TrainingMatch>): TrainingMatch {
@@ -87,6 +93,34 @@ describe('TrainingScoreService.adminUpdateScore', () => {
         await service.adminUpdateScore('1234', 'm1', 'pwd', 8, 5);
 
         expect(gateway.emitLeaderboardUpdated).not.toHaveBeenCalled();
+    });
+});
+
+describe('TrainingScoreService club ranking cache', () => {
+    it('drops the club ranking when a score validates the match', async () => {
+        const { service, invalidate } = makeService(match({ status: MatchStatus.ONGOING }));
+
+        await service.adminUpdateScore('1234', 'm1', 'pwd', 13, 5);
+
+        expect(invalidate).toHaveBeenCalledWith('club-1');
+    });
+
+    it('drops it too when a correction reopens a validated match', async () => {
+        const { service, invalidate } = makeService(
+            match({ status: MatchStatus.VALIDATED, scoreA: 13, scoreB: 5, finishedAt: new Date() }),
+        );
+
+        await service.adminUpdateScore('1234', 'm1', 'pwd', 10, 5);
+
+        expect(invalidate).toHaveBeenCalledWith('club-1');
+    });
+
+    it('keeps it while the match stays unvalidated: the ranking did not move', async () => {
+        const { service, invalidate } = makeService(match({ status: MatchStatus.ONGOING }));
+
+        await service.adminUpdateScore('1234', 'm1', 'pwd', 8, 5);
+
+        expect(invalidate).not.toHaveBeenCalled();
     });
 });
 
@@ -207,6 +241,7 @@ describe('TrainingScoreService.updateScore against a stale score', () => {
             {} as never,
             { getLeaderboardBySessionId: vi.fn(() => Promise.resolve([])) } as never,
             { emitMatchUpdated: vi.fn(), emitLeaderboardUpdated: vi.fn() } as never,
+            new TrainingClubRankingCache(),
         );
         return { service, matchRepo };
     }

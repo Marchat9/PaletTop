@@ -1,3 +1,4 @@
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { Training } from 'src/entities/training.entity';
@@ -62,6 +63,9 @@ function makeService(openSessionCodes: string[] = [], adminMemberId: string | nu
     const leaderboardService = { getLeaderboardBySessionId: vi.fn(() => Promise.resolve([])) };
     const gateway = { emitSessionUpdatedFrom: vi.fn(), emitLeaderboardUpdated: vi.fn() };
 
+    const cache = new TrainingClubRankingCache();
+    const invalidate = vi.spyOn(cache, 'invalidate');
+
     const service = new TrainingsService(
         trainingRepo as never,
         memberRepo as never,
@@ -71,10 +75,12 @@ function makeService(openSessionCodes: string[] = [], adminMemberId: string | nu
         gateway as never,
         dataSource as never,
         adminPassword as never,
+        cache,
     );
 
     return {
         service,
+        invalidate,
         manager,
         participantUpdate,
         sessionRepo,
@@ -303,5 +309,29 @@ describe('TrainingsService.setAdminMember', () => {
         const result = await service.removeMember('CLUB-1', 'member-1', PASSWORD);
 
         expect(result.adminMemberId).toBeNull();
+    });
+});
+
+describe('TrainingsService club ranking cache', () => {
+    it('drops the club ranking when a member is added, renamed or removed', async () => {
+        const { service, invalidate } = makeService();
+
+        await service.addMember('CLUB-1', { password: PASSWORD, name: 'Léa' });
+        await service.renameMember('CLUB-1', 'member-1', {
+            password: PASSWORD,
+            name: 'Thomas Martin',
+        });
+        await service.removeMember('CLUB-1', 'member-1', PASSWORD);
+
+        expect(invalidate).toHaveBeenCalledTimes(3);
+        expect(invalidate).toHaveBeenCalledWith('training-1');
+    });
+
+    it('keeps it when a member code is regenerated: no result moves', async () => {
+        const { service, invalidate } = makeService();
+
+        await service.regenerateMemberCode('CLUB-1', 'member-1', PASSWORD);
+
+        expect(invalidate).not.toHaveBeenCalled();
     });
 });
