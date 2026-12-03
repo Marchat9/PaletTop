@@ -181,14 +181,12 @@ export class TournamentsService {
         tournamentCode: string,
         teamCode: string,
     ): Promise<Tournament> {
+        // Teams only. The player gets the rounds and the matches from their own endpoints (sessions,
+        // team match, history): sending them here too made this response grow with every round,
+        // each match being serialised three times (tournament, rounds, team).
         const tournament = await this.tournamentRepo.findWithRelations(
             { code: tournamentCode },
-            {
-                withTeams: true,
-                withMatches: true,
-                withMatchesInTeams: true,
-                withSessions: true,
-            },
+            { withTeams: true },
         );
 
         if (!tournament || !tournament.teams.some((team: Team) => team.code === teamCode)) {
@@ -198,20 +196,16 @@ export class TournamentsService {
             throw new NotFoundException('Tournoi ou équipe introuvable');
         }
 
-        const teamMatches =
-            tournament.matches?.filter((match) => {
-                const isTeamA = match.teamA.code === teamCode;
-                const isTeamB = match.teamB?.code === teamCode;
-                return isTeamA || isTeamB;
-            }) ?? [];
-
-        const securedTeams = tournament.teams.map((team: Team) => ({
-            ...team,
-            code: team.code === teamCode ? team.code : null,
-            matches: team.code === teamCode ? teamMatches : null,
-        }));
+        // The player's own team in full; the others reduced to what identifies them: neither their
+        // code (the proof asked at validation) nor their players leave the server.
+        const securedTeams = tournament.teams.map((team: Team) =>
+            team.code === teamCode ? team : { id: team.id, name: team.name, players: [] },
+        );
 
         tournament.teams = securedTeams as unknown as Team[];
+        // Whatever the loading does, a player's response never carries the matches.
+        Reflect.deleteProperty(tournament, 'matches');
+        Reflect.deleteProperty(tournament, 'matchsSessions');
         return sanitizeTournament(tournament);
     }
 

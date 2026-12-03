@@ -200,3 +200,106 @@ describe('TournamentsService max consolations', () => {
         });
     });
 });
+
+describe('TournamentsService.findByTournamentCodeAndTeamCode', () => {
+    function build(tournament: object | null) {
+        const findWithRelations = vi.fn(async () => tournament);
+        const service = new TournamentsService(
+            { findWithRelations } as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        );
+        return { service, findWithRelations };
+    }
+
+    function stored() {
+        return {
+            id: 'T1',
+            code: 'OPEN',
+            name: 'Open',
+            adminPassword: 'secret-hash',
+            // Loaded entities hold their matches and sessions when asked for: never for a player.
+            matches: [{ id: 'm1' }],
+            matchsSessions: [{ id: 's1', matches: [{ id: 'm1' }] }],
+            teams: [
+                {
+                    id: 'a',
+                    code: '1111',
+                    name: 'Les Rouges',
+                    club: 'Club 1',
+                    players: [{ id: 'p1', name: 'Ana' }],
+                },
+                {
+                    id: 'b',
+                    code: '2222',
+                    name: 'Les Bleus',
+                    club: 'Club 2',
+                    players: [{ id: 'p2', name: 'Bob' }],
+                },
+            ],
+        };
+    }
+
+    it('loads the teams only: neither the matches nor the sessions of the tournament', async () => {
+        const { service, findWithRelations } = build(stored());
+
+        await service.findByTournamentCodeAndTeamCode('OPEN', '1111');
+
+        expect(findWithRelations).toHaveBeenCalledWith({ code: 'OPEN' }, { withTeams: true });
+    });
+
+    it('sends the own team in full, with its code', async () => {
+        const { service } = build(stored());
+
+        const result = await service.findByTournamentCodeAndTeamCode('OPEN', '1111');
+
+        expect(result.teams[0]).toMatchObject({
+            id: 'a',
+            code: '1111',
+            name: 'Les Rouges',
+            players: [{ id: 'p1', name: 'Ana' }],
+        });
+    });
+
+    it('reduces the other teams to their id and name, without code nor players', async () => {
+        const { service } = build(stored());
+
+        const result = await service.findByTournamentCodeAndTeamCode('OPEN', '1111');
+
+        expect(result.teams[1]).toEqual({ id: 'b', name: 'Les Bleus', players: [] });
+        expect(JSON.stringify(result)).not.toMatch(/2222|Bob|Club 2/);
+    });
+
+    it('sends no match, however many the tournament holds', async () => {
+        const { service } = build(stored());
+
+        const result = await service.findByTournamentCodeAndTeamCode('OPEN', '1111');
+
+        expect(result.matches).toBeUndefined();
+        expect(result.matchsSessions).toBeUndefined();
+        expect(JSON.stringify(result)).not.toContain('"matches"');
+    });
+
+    it('never sends the admin password hash', async () => {
+        const { service } = build(stored());
+
+        const result = await service.findByTournamentCodeAndTeamCode('OPEN', '1111');
+
+        expect(JSON.stringify(result)).not.toContain('secret-hash');
+    });
+
+    it('refuses an unknown tournament or an unknown team code', async () => {
+        await expect(
+            build(null).service.findByTournamentCodeAndTeamCode('NOPE', '1111'),
+        ).rejects.toThrow('Tournoi ou équipe introuvable');
+        await expect(
+            build(stored()).service.findByTournamentCodeAndTeamCode('OPEN', '9999'),
+        ).rejects.toThrow('Tournoi ou équipe introuvable');
+    });
+});
