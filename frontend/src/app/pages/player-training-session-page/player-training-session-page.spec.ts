@@ -556,13 +556,12 @@ describe('PlayerTrainingSessionPage', () => {
     expect(fixture.componentInstance.matchTitle()).toBe('Au repos ce round');
   });
 
-  // A match still to validate stays on screen after closing, titled as the last match.
-  it('parle du dernier match à valider une fois la séance close', () => {
+  it('ne titre aucun match une fois la séance close, même avec un score saisi', () => {
     const ended = buildCurrentMatch();
     ended.match!.status = 'ENDED';
     const { fixture } = setup(ended, { ...buildSession(), status: 'CLOSED' });
 
-    expect(fixture.componentInstance.matchTitle()).toBe('Dernier match');
+    expect(fixture.componentInstance.matchTitle()).toBeNull();
   });
 
   // A match in progress (or already validated) has nothing left to do once the session is closed:
@@ -617,7 +616,6 @@ describe('PlayerTrainingSessionPage', () => {
     const element: HTMLElement = fixture.nativeElement;
 
     expect(fixture.componentInstance.isSessionClosed()).toBe(true);
-    expect(fixture.componentInstance.canStillValidate()).toBe(false);
     expect(fixture.componentInstance.cardMatch()).toBeNull();
     expect(fixture.componentInstance.matchTitle()).toBeNull();
     expect(fixture.componentInstance.cardEmptyTone()).toBe('neutral');
@@ -628,13 +626,15 @@ describe('PlayerTrainingSessionPage', () => {
     expect(element.querySelector('app-status-pill')?.textContent).toContain('Séance annulée');
   });
 
-  it('laisse valider un score déjà saisi après la clôture', () => {
+  // Closing validates the scored matches on the server: nothing is left to confirm for the player.
+  it('shows no match to validate once the session is closed', () => {
     const ended = buildCurrentMatch();
     ended.match!.status = 'ENDED';
     const { fixture } = setup(ended, { ...buildSession(), status: 'CLOSED' });
 
-    expect(fixture.componentInstance.canStillValidate()).toBe(true);
-    expect(fixture.nativeElement.querySelector('.match-card__validate')).not.toBeNull();
+    expect(fixture.componentInstance.cardMatch()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.match-card__validate')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.session-closed')).toBeNull();
   });
 
   it("n'affiche aucun match quand le joueur est au repos", () => {

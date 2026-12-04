@@ -18,6 +18,18 @@ export function hasUnfinishedMatch(round: RoundMatchesState): boolean {
 }
 
 /**
+ * A match still to be played: not begun or in progress (a bye needs no play). A scored match
+ * awaiting validation (ENDED) is not one: its score is entered, only the confirmation is missing.
+ */
+export function hasUnplayedMatch(round: RoundMatchesState): boolean {
+    return round.matches.some(
+        (match) =>
+            !match.isBye &&
+            (match.status === MatchStatus.PENDING || match.status === MatchStatus.ONGOING),
+    );
+}
+
+/**
  * A round drawn and then abandoned: it has matches to play and none of them has begun (a bye is
  * decided by the draw, it does not count). Nothing played is lost by deleting it.
  */

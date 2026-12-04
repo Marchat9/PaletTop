@@ -24,7 +24,6 @@ import {
   PlayerStatTile,
   PlayerValidationCopy,
 } from 'src/app/models/player-match-view.model';
-import { AnimateOnChangeDirective } from 'src/app/shared/animate-on-change/animate-on-change.directive';
 import { BackLink } from 'src/app/shared/back-link/back-link';
 import { Icon } from 'src/app/shared/icon/icon';
 import { PlayerMatchCard } from 'src/app/shared/player-match-card/player-match-card';
@@ -116,7 +115,6 @@ import {
     BackLink,
     Button,
     Icon,
-    AnimateOnChangeDirective,
     PlayerMatchCard,
     PlayerMatchHistory,
     PageState,
@@ -241,19 +239,12 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
 
   /**
    * What the match card actually shows. It falls back to its empty state - the projected message -
-   * when the player has left, and when the session is closed with nothing left to validate (a match
-   * still in progress or already validated). An ENDED match stays visible so its score can still be
-   * confirmed after closing.
+   * when the player has left and when the session is over: closing validates the scored matches, so
+   * nothing is left to play or to confirm.
    */
-  public readonly cardMatch = computed(() => {
-    if (this.hasLeft()) {
-      return null;
-    }
-    if (this.isSessionClosed() && !this.canStillValidate()) {
-      return null;
-    }
-    return this.matchView();
-  });
+  public readonly cardMatch = computed(() =>
+    this.hasLeft() || this.isSessionClosed() ? null : this.matchView(),
+  );
 
   /** The other players of my team this round: the partner changes at every generation. */
   public readonly partners = computed(() => {
@@ -308,14 +299,12 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
 
   /** The title announces what the card really shows. */
   public readonly matchTitle = computed(() => {
-    if (this.hasLeft() || this.isSessionCancelled()) {
+    // Nothing to show once the session is over: closing validated the scored matches.
+    if (this.hasLeft() || this.isSessionClosed()) {
       return null;
     }
     if (this.isSittingOut()) {
       return 'Au repos ce round';
-    }
-    if (this.isSessionClosed()) {
-      return this.cardMatch() ? 'Dernier match' : null;
     }
     return this.matchView()?.status === 'PENDING' ? 'Prochain match' : 'Match en cours';
   });
@@ -336,15 +325,6 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
       { key: 'club-rank', label: 'Club', value: this.myClubRankLabel(), clickable: true },
     ];
   });
-
-  /**
-   * Closed session: the server now refuses to start a match or to record a score, but still accepts
-   * the validation of a score already entered. The banner says so to the player, whose match stays
-   * on screen.
-   */
-  public readonly canStillValidate = computed(
-    () => this.session()?.status === 'CLOSED' && this.match()?.status === 'ENDED',
-  );
 
   /** The end of a played session is celebrated, not a cancelled one nor a departure. */
   public readonly cardEmptyTone = computed<PlayerMatchEmptyTone>(() =>
