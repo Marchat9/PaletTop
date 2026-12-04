@@ -1,3 +1,4 @@
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { TrainingMember } from 'src/entities/training-member.entity';
@@ -64,6 +65,8 @@ function makeService(
         findLatestBySession: vi.fn(() => Promise.resolve(latestRound)),
         closeRound: vi.fn(() => Promise.resolve()),
     };
+    const cache = new TrainingClubRankingCache();
+    const invalidate = vi.spyOn(cache, 'invalidate');
     const service = new TrainingSessionsService(
         sessionRepo as never,
         participantRepo as never,
@@ -76,9 +79,10 @@ function makeService(
         { findWithAdminAuth: vi.fn(() => Promise.resolve(session)) } as never,
         { emitSessionUpdatedFrom: vi.fn() } as never,
         roundRepo as never,
+        cache,
     );
 
-    return { service, session, participantRepo, sessionRepo, roundRepo };
+    return { service, session, participantRepo, sessionRepo, roundRepo, invalidate };
 }
 
 describe('TrainingSessionsService.checkin', () => {
@@ -200,6 +204,7 @@ describe('TrainingSessionsService.create', () => {
             {} as never,
             {} as never,
             {} as never,
+            new TrainingClubRankingCache(),
         );
 
         await expect(service.create('CLUB', { password: 'pw' } as never)).rejects.toBeInstanceOf(
@@ -249,6 +254,18 @@ describe('TrainingSessionsService.close', () => {
         expect(roundRepo.closeRound).toHaveBeenCalledWith('round-2');
         expect(sessionRepo.closeSession).toHaveBeenCalled();
         expect(closed.status).toBe(TrainingSessionStatus.CLOSED);
+    });
+
+    it('drops the club ranking of the training once closed, not when already closed', async () => {
+        const { service, invalidate, session } = makeService([]);
+
+        await service.close('1234', 'pw');
+        expect(invalidate).toHaveBeenCalledWith('training-1');
+
+        invalidate.mockClear();
+        await service.close('1234', 'pw');
+        expect(session.status).toBe(TrainingSessionStatus.CLOSED);
+        expect(invalidate).not.toHaveBeenCalled();
     });
 
     it('refuses to close the session while a match of the round is not validated', async () => {

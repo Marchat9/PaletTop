@@ -11,6 +11,7 @@ import { assertSessionOpen } from '../utils/session-guard.utils';
 import { ExpectedScore, isSameScore, staleScoreError } from 'src/utils/score-conflict.util';
 import { TrainingSessionAuthService } from './training-session-auth.service';
 import { TrainingLeaderboardService } from './training-leaderboard.service';
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingRealtimeGateway } from '../training-realtime.gateway';
 
 const NOT_VALIDATED = [MatchStatus.PENDING, MatchStatus.ONGOING, MatchStatus.ENDED];
@@ -25,6 +26,7 @@ export class TrainingScoreService {
         private readonly trainingSessionAuthService: TrainingSessionAuthService,
         private readonly trainingLeaderboardService: TrainingLeaderboardService,
         private readonly trainingRealtimeGateway: TrainingRealtimeGateway,
+        private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
     async startMatch(
@@ -53,7 +55,7 @@ export class TrainingScoreService {
             this.trainingSessionRepo.touchLastActivity(session.id),
         ]);
         this.logger.log(`Match ${matchId} started (training session: ${sessionCode})`);
-        return this.emitMatchUpdate(sessionCode, session.id, saved);
+        return this.emitMatchUpdate(sessionCode, session, saved);
     }
 
     async updateScore(
@@ -129,7 +131,7 @@ export class TrainingScoreService {
                 `Match ${matchId} ended ${scoreA}-${scoreB} (training session: ${sessionCode})`,
             );
         }
-        return this.emitMatchUpdate(sessionCode, session.id, match);
+        return this.emitMatchUpdate(sessionCode, session, match);
     }
 
     async validateMatch(
@@ -196,7 +198,7 @@ export class TrainingScoreService {
         this.logger.log(
             `Match ${matchId} validated ${match.scoreA}-${match.scoreB} (training session: ${sessionCode})`,
         );
-        return this.emitMatchUpdate(sessionCode, session.id, match);
+        return this.emitMatchUpdate(sessionCode, session, match);
     }
 
     async adminUpdateScore(
@@ -254,22 +256,25 @@ export class TrainingScoreService {
         // Reopening a validated match removes its points from the leaderboard: it must be
         // rebroadcast on the way out of VALIDATED too, not only on the way in - otherwise clients
         // keep showing points that no longer count.
-        return this.emitMatchUpdate(sessionCode, session.id, saved, wasValidated);
+        return this.emitMatchUpdate(sessionCode, session, saved, wasValidated);
     }
 
     private async emitMatchUpdate(
         sessionCode: string,
-        sessionId: string,
+        session: TrainingSession,
         match: TrainingMatch,
         wasValidated = false,
     ): Promise<TrainingMatchDto> {
         const dto = toTrainingMatchDto(match);
         this.trainingRealtimeGateway.emitMatchUpdated(sessionCode, dto);
         if (match.status === MatchStatus.VALIDATED || wasValidated) {
-            // sessionId reused from the session already loaded by the caller: no need to resolve it
-            // by code just for its id.
-            const leaderboard =
-                await this.trainingLeaderboardService.getLeaderboardBySessionId(sessionId);
+            // The club ranking just moved (a match validated, or a validated one reopened).
+            this.clubRankingCache.invalidate(session.training?.id);
+            // The session already loaded by the caller is reused: no need to resolve it by code
+            // just for its id.
+            const leaderboard = await this.trainingLeaderboardService.getLeaderboardBySessionId(
+                session.id,
+            );
             this.trainingRealtimeGateway.emitLeaderboardUpdated(sessionCode, leaderboard);
             await this.emitClubLeaderboardIfRoundOver(sessionCode, match);
         }

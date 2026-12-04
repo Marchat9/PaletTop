@@ -1,3 +1,4 @@
+import { TrainingClubRankingCache } from '../services/training-club-ranking-cache.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, In, LessThan, Repository, UpdateResult } from 'typeorm';
@@ -16,6 +17,7 @@ export class TrainingSessionRepository {
     constructor(
         @InjectRepository(TrainingSession)
         private readonly repo: Repository<TrainingSession>,
+        private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
     create(data: Partial<TrainingSession>): TrainingSession {
@@ -151,6 +153,8 @@ export class TrainingSessionRepository {
     async deleteMany(ids: string[]): Promise<void> {
         if (!ids.length) return;
         await this.repo.delete(ids);
+        // Their matches leave every club ranking; the club of each is not known here.
+        this.clubRankingCache.invalidate();
     }
 
     findAllByIdsWithRelations(ids: string[]): Promise<TrainingSession[]> {

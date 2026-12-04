@@ -22,6 +22,7 @@ import { TrainingRealtimeGateway } from '../training-realtime.gateway';
 import { TrainingAuthService } from './training-auth.service';
 import { sameName } from '../utils/same-name.utils';
 import { generateNumericCode } from 'src/utils/numeric-code.util';
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingLeaderboardService } from './training-leaderboard.service';
 import { AdminPasswordService } from 'src/modules/admin-password/admin-password.service';
 
@@ -38,6 +39,7 @@ export class TrainingsService {
         private readonly trainingRealtimeGateway: TrainingRealtimeGateway,
         @InjectDataSource() private readonly dataSource: DataSource,
         private readonly adminPassword: AdminPasswordService,
+        private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
     async create(dto: CreateTrainingDto): Promise<AdminTrainingDto> {
@@ -76,6 +78,7 @@ export class TrainingsService {
         });
         const saved = await this.trainingMemberRepo.save(member);
         training.members = [...training.members, saved];
+        this.clubRankingCache.invalidate(training.id);
         this.logger.log(`Member '${saved.name}' added to training '${code}'`);
         return toAdminTrainingDto(training);
     }
@@ -106,6 +109,7 @@ export class TrainingsService {
                 .execute();
         });
         member.name = dto.name;
+        this.clubRankingCache.invalidate(training.id);
         this.logger.log(`Member '${previousName}' renamed to '${dto.name}' in training '${code}'`);
 
         await this.broadcastRenameToOpenSessions(member.id);
@@ -123,6 +127,7 @@ export class TrainingsService {
         // so comparing .id afterwards no longer works (always undefined).
         training.members = training.members.filter((m) => m.id !== memberId);
         await this.trainingMemberRepo.remove(member);
+        this.clubRankingCache.invalidate(training.id);
         // The database has cleared the link (ON DELETE SET NULL): same thing in the response.
         if (training.adminMemberId === memberId) {
             training.adminMemberId = null;

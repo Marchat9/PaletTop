@@ -13,6 +13,7 @@ import { toParisDate } from '../utils/paris-date.utils';
 import { TrainingSeason } from '../utils/season.utils';
 import { competitionRanks } from '../utils/training-ranking.utils';
 import { TrainingAuthService } from './training-auth.service';
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingParticipantViewService } from './training-participant-view.service';
 import { TrainingSeasonsService } from './training-seasons.service';
 
@@ -27,6 +28,7 @@ export class TrainingStatsService {
         private readonly trainingSeasonsService: TrainingSeasonsService,
         private readonly trainingAuthService: TrainingAuthService,
         private readonly participantViewService: TrainingParticipantViewService,
+        private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
     /** Statistics of a roster member, for the training admin (password checked first). */
@@ -93,6 +95,8 @@ export class TrainingStatsService {
             defaultDay,
         );
 
+        // Taken before the read: an invalidation meanwhile keeps the ranking out of the cache.
+        const ticket = this.clubRankingCache.ticket();
         // The whole history is read once, flat: the season, the club ranking and the badges are
         // all derived from it in memory.
         const allSessionIds = await this.trainingSessionRepo.findIdsByTrainingBetween(
@@ -105,7 +109,12 @@ export class TrainingStatsService {
         const periodSessions = allSessions.filter((session) => isInSeason(session, season));
         const periodIds = new Set(periodSessions.map((session) => session.id));
         const periodMatches = allMatches.filter((match) => periodIds.has(match.session.id));
-        const clubRanking = buildClubRanking(periodMatches).entries;
+        const cachedRanking = this.clubRankingCache.get(training.id, season);
+        const clubFigures = cachedRanking ?? buildClubRanking(periodMatches);
+        if (!cachedRanking) {
+            this.clubRankingCache.set(training.id, season, clubFigures, ticket);
+        }
+        const clubRanking = clubFigures.entries;
 
         const history = collectMemberHistory(member.id, allMatches, allSessions);
         const clubIndex = clubRanking.findIndex((entry) => entry.memberId === member.id);

@@ -1,3 +1,4 @@
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Training } from 'src/entities/training.entity';
 import { TrainingMatch } from 'src/entities/training-match.entity';
@@ -34,6 +35,7 @@ function makeService(historyMatches: TrainingMatch[]) {
         sessionRepo as never,
         matchRepo as never,
         {} as never,
+        new TrainingClubRankingCache(),
     );
     return { service, sessionRepo, matchRepo };
 }
@@ -86,6 +88,7 @@ describe('TrainingLeaderboardService.getLevelByParticipant', () => {
             sessionRepo as never,
             matchRepo as never,
             {} as never,
+            new TrainingClubRankingCache(),
         );
 
         const current = [match([player('P1', 'M1')], 11, [player('G')], 4)];
@@ -131,6 +134,7 @@ describe('TrainingLeaderboardService.getClubLeaderboard', () => {
             sessionRepo as never,
             matchRepo as never,
             seasonsService as never,
+            new TrainingClubRankingCache(),
         );
         return { service, sessionRepo, matchRepo, current };
     }
@@ -258,6 +262,7 @@ describe('TrainingLeaderboardService.getLeaderboardBySessionId', () => {
             {} as never,
             matchRepo as never,
             {} as never,
+            new TrainingClubRankingCache(),
         );
         return service.getLeaderboardBySessionId('S');
     }
@@ -373,7 +378,7 @@ describe('TrainingLeaderboardService club ranking by season', () => {
         },
     ] as TrainingMatch[];
 
-    function makeService(manualSeasons: object[] = []) {
+    function makeService(manualSeasons: object[] = [], cache = new TrainingClubRankingCache()) {
         const sessionRepo = {
             findByCodeOrThrow: vi.fn((code: string) =>
                 Promise.resolve(sessions.find((session) => session.code === code)),
@@ -409,11 +414,13 @@ describe('TrainingLeaderboardService club ranking by season', () => {
             authService as never,
             manualSeasonRepo as never,
             sessionRepo as never,
+            new TrainingClubRankingCache(),
         );
         return new TrainingLeaderboardService(
             sessionRepo as never,
             matchRepo as never,
             seasonsService,
+            cache,
         );
     }
 
@@ -454,6 +461,23 @@ describe('TrainingLeaderboardService club ranking by season', () => {
             ['Jean', 1, 2],
             ['Marie', 1, 2],
         ]);
+    });
+
+    it('serves the admin club ranking from the cache until it is invalidated', async () => {
+        const cache = new TrainingClubRankingCache();
+        const stored = vi.spyOn(cache, 'set');
+        const service = makeService([], cache);
+
+        const first = await service.getClubRankingForAdmin('CLUB-1', 'secret');
+        const second = await service.getClubRankingForAdmin('CLUB-1', 'secret');
+
+        expect(stored).toHaveBeenCalledTimes(1);
+        expect(second.entries).toBe(first.entries);
+
+        cache.invalidate('T');
+        await service.getClubRankingForAdmin('CLUB-1', 'secret');
+
+        expect(stored).toHaveBeenCalledTimes(2);
     });
 
     it('admin club ranking defaults to the newest season, automatic', async () => {
