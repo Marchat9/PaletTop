@@ -446,9 +446,11 @@ describe('TrainingLeaderboardService club ranking by season', () => {
     it('club ranking with "all" counts every session', async () => {
         const service = makeService();
 
-        const ranking = await service.getClubRanking(training, null);
+        const ranking = await service.getClubRankingForAdmin('CLUB-1', 'secret', 'all');
 
-        expect(ranking.map((entry) => [entry.memberId, entry.wins, entry.sessionsPlayed])).toEqual([
+        expect(
+            ranking.entries.map((entry) => [entry.memberId, entry.wins, entry.sessionsPlayed]),
+        ).toEqual([
             ['Jean', 1, 2],
             ['Marie', 1, 2],
         ]);

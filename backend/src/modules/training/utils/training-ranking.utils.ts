@@ -1,6 +1,4 @@
-import { TrainingMatch } from 'src/entities/training-match.entity';
-import { TrainingParticipant } from 'src/entities/training-participant.entity';
-import { TrainingTeam } from 'src/entities/training-team.entity';
+import { HistoryMatch, HistoryParticipant, HistoryTeam } from './history-match.types';
 
 /** Who a leaderboard line is for: a session participant, or a club roster member. */
 export interface RankedPlayer {
@@ -32,12 +30,12 @@ export interface RankedEntry extends RankedPlayer, RankingFigures {
  * per the "leaderboard by participant" product decision.
  */
 export function rankTrainingPlayers(
-    matches: TrainingMatch[],
-    creditedTo: (participant: TrainingParticipant) => RankedPlayer | null | undefined,
+    matches: Pick<HistoryMatch, 'scoreA' | 'scoreB' | 'teamA' | 'teamB'>[],
+    creditedTo: (participant: HistoryParticipant) => RankedPlayer | null | undefined,
 ): RankedEntry[] {
     const totals = new Map<string, RankedEntry>();
     const creditTeam = (
-        team: TrainingTeam,
+        team: HistoryTeam,
         score: number,
         won: boolean,
         conceded: number | null,

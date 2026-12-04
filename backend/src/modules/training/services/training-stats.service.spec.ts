@@ -5,7 +5,6 @@ import { TrainingMatch } from 'src/entities/training-match.entity';
 import { MatchStatus } from 'src/enum/status.enum';
 import { TrainingBadgeKey, TrainingSessionStatus } from 'src/enum/training.enum';
 import { TrainingBadgeDto } from '../responses/training-badge.dto';
-import { TrainingClubLeaderboardEntryDto } from '../responses/training-leaderboard.dto';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 import { TrainingSeason } from '../utils/season.utils';
 import { TrainingParticipantViewService } from './training-participant-view.service';
@@ -83,29 +82,6 @@ const matches = [
     match(OCTOBER, 'O', 'ME'),
 ];
 
-const clubRanking: TrainingClubLeaderboardEntryDto[] = [
-    {
-        memberId: 'O',
-        name: 'Name O',
-        wins: 1,
-        losses: 0,
-        points: 13,
-        pointsAgainst: 4,
-        goalAverage: 9,
-        sessionsPlayed: 1,
-    },
-    {
-        memberId: 'ME',
-        name: 'Name ME',
-        wins: 0,
-        losses: 1,
-        points: 4,
-        pointsAgainst: 13,
-        goalAverage: -9,
-        sessionsPlayed: 1,
-    },
-];
-
 function makeService(memberTrainingId = 'T', history: TrainingMatch[] = matches) {
     const memberRepo = {
         findById: vi.fn((id: string) =>
@@ -139,7 +115,6 @@ function makeService(memberTrainingId = 'T', history: TrainingMatch[] = matches)
             }),
         ),
     };
-    const leaderboardService = { getClubRanking: vi.fn(() => Promise.resolve(clubRanking)) };
     const authService = { findWithAdminAuth: vi.fn(() => Promise.resolve(training)) };
     // The real participant lookup, on a session of the training with a member and a guest.
     const participantSession = {
@@ -165,7 +140,6 @@ function makeService(memberTrainingId = 'T', history: TrainingMatch[] = matches)
         sessionRepo as never,
         matchRepo as never,
         seasonsService as never,
-        leaderboardService as never,
         authService as never,
         participantViewService,
     );
@@ -175,14 +149,13 @@ function makeService(memberTrainingId = 'T', history: TrainingMatch[] = matches)
         sessionRepo,
         matchRepo,
         seasonsService,
-        leaderboardService,
         authService,
     };
 }
 
 describe('TrainingStatsService.getMemberStats', () => {
     it('badges cover the whole history, figures only the period', async () => {
-        const { service, sessionRepo, matchRepo, leaderboardService } = makeService();
+        const { service, sessionRepo, matchRepo } = makeService();
 
         const stats = await service.getMemberStats(training, 'ME');
 
@@ -190,7 +163,6 @@ describe('TrainingStatsService.getMemberStats', () => {
         expect(sessionRepo.findIdsByTrainingBetween).toHaveBeenCalledWith('T', null, null);
         expect(matchRepo.findValidatedBySessions).toHaveBeenCalledTimes(1);
         expect(matchRepo.findValidatedBySessions).toHaveBeenCalledWith([JUNE.id, OCTOBER.id]);
-        expect(leaderboardService.getClubRanking).toHaveBeenCalledWith(training, THIS_SEASON);
 
         expect(stats.bestStreak).toBe(0);
         expect(stats.played).toBe(1);
@@ -236,11 +208,10 @@ describe('TrainingStatsService.getMemberStats', () => {
     });
 
     it('covers every session with "all"', async () => {
-        const { service, leaderboardService } = makeService();
+        const { service } = makeService();
 
         const stats = await service.getMemberStats(training, 'ME', 'all');
 
-        expect(leaderboardService.getClubRanking).toHaveBeenCalledWith(training, null);
         expect(stats.season).toBeNull();
         expect(stats.played).toBe(4);
         expect(stats.bestStreak).toBe(3);
@@ -257,14 +228,23 @@ describe('TrainingStatsService.getMemberStats', () => {
         );
     });
 
-    it('gives a null club rank to a member absent from the ranking', async () => {
-        const { service, leaderboardService } = makeService();
-        leaderboardService.getClubRanking.mockResolvedValue([clubRanking[0]]);
+    it('ranks the member in the club ranking of the period, from the same single read', async () => {
+        const { service } = makeService();
+
+        const stats = await service.getMemberStats(training, 'ME', 'all');
+
+        // Over every session ME has 3 wins, O 1: ME is first.
+        expect(stats.clubRank).toBe(1);
+        expect(stats.clubSize).toBe(2);
+    });
+
+    it('gives a null club rank to a member without a match in the period', async () => {
+        const { service } = makeService('T', [match(JUNE, 'A', 'O')]);
 
         const stats = await service.getMemberStats(training, 'ME');
 
         expect(stats.clubRank).toBeNull();
-        expect(stats.clubSize).toBe(1);
+        expect(stats.clubSize).toBe(0);
     });
 });
 
