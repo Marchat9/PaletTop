@@ -23,11 +23,12 @@ import {
 } from '../responses/training-session.dto';
 import { generateNumericCode } from 'src/utils/numeric-code.util';
 import { sameName } from '../utils/same-name.utils';
-import { assertSessionOpen } from '../utils/session-guard.utils';
+import { SESSION_CANCELLED_MESSAGE, assertSessionOpen } from '../utils/session-guard.utils';
 import { hasUnfinishedMatch } from '../utils/round-status.utils';
 import {
     TrainingParticipantStatus,
     TrainingRoundStatus,
+    TrainingSessionClosedBy,
     TrainingSessionStatus,
 } from 'src/enum/training.enum';
 import { TrainingMember } from 'src/entities/training-member.entity';
@@ -118,6 +119,11 @@ export class TrainingSessionsService {
             sessionCode,
             password,
         );
+        // A cancelled session stays cancelled: closing it would make it count again.
+        if (session.status === TrainingSessionStatus.CANCELLED) {
+            this.logger.warn(`Closing refused: training session ${sessionCode} is cancelled`);
+            throw new BadRequestException(SESSION_CANCELLED_MESSAGE);
+        }
         // Idempotent: closing an already closed session must not overwrite its original closedAt.
         if (session.status !== TrainingSessionStatus.CLOSED) {
             await this.closeWithCurrentRound(session);
@@ -136,9 +142,14 @@ export class TrainingSessionsService {
     private async closeWithCurrentRound(session: TrainingSession): Promise<void> {
         await this.closeCurrentRound(session);
         const closedAt = new Date();
-        await this.trainingSessionRepo.closeSession(session.id, closedAt);
+        await this.trainingSessionRepo.closeSession(
+            session.id,
+            closedAt,
+            TrainingSessionClosedBy.ORGANIZER,
+        );
         session.status = TrainingSessionStatus.CLOSED;
         session.closedAt = closedAt;
+        session.closedBy = TrainingSessionClosedBy.ORGANIZER;
     }
 
     /**

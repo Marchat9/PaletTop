@@ -21,6 +21,8 @@
     </app-page-state>
   } @else if (isLoading()) {
     <p class="loading">Chargement de la séance…</p>
+  } @else if (isSessionCancelled()) {
+    <app-page-state icon="event_busy" message="Cette séance a été annulée." />
   } @else if (phase() === 'waiting') {
     <app-spectator-waiting
       [code]="sessionCode"

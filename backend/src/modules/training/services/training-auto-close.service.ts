@@ -9,8 +9,9 @@ import { AppSettingsService } from 'src/modules/app-settings/app-settings.servic
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 import { TrainingRoundRepository } from '../repositories/training-round.repository';
 import { hasUnfinishedMatch, isUnstartedRound } from '../utils/round-status.utils';
-import { TrainingRoundStatus } from 'src/enum/training.enum';
+import { TrainingRoundStatus, TrainingSessionClosedBy } from 'src/enum/training.enum';
 import { TrainingRealtimeGateway } from '../training-realtime.gateway';
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingSession } from 'src/entities/training-session.entity';
 import {
     AutoCloseOutcome,
@@ -31,6 +32,7 @@ export class TrainingAutoCloseService implements OnModuleInit, OnModuleDestroy {
         private readonly trainingSessionRepo: TrainingSessionRepository,
         private readonly trainingRealtimeGateway: TrainingRealtimeGateway,
         private readonly trainingRoundRepo: TrainingRoundRepository,
+        private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
     async onModuleInit(): Promise<void> {
@@ -84,6 +86,9 @@ export class TrainingAutoCloseService implements OnModuleInit, OnModuleDestroy {
             .filter((outcome) => outcome.kind !== 'leftOpen')
             .map((outcome) => outcome.session);
         if (!closable.length) return;
+        for (const session of closable) {
+            this.clubRankingCache.invalidate(session.training?.id);
+        }
 
         const reloaded = await this.trainingSessionRepo.findAllByIdsWithRelations(
             closable.map((s) => s.id),
@@ -101,7 +106,7 @@ export class TrainingAutoCloseService implements OnModuleInit, OnModuleDestroy {
     private async closeIdleSession(session: TrainingSession): Promise<AutoCloseOutcome> {
         const outcome = await this.closeFinishedRound(session);
         if (outcome.kind !== 'leftOpen') {
-            await this.trainingSessionRepo.closeMany([session.id]);
+            await this.trainingSessionRepo.closeMany([session.id], TrainingSessionClosedBy.AUTO);
         }
         return outcome;
     }

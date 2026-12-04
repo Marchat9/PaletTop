@@ -44,6 +44,14 @@ import { SuperAdminTournamentsEffects } from './superadmin-tournaments/superadmi
 import { SuperAdminTournamentsState } from './superadmin-tournaments/superadmin-tournaments.reducer';
 import { superAdminTournamentsReducer } from './superadmin-tournaments/superadmin-tournaments.reducer';
 import { superAdminTournamentsFeatureKey } from './superadmin-tournaments/superadmin-tournaments.selectors';
+import { SuperAdminTournamentDetailEffects } from './superadmin-tournament-detail/superadmin-tournament-detail.effects';
+import { SuperAdminTournamentDetailState } from './superadmin-tournament-detail/superadmin-tournament-detail.reducer';
+import { superAdminTournamentDetailReducer } from './superadmin-tournament-detail/superadmin-tournament-detail.reducer';
+import { superAdminTournamentDetailFeatureKey } from './superadmin-tournament-detail/superadmin-tournament-detail.selectors';
+import { SuperAdminTrainingDetailEffects } from './superadmin-training-detail/superadmin-training-detail.effects';
+import { SuperAdminTrainingDetailState } from './superadmin-training-detail/superadmin-training-detail.reducer';
+import { superAdminTrainingDetailReducer } from './superadmin-training-detail/superadmin-training-detail.reducer';
+import { superAdminTrainingDetailFeatureKey } from './superadmin-training-detail/superadmin-training-detail.selectors';
 import { SuperAdminTrainingsEffects } from './superadmin-trainings/superadmin-trainings.effects';
 import { SuperAdminTrainingsState } from './superadmin-trainings/superadmin-trainings.reducer';
 import { superAdminTrainingsReducer } from './superadmin-trainings/superadmin-trainings.reducer';
@@ -52,6 +60,12 @@ import { SuperAdminClubsEffects } from './superadmin-clubs/superadmin-clubs.effe
 import { SuperAdminClubsState } from './superadmin-clubs/superadmin-clubs.reducer';
 import { superAdminClubsReducer } from './superadmin-clubs/superadmin-clubs.reducer';
 import { superAdminClubsFeatureKey } from './superadmin-clubs/superadmin-clubs.selectors';
+import { SuperAdminDashboardEffects } from './superadmin-dashboard/superadmin-dashboard.effects';
+import {
+  SuperAdminDashboardState,
+  superAdminDashboardReducer,
+} from './superadmin-dashboard/superadmin-dashboard.reducer';
+import { superAdminDashboardFeatureKey } from './superadmin-dashboard/superadmin-dashboard.selectors';
 import { SpectatorEffects } from './spectator/spectator.effects';
 import { SpectatorState } from './spectator/spectator.models';
 import { spectatorReducer } from './spectator/spectator.reducer';
@@ -84,8 +98,11 @@ export interface AppState {
   [superadminFeatureKey]: SuperAdminState;
   [metricsFeatureKey]: MetricsState;
   [superAdminTournamentsFeatureKey]: SuperAdminTournamentsState;
+  [superAdminTournamentDetailFeatureKey]: SuperAdminTournamentDetailState;
   [superAdminTrainingsFeatureKey]: SuperAdminTrainingsState;
+  [superAdminTrainingDetailFeatureKey]: SuperAdminTrainingDetailState;
   [superAdminClubsFeatureKey]: SuperAdminClubsState;
+  [superAdminDashboardFeatureKey]: SuperAdminDashboardState;
   [spectatorFeatureKey]: SpectatorState;
   [trainingFeatureKey]: TrainingState;
   [tournamentClubFeatureKey]: TournamentClubState;
@@ -105,8 +122,11 @@ export const reducers: ActionReducerMap<AppState> = {
   [superadminFeatureKey]: superadminReducer,
   [metricsFeatureKey]: metricsReducer,
   [superAdminTournamentsFeatureKey]: superAdminTournamentsReducer,
+  [superAdminTournamentDetailFeatureKey]: superAdminTournamentDetailReducer,
   [superAdminTrainingsFeatureKey]: superAdminTrainingsReducer,
+  [superAdminTrainingDetailFeatureKey]: superAdminTrainingDetailReducer,
   [superAdminClubsFeatureKey]: superAdminClubsReducer,
+  [superAdminDashboardFeatureKey]: superAdminDashboardReducer,
   [spectatorFeatureKey]: spectatorReducer,
   [trainingFeatureKey]: trainingReducer,
   [tournamentClubFeatureKey]: tournamentClubReducer,
@@ -127,8 +147,11 @@ export const effects = [
   SuperAdminEffects,
   MetricsEffects,
   SuperAdminTournamentsEffects,
+  SuperAdminTournamentDetailEffects,
   SuperAdminTrainingsEffects,
+  SuperAdminTrainingDetailEffects,
   SuperAdminClubsEffects,
+  SuperAdminDashboardEffects,
   SpectatorEffects,
   TrainingEffects,
   TournamentClubEffects,

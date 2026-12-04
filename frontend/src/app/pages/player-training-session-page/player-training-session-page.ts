@@ -1,5 +1,6 @@
 import { selectTrainingParticipantAwaitingResync } from 'src/app/store/training/training.selectors';
 import { isSessionCode } from 'src/app/utils/code-format.util';
+import { isSessionFinished } from 'src/app/store/training/training.models';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,6 +20,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import {
   PlayerByeCopy,
+  PlayerMatchEmptyTone,
   PlayerStatTile,
   PlayerValidationCopy,
 } from 'src/app/models/player-match-view.model';
@@ -211,7 +213,13 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
     return stats && memberId && stats.memberId === memberId ? stats : null;
   });
   private readonly match = computed(() => this.currentMatchState()?.match ?? null);
-  public readonly isSessionClosed = computed(() => this.session()?.status === 'CLOSED');
+  /** Closed or cancelled: nothing more is played. */
+  public readonly isSessionClosed = computed(() => {
+    const status = this.session()?.status;
+    return !!status && isSessionFinished(status);
+  });
+  /** Called off by the super-admin: the server refuses every write, validation included. */
+  public readonly isSessionCancelled = computed(() => this.session()?.status === 'CANCELLED');
   public readonly pointsPerGame = computed(() => this.session()?.pointsPerGame ?? 13);
 
   public readonly matchView = computed(() => {
@@ -300,7 +308,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
 
   /** The title announces what the card really shows. */
   public readonly matchTitle = computed(() => {
-    if (this.hasLeft()) {
+    if (this.hasLeft() || this.isSessionCancelled()) {
       return null;
     }
     if (this.isSittingOut()) {
@@ -335,7 +343,14 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
    * on screen.
    */
   public readonly canStillValidate = computed(
-    () => this.isSessionClosed() && this.match()?.status === 'ENDED',
+    () => this.session()?.status === 'CLOSED' && this.match()?.status === 'ENDED',
+  );
+
+  /** The end of a played session is celebrated, not a cancelled one nor a departure. */
+  public readonly cardEmptyTone = computed<PlayerMatchEmptyTone>(() =>
+    this.isSessionClosed() && !this.isSessionCancelled() && !this.hasLeft()
+      ? 'celebration'
+      : 'neutral',
   );
 
   public readonly finalRankLabel = computed(() => {
@@ -360,6 +375,9 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
     ];
   });
   public readonly headerStatus = computed<Nullable<PlayerHeaderStatus>>(() => {
+    if (this.isSessionCancelled()) {
+      return { label: 'Séance annulée', tone: 'error', icon: 'event_busy' };
+    }
     if (this.isSessionClosed()) {
       return { label: 'Séance terminée', tone: 'pending', icon: 'lock' };
     }

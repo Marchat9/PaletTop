@@ -1,0 +1,95 @@
+<div class="super-admin-tournament-page">
+  <app-back-link label="Retour au super-admin" (clicked)="backToSuperAdmin()" />
+
+  <header class="page-header">
+    <div class="page-header-text">
+      <span class="eyebrow">Super Admin · Tournoi</span>
+      <div class="title-row">
+        <h1 class="page-title">{{ overview().data?.name ?? 'Tournoi' }}</h1>
+        @if (status(); as status) {
+          <app-status-pill [tone]="status.tone" size="lg">{{ status.label }}</app-status-pill>
+        }
+      </div>
+      @if (overview().data; as tournament) {
+        <p class="page-sub">
+          {{ tournament.code }} · {{ tournament.date | date: 'dd/MM/yyyy' }} · {{ modeLabel() }} ·
+          {{ teamsCount() }} équipe(s)
+        </p>
+      }
+    </div>
+    <div class="header-actions">
+      <app-button
+        title="Ouvrir en spectateur"
+        icon="open_in_new"
+        variant="secondary"
+        [disabled]="!overview().data"
+        (clicked)="openSpectator()"
+      />
+      <app-button title="Rafraîchir" icon="refresh" variant="tertiary" (clicked)="refresh()" />
+    </div>
+  </header>
+
+  <app-detail-tabs [tabs]="tabs()" [activeTab]="activeTab()" (tabChange)="onTabChange($event)" />
+
+  <section class="tab-content" role="tabpanel">
+    @switch (activeTab()) {
+      @case ('overview') {
+        @if (overview().data; as tournament) {
+          <app-tournament-overview-tab
+            [overview]="tournament"
+            (statusChangeRequested)="onStatusChangeRequested()"
+            (passwordResetRequested)="onPasswordResetRequested()"
+            (deleteRequested)="onDeleteRequested()"
+          />
+        } @else if (overview().error) {
+          <app-page-state tone="error" [message]="overview().error!" />
+        } @else {
+          <app-page-state tone="loading" message="Chargement du tournoi…" />
+        }
+      }
+      @case ('teams') {
+        @if (teams().data; as teams) {
+          <app-tournament-teams-tab [teams]="teams" />
+        } @else if (teams().error) {
+          <app-page-state tone="error" [message]="teams().error!" />
+        } @else {
+          <app-page-state tone="loading" message="Chargement des équipes…" />
+        }
+      }
+      @case ('rounds') {
+        @if (rounds().data; as rounds) {
+          <app-tournament-matches-tab [rounds]="rounds" />
+        } @else if (rounds().error) {
+          <app-page-state tone="error" [message]="rounds().error!" />
+        } @else {
+          <app-page-state tone="loading" message="Chargement des matchs…" />
+        }
+      }
+      @case ('ranking') {
+        @if (rankingTab(); as tab) {
+          <app-tournament-ranking-tab
+            [ranking]="tab.ranking"
+            [scoreCalculation]="tab.scoreCalculation"
+            [competitionMode]="tab.competitionMode"
+          />
+        } @else if (ranking().error ?? overview().error; as error) {
+          <app-page-state tone="error" [message]="error" />
+        } @else {
+          <app-page-state tone="loading" message="Chargement du classement…" />
+        }
+      }
+      @case ('configuration') {
+        @if (configurationTab(); as tab) {
+          <app-tournament-configuration-tab
+            [configuration]="tab.configuration"
+            [tournament]="tab.tournament"
+          />
+        } @else if (configuration().error ?? overview().error; as error) {
+          <app-page-state tone="error" [message]="error" />
+        } @else {
+          <app-page-state tone="loading" message="Chargement de la configuration…" />
+        }
+      }
+    }
+  </section>
+</div>

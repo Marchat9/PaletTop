@@ -1,0 +1,51 @@
+<app-card>
+  <div class="teams-tab">
+    <div class="toolbar">
+      <app-input-text
+        placeholder="Rechercher une équipe, un joueur, un club…"
+        icon="search"
+        [value]="search()"
+        (valueChange)="search.set($event)"
+      />
+    </div>
+
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Équipe</th>
+            <th>Code</th>
+            <th>Joueurs</th>
+            <th>Club(s)</th>
+            <th>J</th>
+            <th>V – D</th>
+            <th>Pts marqués / encaissés</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (team of rows(); track team.id) {
+            <tr>
+              <td class="strong">{{ team.name }}</td>
+              <td class="muted code">{{ team.code }}</td>
+              <td class="players">
+                @for (player of team.players; track $index) {
+                  <span class="player">{{ player }}</span>
+                } @empty {
+                  <span class="muted">—</span>
+                }
+              </td>
+              <td>{{ team.clubs }}</td>
+              <td>{{ team.played }}</td>
+              <td>{{ team.record }}</td>
+              <td>{{ team.points }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty-row">{{ emptyLabel() }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</app-card>

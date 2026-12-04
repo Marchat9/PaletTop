@@ -8,6 +8,8 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  // Lets a wide child (a table in a scroll container) scroll inside the card instead of widening it.
+  min-width: 0;
   gap: 1rem;
   padding: 1.2rem;
   background: var(--color-surface-container-low);

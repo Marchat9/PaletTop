@@ -1,0 +1,17 @@
+@use '../super-admin-detail' as detail;
+
+.super-admin-tournament-page {
+  @include detail.page;
+
+  .page-header {
+    .page-header-text {
+      // The status pill sits next to the title.
+      .title-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.75rem;
+      }
+    }
+  }
+}

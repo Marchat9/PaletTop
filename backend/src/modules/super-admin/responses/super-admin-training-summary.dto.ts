@@ -5,8 +5,15 @@ export interface SuperAdminTrainingSummaryDto {
     code: string;
     name: string;
     description?: string;
+    /** Sessions not cancelled. */
     sessionsCount: number;
     openSessionsCount: number;
+    /** Roster members. */
+    membersCount: number;
+    /** Validated matches (byes excluded) of the sessions not cancelled. */
+    validatedMatchesCount: number;
+    /** Date of the latest session not cancelled; null when there is none. */
+    lastSessionDate: string | null;
     createdAt: string;
 }
 
@@ -20,6 +27,9 @@ export function toSuperAdminTrainingSummaryDto(
         description: training.description,
         sessionsCount: training.sessionsCount,
         openSessionsCount: training.openSessionsCount,
+        membersCount: training.membersCount,
+        validatedMatchesCount: training.validatedMatchesCount,
+        lastSessionDate: training.lastSessionDate?.toISOString() ?? null,
         createdAt: training.createdAt.toISOString(),
     };
 }

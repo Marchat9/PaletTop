@@ -1,0 +1,85 @@
+<div class="overview-tab">
+  <section class="figures" aria-label="Chiffres">
+    <app-metric-tile [value]="membersCount()" label="Membres" size="small" />
+    <app-metric-tile [value]="sessionsCount()" label="Sessions" size="small" />
+    <app-metric-tile [value]="matchesCount()" label="Matchs joués" size="small" />
+  </section>
+
+  <div class="overview-cards">
+    <app-card>
+      <div class="card-content">
+        <h2 class="section-title">Session en cours</h2>
+        @if (openSession(); as session) {
+          <div class="open-session">
+            <div class="open-session-title">
+              <strong>{{ session.date }} · {{ session.code }}</strong>
+              <app-status-pill [tone]="session.statusTone">{{
+                session.statusLabel
+              }}</app-status-pill>
+            </div>
+            <span class="muted">
+              {{ session.players }} joueur(s) · {{ session.rounds }} manche(s) ·
+              {{ session.matches }} match(s) validé(s)
+            </span>
+          </div>
+          <div class="actions">
+            <app-button
+              title="Voir en spectateur"
+              icon="open_in_new"
+              variant="secondary"
+              (clicked)="spectatorRequested.emit(session.code)"
+            />
+            <app-button
+              title="Gérer la session"
+              icon="tune"
+              variant="tertiary"
+              (clicked)="sessionsTabRequested.emit()"
+            />
+          </div>
+        } @else {
+          <p class="muted">Aucune session ouverte.</p>
+        }
+      </div>
+    </app-card>
+
+    <app-card>
+      <div class="card-content">
+        <h2 class="section-title">Dernières sessions</h2>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Code</th>
+                <th>Statut</th>
+                <th>Joueurs</th>
+                <th>Manches</th>
+                <th>Matchs</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (session of recentSessions(); track session.id) {
+                <tr>
+                  <td class="strong">{{ session.date }}</td>
+                  <td class="muted">{{ session.code }}</td>
+                  <td>
+                    <app-status-pill [tone]="session.statusTone">
+                      {{ session.statusLabel }}
+                    </app-status-pill>
+                  </td>
+                  <td>{{ session.players }}</td>
+                  <td>{{ session.rounds }}</td>
+                  <td>{{ session.matches }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="empty-row">Aucune session pour le moment.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </app-card>
+  </div>
+</div>

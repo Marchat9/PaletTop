@@ -4,8 +4,11 @@ import { Store } from '@ngrx/store';
 import { catchError, map, of, switchMap, withLatestFrom } from 'rxjs';
 import { SuperAdminTournamentService } from 'src/app/services/super-admin-tournament.service';
 import { convertErrorToString } from 'src/app/utils/api-call.utils';
+import { newId } from 'src/app/utils/unique-id.util';
+import { addNotification } from 'src/app/store/app-config/app-config.actions';
 import { selectSuperAdminPassword } from 'src/app/store/superadmin/superadmin.selectors';
 import { loadMetrics } from 'src/app/store/metrics/metrics.actions';
+import { loadSuperAdminDashboard } from 'src/app/store/superadmin-dashboard/superadmin-dashboard.actions';
 import {
   changeSuperAdminTournamentsStatus,
   changeSuperAdminTournamentsStatusFailure,
@@ -13,9 +16,6 @@ import {
   deleteSuperAdminTournaments,
   deleteSuperAdminTournamentsFailure,
   deleteSuperAdminTournamentsSuccess,
-  loadSuperAdminTournamentDetail,
-  loadSuperAdminTournamentDetailFailure,
-  loadSuperAdminTournamentDetailSuccess,
   resetSuperAdminTournamentPassword,
   resetSuperAdminTournamentPasswordFailure,
   resetSuperAdminTournamentPasswordSuccess,
@@ -43,6 +43,7 @@ export class SuperAdminTournamentsEffects {
             pageSize: criteria.pageSize,
             search: criteria.search || undefined,
             status: criteria.status ?? undefined,
+            mode: criteria.mode ?? undefined,
             sortBy: criteria.sortBy,
             sortDir: criteria.sortDir,
           })
@@ -56,32 +57,35 @@ export class SuperAdminTournamentsEffects {
     ),
   );
 
-  detail$ = createEffect(() =>
-    this.actions$.pipe(
-      ofType(loadSuperAdminTournamentDetail),
-      withLatestFrom(this.store.select(selectSuperAdminPassword)),
-      switchMap(([{ id }, password]) =>
-        this.tournamentService.detail(id, password ?? '').pipe(
-          map((tournament) => loadSuperAdminTournamentDetailSuccess({ tournament })),
-          catchError((error) =>
-            of(loadSuperAdminTournamentDetailFailure({ error: convertErrorToString(error) })),
-          ),
-        ),
-      ),
-    ),
-  );
-
   delete$ = createEffect(() =>
     this.actions$.pipe(
       ofType(deleteSuperAdminTournaments),
       withLatestFrom(this.store.select(selectSuperAdminPassword)),
       switchMap(([{ ids }, password]) =>
         this.tournamentService.delete(ids, password ?? '').pipe(
-          map(() => deleteSuperAdminTournamentsSuccess()),
+          map(() => deleteSuperAdminTournamentsSuccess({ ids })),
           catchError((error) =>
-            of(deleteSuperAdminTournamentsFailure({ error: convertErrorToString(error) })),
+            of(deleteSuperAdminTournamentsFailure({ ids, error: convertErrorToString(error) })),
           ),
         ),
+      ),
+    ),
+  );
+
+  // Whatever the page or popup that asked for it, a failed deletion must not go unnoticed.
+  notifyDeleteFailure$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(deleteSuperAdminTournamentsFailure),
+      map(({ error }) =>
+        addNotification({
+          notification: {
+            id: newId(),
+            message: `La suppression a échoué : ${error}`,
+            typeIcon: 'error',
+            type: 'error',
+            createdAt: Date.now(),
+          },
+        }),
       ),
     ),
   );
@@ -140,6 +144,15 @@ export class SuperAdminTournamentsEffects {
         resetSuperAdminTournamentPasswordSuccess,
       ),
       map(() => loadMetrics()),
+    ),
+  );
+
+  // A status change or a deletion can end a live tournament: reload the dashboard so its
+  // live cards and stuck-tournament count never point to a finished or deleted tournament.
+  refreshDashboardAfterMutation$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(deleteSuperAdminTournamentsSuccess, changeSuperAdminTournamentsStatusSuccess),
+      map(() => loadSuperAdminDashboard()),
     ),
   );
 }

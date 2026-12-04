@@ -52,4 +52,10 @@
       grid-template-columns: repeat(2, 1fr);
     }
   }
+
+  .stats-note {
+    margin: -1rem 0 0;
+    font-size: 0.8rem;
+    color: var(--color-on-surface-variant);
+  }
 }

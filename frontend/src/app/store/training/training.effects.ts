@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
-import { Store } from '@ngrx/store';
+import { Action, Store } from '@ngrx/store';
 import {
   catchError,
   concatMap,
@@ -10,13 +10,18 @@ import {
   map,
   of,
   finalize,
+  pairwise,
   switchMap,
   take,
   tap,
   withLatestFrom,
 } from 'rxjs';
 import { Nullable } from 'src/app/models/nullable.model';
-import { TrainingRoundDto } from './training.models';
+import {
+  TrainingRoundDto,
+  TrainingSessionAdminDto,
+  TrainingSessionPublicDto,
+} from './training.models';
 import { TrainingService } from 'src/app/services/training.service';
 import { TrainingStatsService } from 'src/app/services/training-stats.service';
 import { convertErrorToString } from 'src/app/utils/api-call.utils';
@@ -162,6 +167,7 @@ import {
   selectCurrentTrainingAdminInformations,
   selectCurrentTrainingParticipantInformations,
   selectOwnStatsSeasonId,
+  selectCurrentTrainingSessionData,
   selectTrainingParticipantCurrentMatch,
   selectTrainingRounds,
 } from './training.selectors';
@@ -175,6 +181,41 @@ export class TrainingEffects {
   private readonly trainingService = inject(TrainingService);
   private readonly trainingStatsService = inject(TrainingStatsService);
   private readonly scoreEntryBase = new ScoreEntryBase();
+
+  // ---------------- Session status change ----------------
+
+  // A super-admin closes, cancels or restores a session from outside, and only the session is
+  // broadcast: the server has meanwhile deleted the unplayed matches, validated the ended ones or
+  // reopened the last round. Whenever the session on screen changes status, what depends on it is
+  // reloaded rather than left stale. The player's own match and history only exist on the player
+  // view (a public session, without the admin's `trainingCode`).
+  reloadAfterSessionStatusChange$ = createEffect(() =>
+    this.store.select(selectCurrentTrainingSessionData).pipe(
+      pairwise(),
+      map(([previous, current]) =>
+        previous && current?.code === previous.code && current.status !== previous.status
+          ? current
+          : null,
+      ),
+      filter((session): session is TrainingSessionAdminDto | TrainingSessionPublicDto => !!session),
+      withLatestFrom(this.store.select(selectCurrentTrainingParticipantInformations)),
+      switchMap(([session, participant]) => {
+        const sessionCode = session.code;
+        const actions: Action[] = [
+          loadTrainingRounds({ sessionCode }),
+          loadTrainingLeaderboard({ sessionCode }),
+        ];
+        if (!('trainingCode' in session) && participant?.sessionCode === sessionCode) {
+          const { participantCode } = participant;
+          actions.push(
+            loadTrainingParticipantCurrentMatch({ sessionCode, participantCode }),
+            loadTrainingParticipantHistory({ sessionCode, participantCode }),
+          );
+        }
+        return actions;
+      }),
+    ),
+  );
 
   // ---------------- Training creation / player join ----------------
 

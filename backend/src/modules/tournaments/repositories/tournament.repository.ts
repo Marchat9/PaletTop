@@ -7,7 +7,8 @@ import { Team } from 'src/entities/team.entity';
 import { TournamentMatch } from 'src/entities/tounament-match.entity';
 import { TournamentPool } from 'src/entities/tournament-pool.entity';
 import { Tournament } from 'src/entities/tournament.entity';
-import { TournamentStatus } from 'src/enum/status.enum';
+import { MatchStatus, TournamentStatus } from 'src/enum/status.enum';
+import { CompetitionMode } from 'src/enum/tounament.enum';
 import { MatchesSession } from 'src/entities/matches-session.entity';
 
 export interface TournamentLoadOptions {
@@ -46,8 +47,195 @@ export interface AdminTournamentSearchOptions {
     pageSize: number;
     search?: string;
     status?: TournamentStatus;
+    mode?: CompetitionMode;
     sortBy?: string;
     sortDir?: 'ASC' | 'DESC';
+}
+
+/** Counts loaded with each tournament of the super-admin search. */
+export interface AdminTournamentSearchCounts {
+    teamsCount: number;
+    /** Validated matches, byes excluded. */
+    validatedMatchesCount: number;
+    /** Every generated match, byes excluded. */
+    totalMatchesCount: number;
+    /** See TOURNAMENT_LAST_ACTIVITY; null for a tournament never started. */
+    lastActivityAt: Date | null;
+    /** See TOURNAMENT_AWAITING_VALIDATION. */
+    awaitingValidation: boolean;
+}
+
+export type AdminTournamentSearchItem = Tournament & AdminTournamentSearchCounts;
+
+/** An ACTIVE tournament with the progress of the round it is at. */
+export interface TournamentLiveStatsRow {
+    id: string;
+    code: string;
+    name: string;
+    /**
+     * Same rule as computeTournamentProgress: the last round still holding an unvalidated match
+     * (bye excluded), else the last round; null before any round.
+     */
+    currentRound: number | null;
+    /** Validated matches of the current round, byes excluded. */
+    validatedMatches: number;
+    /** Matches of the current round, byes excluded. */
+    totalMatches: number;
+    /** See TOURNAMENT_AWAITING_VALIDATION. */
+    awaitingValidation: boolean;
+    lastActivityAt: Date | null;
+}
+
+/** Tournament play over the whole history. */
+export interface TournamentPlayStatsRow {
+    /** Validated matches, byes excluded: what the global ranking counts. */
+    matchesPlayed: number;
+    /** Player rows whose team played one of those matches. */
+    distinctPlayers: number;
+}
+
+interface SearchCountsRow {
+    id: string;
+    validatedMatchesCount: number;
+    totalMatchesCount: number;
+    awaitingValidation: boolean;
+    lastActivityAt: Date | string | null;
+}
+
+interface TeamsCountItem {
+    teamsCount: number;
+}
+
+/**
+ * Last activity of a tournament: its latest match start or finish, or its activation when no match
+ * moved since (GREATEST ignores nulls). Like findLastScoreAt, but a match being played counts too.
+ * Expects the tournament as `t` and the `activity` CTE below.
+ */
+const TOURNAMENT_LAST_ACTIVITY =
+    'GREATEST(activity.last_started, activity.last_finished, t."activatedAt")';
+
+const TOURNAMENT_ACTIVITY_CTE = `
+    activity AS (
+        SELECT
+            m."tournamentId" AS tournament_id,
+            MAX(m."startedAt") AS last_started,
+            MAX(m."finishedAt") AS last_finished
+        FROM tournament_match m
+        WHERE m."tournamentId" IN (SELECT id FROM t)
+        GROUP BY m."tournamentId"
+    )
+`;
+
+/**
+ * Current round of each tournament of `t`: the last round still holding an unvalidated match (bye
+ * excluded), else the last round (same rule as computeTournamentProgress). Byes excluded, `total`
+ * counts its matches, `validated` the VALIDATED ones ($2) and `playing` those still to be played
+ * or being played (PENDING $3, ONGOING $4).
+ */
+const TOURNAMENT_CURRENT_ROUND_CTES = `
+    rounds AS (
+        SELECT
+            ms.tournament_id,
+            ms."sessionNumber" AS session_number,
+            (COUNT(m.id) FILTER (WHERE NOT m."isBye"))::int AS total,
+            (COUNT(m.id) FILTER (WHERE NOT m."isBye" AND m.status = $2))::int AS validated,
+            (COUNT(m.id) FILTER (WHERE NOT m."isBye" AND m.status IN ($3, $4)))::int AS playing
+        FROM matches_session ms
+        LEFT JOIN tournament_match m ON m.session_id = ms.id
+        WHERE ms.tournament_id IN (SELECT id FROM t)
+        GROUP BY ms.id, ms.tournament_id, ms."sessionNumber"
+    ),
+    current_round AS (
+        SELECT DISTINCT ON (tournament_id) tournament_id, session_number, total, validated, playing
+        FROM rounds
+        ORDER BY tournament_id, (validated < total) DESC, session_number DESC
+    )
+`;
+
+/**
+ * True when the current round still has unvalidated matches but none left to play: every one has
+ * its score and only waits for the organizer's validation. Expects the `current_round` CTE.
+ */
+const TOURNAMENT_AWAITING_VALIDATION =
+    'COALESCE(current_round.validated < current_round.total AND current_round.playing = 0, false)';
+
+/** Match counts and last activity of the given tournaments, one row each, in one query. */
+const SEARCH_COUNTS_SQL = `
+    WITH t AS (
+        SELECT id, "activatedAt" FROM tournament WHERE id = ANY($1::uuid[])
+    ),
+    matches AS (
+        SELECT
+            m."tournamentId" AS tournament_id,
+            COUNT(*)::int AS total,
+            (COUNT(*) FILTER (WHERE m.status = $2))::int AS validated
+        FROM tournament_match m
+        WHERE m."tournamentId" IN (SELECT id FROM t) AND NOT m."isBye"
+        GROUP BY m."tournamentId"
+    ),
+    ${TOURNAMENT_CURRENT_ROUND_CTES},
+    ${TOURNAMENT_ACTIVITY_CTE}
+    SELECT
+        t.id,
+        COALESCE(matches.validated, 0) AS "validatedMatchesCount",
+        COALESCE(matches.total, 0) AS "totalMatchesCount",
+        ${TOURNAMENT_AWAITING_VALIDATION} AS "awaitingValidation",
+        ${TOURNAMENT_LAST_ACTIVITY} AS "lastActivityAt"
+    FROM t
+    LEFT JOIN matches ON matches.tournament_id = t.id
+    LEFT JOIN current_round ON current_round.tournament_id = t.id
+    LEFT JOIN activity ON activity.tournament_id = t.id
+`;
+
+/**
+ * Every ACTIVE tournament with its current round (see TournamentLiveStatsRow) and last activity.
+ * Rounds are grouped once for all of them: one query whatever their number.
+ */
+const LIVE_STATS_SQL = `
+    WITH t AS (
+        SELECT id, code, name, "activatedAt" FROM tournament WHERE status = $1
+    ),
+    ${TOURNAMENT_CURRENT_ROUND_CTES},
+    ${TOURNAMENT_ACTIVITY_CTE}
+    SELECT
+        t.id,
+        t.code,
+        t.name,
+        current_round.session_number AS "currentRound",
+        COALESCE(current_round.validated, 0) AS "validatedMatches",
+        COALESCE(current_round.total, 0) AS "totalMatches",
+        ${TOURNAMENT_AWAITING_VALIDATION} AS "awaitingValidation",
+        ${TOURNAMENT_LAST_ACTIVITY} AS "lastActivityAt"
+    FROM t
+    LEFT JOIN current_round ON current_round.tournament_id = t.id
+    LEFT JOIN activity ON activity.tournament_id = t.id
+    ORDER BY "lastActivityAt" DESC NULLS LAST, t.name
+`;
+
+/**
+ * Over every tournament not cancelled and every date (like the cancelled training sessions,
+ * cancelled tournaments are left out): validated matches, byes excluded (VALIDATED only, as the
+ * global ranking of RankingService counts them), and the player rows of the teams that played them. A
+ * player row belongs to one tournament: the same person in two tournaments counts twice.
+ */
+const PLAY_STATS_SQL = `
+    WITH played AS (
+        SELECT m."teamAId" AS team_a_id, m."teamBId" AS team_b_id
+        FROM tournament_match m
+        JOIN tournament t ON t.id = m."tournamentId"
+        WHERE t.status <> $2 AND m.status = $1 AND NOT m."isBye"
+    )
+    SELECT
+        (SELECT COUNT(*) FROM played)::int AS "matchesPlayed",
+        (
+            SELECT COUNT(*)
+            FROM players p
+            WHERE p.team_id IN (SELECT team_a_id FROM played UNION SELECT team_b_id FROM played)
+        )::int AS "distinctPlayers"
+`;
+
+function toDateOrNull(value: Date | string | null): Date | null {
+    return value ? new Date(value) : null;
 }
 
 @Injectable()
@@ -192,9 +380,19 @@ export class TournamentRepository {
         return tournament;
     }
 
+    /** When the last match of the tournament was finished; null before any score. */
+    async findLastScoreAt(tournamentId: string): Promise<Date | null> {
+        const row = await this.repo.manager
+            .createQueryBuilder(TournamentMatch, 'match')
+            .select('MAX(match.finishedAt)', 'lastScoreAt')
+            .where('match.tournament = :tournamentId', { tournamentId })
+            .getRawOne<{ lastScoreAt: Date | string | null }>();
+        return row?.lastScoreAt ? new Date(row.lastScoreAt) : null;
+    }
+
     async searchForAdmin(
         options: AdminTournamentSearchOptions,
-    ): Promise<{ items: (Tournament & { teamsCount: number })[]; total: number }> {
+    ): Promise<{ items: AdminTournamentSearchItem[]; total: number }> {
         const queryBuilder = this.repo
             .createQueryBuilder('tournament')
             .loadRelationCountAndMap('tournament.teamsCount', 'tournament.teams')
@@ -211,6 +409,11 @@ export class TournamentRepository {
         if (options.status) {
             queryBuilder.andWhere('tournament.status = :status', { status: options.status });
         }
+        if (options.mode) {
+            queryBuilder.andWhere('tournament.configuration.competitionMode = :mode', {
+                mode: options.mode,
+            });
+        }
 
         const { items, total } = await paginateAdminSearch(
             queryBuilder,
@@ -220,7 +423,52 @@ export class TournamentRepository {
             'tournament.createdAt',
         );
 
-        return { items: items as (Tournament & { teamsCount: number })[], total };
+        // One grouped query for the whole page, whatever its size.
+        const counts = await this.findSearchCounts(items.map((item) => item.id));
+        return {
+            items: items.map((item) => {
+                const row = counts.get(item.id);
+                return Object.assign(item, {
+                    teamsCount: (item as Tournament & TeamsCountItem).teamsCount,
+                    validatedMatchesCount: row?.validatedMatchesCount ?? 0,
+                    totalMatchesCount: row?.totalMatchesCount ?? 0,
+                    awaitingValidation: row?.awaitingValidation ?? false,
+                    lastActivityAt: toDateOrNull(row?.lastActivityAt ?? null),
+                });
+            }),
+            total,
+        };
+    }
+
+    private async findSearchCounts(ids: string[]): Promise<Map<string, SearchCountsRow>> {
+        if (!ids.length) return new Map();
+        const rows: SearchCountsRow[] = await this.repo.query(SEARCH_COUNTS_SQL, [
+            ids,
+            MatchStatus.VALIDATED,
+            MatchStatus.PENDING,
+            MatchStatus.ONGOING,
+        ]);
+        return new Map(rows.map((row) => [row.id, row]));
+    }
+
+    /** Every ACTIVE tournament with the progress of its current round. */
+    async findLiveStats(): Promise<TournamentLiveStatsRow[]> {
+        const rows: TournamentLiveStatsRow[] = await this.repo.query(LIVE_STATS_SQL, [
+            TournamentStatus.ACTIVE,
+            MatchStatus.VALIDATED,
+            MatchStatus.PENDING,
+            MatchStatus.ONGOING,
+        ]);
+        return rows.map((row) => ({ ...row, lastActivityAt: toDateOrNull(row.lastActivityAt) }));
+    }
+
+    /** Played matches and players over the whole history (see PLAY_STATS_SQL). */
+    async findPlayStats(): Promise<TournamentPlayStatsRow> {
+        const rows: TournamentPlayStatsRow[] = await this.repo.query(PLAY_STATS_SQL, [
+            MatchStatus.VALIDATED,
+            TournamentStatus.CANCELLED,
+        ]);
+        return rows[0] ?? { matchesPlayed: 0, distinctPlayers: 0 };
     }
 
     private statusTimestamps(

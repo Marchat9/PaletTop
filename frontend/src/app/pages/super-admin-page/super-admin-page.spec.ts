@@ -1,6 +1,6 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { DefaultUrlSerializer, Navigation, Router, UrlTree } from '@angular/router';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { initialAppSettingsState } from 'src/app/store/app-settings/app-settings.reducer';
 import {
@@ -14,14 +14,17 @@ import { ConfirmationPopupComponent } from 'src/app/modales/confirmation-popup/c
 import { SuperAdminClubMergePopupComponent } from 'src/app/modales/super-admin-club-merge-popup/super-admin-club-merge-popup';
 import { SuperAdminClubRenamePopupComponent } from 'src/app/modales/super-admin-club-rename-popup/super-admin-club-rename-popup';
 import { SuperAdminTournamentDeletePopupComponent } from 'src/app/modales/super-admin-tournament-delete-popup/super-admin-tournament-delete-popup';
-import { SuperAdminTournamentDetailPopupComponent } from 'src/app/modales/super-admin-tournament-detail-popup/super-admin-tournament-detail-popup';
 import { SuperAdminPasswordResetPopupComponent } from 'src/app/modales/super-admin-password-reset-popup/super-admin-password-reset-popup';
-import { SuperAdminTrainingDetailPopupComponent } from 'src/app/modales/super-admin-training-detail-popup/super-admin-training-detail-popup';
 import { SuperAdminTournamentStatusPopupComponent } from 'src/app/modales/super-admin-tournament-status-popup/super-admin-tournament-status-popup';
 import { SuperAdminClubSummaryDto } from 'src/app/services/super-admin-club.service';
 import { SuperAdminTournamentSummaryDto } from 'src/app/services/super-admin-tournament.service';
 import { SuperAdminTrainingSummaryDto } from 'src/app/services/super-admin-training.service';
 import { loadMetrics } from 'src/app/store/metrics/metrics.actions';
+import {
+  SuperAdminDashboardDto,
+  SuperAdminLiveItemDto,
+} from 'src/app/services/super-admin-dashboard.service';
+import { loadSuperAdminDashboard } from 'src/app/store/superadmin-dashboard/superadmin-dashboard.actions';
 import {
   deleteSuperAdminClubs,
   searchSuperAdminClubs,
@@ -42,6 +45,7 @@ const TOURNAMENT_CRITERIA = {
   pageSize: 20,
   search: '',
   status: null,
+  mode: null,
   sortBy: 'createdAt' as const,
   sortDir: 'DESC' as const,
 };
@@ -60,6 +64,9 @@ const TRAINING: SuperAdminTrainingSummaryDto = {
   name: 'Entraînement du lundi',
   sessionsCount: 2,
   openSessionsCount: 1,
+  membersCount: 0,
+  validatedMatchesCount: 0,
+  lastSessionDate: null,
   createdAt: '2026-08-03T10:00:00.000Z',
 };
 
@@ -76,8 +83,13 @@ const DRAFT_TOURNAMENT: SuperAdminTournamentSummaryDto = {
   code: 'DRAFT-01',
   name: 'Tournoi Brouillon',
   status: TournamentStatus.DRAFT,
+  competitionMode: 'standard',
   date: '2026-08-10',
   teamsCount: 4,
+  validatedMatchesCount: 0,
+  totalMatchesCount: 0,
+  lastActivityAt: null,
+  isStale: false,
   createdAt: '2026-08-01T10:00:00.000Z',
 };
 
@@ -86,8 +98,13 @@ const ACTIVE_TOURNAMENT: SuperAdminTournamentSummaryDto = {
   code: 'ACTIVE-01',
   name: 'Tournoi Actif',
   status: TournamentStatus.ACTIVE,
+  competitionMode: 'standard',
   date: '2026-08-10',
   teamsCount: 6,
+  validatedMatchesCount: 0,
+  totalMatchesCount: 0,
+  lastActivityAt: null,
+  isStale: false,
   createdAt: '2026-08-02T10:00:00.000Z',
 };
 
@@ -103,13 +120,56 @@ const CLUB_WITHOUT_PLAYERS: SuperAdminClubSummaryDto = {
   playersCount: 0,
 };
 
+const LIVE_TOURNAMENT: SuperAdminLiveItemDto = {
+  kind: 'TOURNAMENT',
+  id: 'id-active',
+  code: 'ACTIVE-01',
+  name: 'Tournoi Actif',
+  trainingId: null,
+  progressLabel: 'Partie 2 · 1/3 matchs validés',
+  progressRatio: 1 / 3,
+  lastActivityAt: null,
+  isStale: false,
+};
+
+const LIVE_SESSION: SuperAdminLiveItemDto = {
+  kind: 'TRAINING_SESSION',
+  id: 'id-session',
+  code: 'SESS-01',
+  name: 'Entraînement du lundi',
+  trainingId: 'id-training',
+  progressLabel: 'Manche 1 · 0/2 matchs validés',
+  progressRatio: 0,
+  lastActivityAt: null,
+  isStale: false,
+};
+
+const DASHBOARD: SuperAdminDashboardDto = {
+  matchesPlayed: 318,
+  distinctPlayers: 264,
+  staleTournaments: 3,
+  live: [LIVE_TOURNAMENT, LIVE_SESSION],
+};
+
+const urlSerializer = new DefaultUrlSerializer();
+
+/** The navigation in progress when the page is destroyed. */
+function navigationTo(url: string): Navigation {
+  const tree = urlSerializer.parse(url);
+  return { finalUrl: tree, extractedUrl: tree } as Navigation;
+}
+
 function setup(
   password: string | null = 'secret',
   tournamentItems: SuperAdminTournamentSummaryDto[] = [DRAFT_TOURNAMENT, ACTIVE_TOURNAMENT],
   clubItems: SuperAdminClubSummaryDto[] = [CLUB_WITH_PLAYERS, CLUB_WITHOUT_PLAYERS],
   closedValue: unknown = true,
 ) {
-  const routerMock = { navigate: vi.fn() };
+  const routerMock = {
+    navigate: vi.fn(),
+    currentNavigation: vi.fn<() => Navigation | null>().mockReturnValue(null),
+    serializeUrl: (tree: UrlTree) => urlSerializer.serialize(tree),
+  };
   const dialogMock = { open: vi.fn().mockReturnValue({ closed: of(closedValue) }) };
 
   TestBed.configureTestingModule({
@@ -122,6 +182,7 @@ function setup(
           appSettings: initialAppSettingsState,
           superadmin: { authentication: { data: password, isLoading: false, error: null } },
           metrics: { data: null, isLoading: false, error: null },
+          superAdminDashboard: { data: DASHBOARD, isLoading: false, error: null },
           superAdminTournaments: {
             list: {
               items: tournamentItems,
@@ -130,7 +191,6 @@ function setup(
               isLoading: false,
               error: null,
             },
-            detail: { data: null, isLoading: false, error: null },
             deleteRequest: { isLoading: false, error: null },
             statusChangeRequest: { isLoading: false, error: null },
             passwordResetRequest: { isLoading: false, error: null },
@@ -143,7 +203,6 @@ function setup(
               isLoading: false,
               error: null,
             },
-            detail: { data: null, isLoading: false, error: null },
             deleteRequest: { isLoading: false, error: null },
             passwordResetRequest: { isLoading: false, error: null },
           },
@@ -183,13 +242,33 @@ describe('SuperAdminPageComponent', () => {
     expect(routerMock.navigate).not.toHaveBeenCalled();
   });
 
-  it('clears the super admin session when the component is destroyed', () => {
+  it('clears the super-admin password when leaving the super-admin area', () => {
+    const { fixture, store, routerMock } = setup('secret');
+    routerMock.currentNavigation.mockReturnValue(navigationTo('/accueil'));
+    (store.dispatch as unknown as { mockClear: () => void }).mockClear();
+
+    fixture.destroy();
+
+    expect(store.dispatch).toHaveBeenCalledWith(clearSuperAdminSession());
+  });
+
+  it('clears the super-admin password when destroyed outside of any navigation', () => {
     const { fixture, store } = setup('secret');
     (store.dispatch as unknown as { mockClear: () => void }).mockClear();
 
     fixture.destroy();
 
     expect(store.dispatch).toHaveBeenCalledWith(clearSuperAdminSession());
+  });
+
+  it('keeps the super-admin password when navigating to a super-admin detail page', () => {
+    const { fixture, store, routerMock } = setup('secret');
+    routerMock.currentNavigation.mockReturnValue(navigationTo('/super-admin/tournament/id-draft'));
+    (store.dispatch as unknown as { mockClear: () => void }).mockClear();
+
+    fixture.destroy();
+
+    expect(store.dispatch).not.toHaveBeenCalledWith(clearSuperAdminSession());
   });
 
   it('loads metrics and all tables on init', () => {
@@ -241,6 +320,39 @@ describe('SuperAdminPageComponent', () => {
     expect(store.dispatch).toHaveBeenCalledWith(searchSuperAdminClubs({ criteria: CLUB_CRITERIA }));
   });
 
+  it('loads the dashboard on init and on refresh', () => {
+    const { fixture, store } = setup('secret');
+    expect(store.dispatch).toHaveBeenCalledWith(loadSuperAdminDashboard());
+    (store.dispatch as unknown as { mockClear: () => void }).mockClear();
+
+    fixture.componentInstance.refresh();
+
+    expect(store.dispatch).toHaveBeenCalledWith(loadSuperAdminDashboard());
+  });
+
+  it('shows the live banner and the all-time statistic tiles', () => {
+    const { fixture } = setup('secret');
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelectorAll('app-super-admin-live-banner .live-card')).toHaveLength(2);
+    const tiles = Array.from(element.querySelectorAll('app-metric-tile')).map((tile) =>
+      tile.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+    expect(tiles).toEqual(
+      expect.arrayContaining(['318Matchs joués', '264Participations', '3Tournois bloqués']),
+    );
+  });
+
+  it('opens the super-admin page of a live tournament or of the training of a live session', () => {
+    const { fixture, routerMock } = setup('secret');
+
+    fixture.componentInstance.onLiveItemSelected(LIVE_TOURNAMENT);
+    fixture.componentInstance.onLiveItemSelected(LIVE_SESSION);
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/super-admin/tournament', 'id-active']);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/super-admin/training', 'id-training']);
+  });
+
   it('filters the tournament table by status when a stat tile is clicked', () => {
     const { fixture, store } = setup('secret');
     (store.dispatch as unknown as { mockClear: () => void }).mockClear();
@@ -264,15 +376,16 @@ describe('SuperAdminPageComponent', () => {
     expect(store.dispatch).toHaveBeenCalledWith(searchSuperAdminTournaments({ criteria }));
   });
 
-  it('opens the tournament detail popup with the requested id', () => {
-    const { fixture, dialogMock } = setup('secret');
+  it('navigates to the tournament detail page on detailRequested', () => {
+    const { fixture, routerMock, dialogMock } = setup('secret');
 
     fixture.componentInstance.onTournamentDetailRequested(DRAFT_TOURNAMENT.id);
 
-    expect(dialogMock.open).toHaveBeenCalledWith(
-      SuperAdminTournamentDetailPopupComponent,
-      expect.objectContaining({ data: { id: DRAFT_TOURNAMENT.id } }),
-    );
+    expect(routerMock.navigate).toHaveBeenCalledWith([
+      '/super-admin/tournament',
+      DRAFT_TOURNAMENT.id,
+    ]);
+    expect(dialogMock.open).not.toHaveBeenCalled();
   });
 
   it('opens the password reset popup with id, code, and name', () => {
@@ -408,15 +521,13 @@ describe('SuperAdminPageComponent', () => {
     expect(store.dispatch).toHaveBeenCalledWith(searchSuperAdminTrainings({ criteria }));
   });
 
-  it('opens the training detail popup with the requested id', () => {
-    const { fixture, dialogMock } = setup('secret');
+  it('navigates from the list to the training page', () => {
+    const { fixture, routerMock, dialogMock } = setup('secret');
 
     fixture.componentInstance.onTrainingDetailRequested(TRAINING.id);
 
-    expect(dialogMock.open).toHaveBeenCalledWith(
-      SuperAdminTrainingDetailPopupComponent,
-      expect.objectContaining({ data: { id: TRAINING.id } }),
-    );
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/super-admin/training', TRAINING.id]);
+    expect(dialogMock.open).not.toHaveBeenCalled();
   });
 
   it('opens the password reset popup for a training', () => {

@@ -6,13 +6,11 @@ import { SuperAdminTrainingService } from 'src/app/services/super-admin-training
 import { convertErrorToString } from 'src/app/utils/api-call.utils';
 import { selectSuperAdminPassword } from 'src/app/store/superadmin/superadmin.selectors';
 import { loadMetrics } from 'src/app/store/metrics/metrics.actions';
+import { loadSuperAdminDashboard } from 'src/app/store/superadmin-dashboard/superadmin-dashboard.actions';
 import {
   deleteSuperAdminTrainings,
   deleteSuperAdminTrainingsFailure,
   deleteSuperAdminTrainingsSuccess,
-  loadSuperAdminTrainingDetail,
-  loadSuperAdminTrainingDetailFailure,
-  loadSuperAdminTrainingDetailSuccess,
   resetSuperAdminTrainingPassword,
   resetSuperAdminTrainingPasswordFailure,
   resetSuperAdminTrainingPasswordSuccess,
@@ -48,21 +46,6 @@ export class SuperAdminTrainingsEffects {
               of(searchSuperAdminTrainingsFailure({ error: convertErrorToString(error) })),
             ),
           ),
-      ),
-    ),
-  );
-
-  detail$ = createEffect(() =>
-    this.actions$.pipe(
-      ofType(loadSuperAdminTrainingDetail),
-      withLatestFrom(this.store.select(selectSuperAdminPassword)),
-      switchMap(([{ id }, password]) =>
-        this.trainingService.detail(id, password ?? '').pipe(
-          map((training) => loadSuperAdminTrainingDetailSuccess({ training })),
-          catchError((error) =>
-            of(loadSuperAdminTrainingDetailFailure({ error: convertErrorToString(error) })),
-          ),
-        ),
       ),
     ),
   );
@@ -112,6 +95,14 @@ export class SuperAdminTrainingsEffects {
     this.actions$.pipe(
       ofType(deleteSuperAdminTrainingsSuccess),
       map(() => loadMetrics()),
+    ),
+  );
+
+  // Deleting a training removes its open sessions from the dashboard's live cards.
+  refreshDashboardAfterDelete$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(deleteSuperAdminTrainingsSuccess),
+      map(() => loadSuperAdminDashboard()),
     ),
   );
 }

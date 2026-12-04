@@ -11,10 +11,6 @@ export const selectSuperAdminTournamentsList = createSelector(
   selectSuperAdminTournamentsState,
   (state) => state.list,
 );
-export const selectSuperAdminTournamentDetail = createSelector(
-  selectSuperAdminTournamentsState,
-  (state) => state.detail,
-);
 export const selectSuperAdminTournamentDeleteRequest = createSelector(
   selectSuperAdminTournamentsState,
   (state) => state.deleteRequest,

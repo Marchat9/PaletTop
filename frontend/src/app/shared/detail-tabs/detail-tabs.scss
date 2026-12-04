@@ -1,0 +1,15 @@
+:host {
+  display: block;
+}
+
+.detail-tabs {
+  display: flex;
+  gap: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-outline-variant);
+
+  .detail-tab {
+    flex: 0 0 auto;
+  }
+}

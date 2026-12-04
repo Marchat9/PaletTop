@@ -8,6 +8,7 @@ import { MatchStatus } from 'src/enum/status.enum';
 import {
     TrainingParticipantStatus,
     TrainingRoundStatus,
+    TrainingSessionClosedBy,
     TrainingSessionStatus,
 } from 'src/enum/training.enum';
 import { TrainingRound } from 'src/entities/training-round.entity';
@@ -292,6 +293,18 @@ describe('TrainingSessionsService.close', () => {
         expect(sessionRepo.closeSession).toHaveBeenCalled();
     });
 
+    it('close records ORGANIZER as closedBy', async () => {
+        const { service, session, sessionRepo } = makeService([]);
+
+        await service.close('1234', 'pw');
+
+        expect(sessionRepo.closeSession).toHaveBeenCalledWith(
+            session.id,
+            expect.any(Date),
+            TrainingSessionClosedBy.ORGANIZER,
+        );
+    });
+
     it('leaves an already closed session untouched', async () => {
         const { service, session, sessionRepo, roundRepo } = makeService([]);
         session.status = TrainingSessionStatus.CLOSED;
@@ -300,5 +313,17 @@ describe('TrainingSessionsService.close', () => {
 
         expect(roundRepo.findLatestBySession).not.toHaveBeenCalled();
         expect(sessionRepo.closeSession).not.toHaveBeenCalled();
+    });
+
+    it('close does not overwrite a cancelled session', async () => {
+        const { service, session, sessionRepo, roundRepo } = makeService([]);
+        session.status = TrainingSessionStatus.CANCELLED;
+
+        await expect(service.close('1234', 'pw')).rejects.toThrow(
+            new BadRequestException('Cette séance a été annulée.'),
+        );
+        expect(roundRepo.findLatestBySession).not.toHaveBeenCalled();
+        expect(sessionRepo.closeSession).not.toHaveBeenCalled();
+        expect(session.status).toBe(TrainingSessionStatus.CANCELLED);
     });
 });

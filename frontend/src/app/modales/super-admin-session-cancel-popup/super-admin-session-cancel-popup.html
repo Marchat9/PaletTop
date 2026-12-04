@@ -1,0 +1,46 @@
+<div class="session-popup">
+  <div class="header-row">
+    <h2 class="title">
+      <app-icon name="cancel" iconClass="icon" [ariaHidden]="true" />
+      Annuler la session
+    </h2>
+  </div>
+
+  <p class="subtitle">Session {{ data.sessionCode }}</p>
+
+  <app-inline-notice tone="alert">
+    La session est arrêtée et ne compte plus nulle part : ses matchs sortent du classement du club
+    et des statistiques des membres.
+  </app-inline-notice>
+
+  <ul class="consequences">
+    <li>Statut « Annulée », visible dans l'historique</li>
+    <li>Les scores restent consultables par le super-admin</li>
+    <li>Les joueurs connectés voient « Cette séance a été annulée. » et ne peuvent plus jouer</li>
+    <li>La session peut être rétablie ensuite</li>
+  </ul>
+
+  <div class="field-group">
+    <label class="field-label" for="cancel-session-code">
+      Pour confirmer, saisis le code de la session {{ data.sessionCode }}
+    </label>
+    <app-input-text
+      id="cancel-session-code"
+      [placeholder]="data.sessionCode"
+      [uppercase]="true"
+      [value]="typedCode()"
+      (valueChange)="onCodeChange($event)"
+    />
+  </div>
+
+  <div class="actions">
+    <app-button title="Retour" variant="secondary" (clicked)="onCancel()" />
+    <app-button
+      title="Annuler la session"
+      variant="error"
+      icon="cancel"
+      [disabled]="!canConfirm()"
+      (clicked)="onConfirm()"
+    />
+  </div>
+</div>

@@ -1,0 +1,20 @@
+@use '../../../super-admin-detail' as tab;
+
+:host {
+  display: block;
+}
+
+.ranking-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+
+  .section-title {
+    @include tab.section-title;
+  }
+
+  .empty {
+    margin: 0;
+    color: var(--color-on-surface-variant);
+  }
+}

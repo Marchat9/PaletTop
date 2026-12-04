@@ -9,6 +9,10 @@ import {
 import { InlineNotice } from 'src/app/shared/inline-notice/inline-notice';
 import { RulePill, RulePills } from 'src/app/shared/rule-pills/rule-pills';
 import { TrainingSessionAdminDto } from 'src/app/store/training/training.models';
+import {
+  TRAINING_SESSION_STATUS_LABELS,
+  TRAINING_SESSION_STATUS_TONES,
+} from 'src/app/utils/training-session-status.util';
 
 @Component({
   selector: 'app-session-header',
@@ -27,9 +31,10 @@ export class SessionHeader {
       return [];
     }
     return [
-      status === 'OPEN'
-        ? { label: 'Ouverte', tone: 'ongoing' }
-        : { label: 'Clôturée', tone: 'pending' },
+      {
+        label: TRAINING_SESSION_STATUS_LABELS[status],
+        tone: TRAINING_SESSION_STATUS_TONES[status],
+      },
     ];
   });
 

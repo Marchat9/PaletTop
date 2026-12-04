@@ -11,7 +11,11 @@ import { Training } from './training.entity';
 import { TrainingParticipant } from './training-participant.entity';
 import { TrainingTeam } from './training-team.entity';
 import { TrainingRound } from './training-round.entity';
-import { TrainingSessionStatus, TrainingTeamComposition } from 'src/enum/training.enum';
+import {
+    TrainingSessionClosedBy,
+    TrainingSessionStatus,
+    TrainingTeamComposition,
+} from 'src/enum/training.enum';
 
 @Entity('training_session')
 export class TrainingSession {
@@ -77,6 +81,34 @@ export class TrainingSession {
 
     @Column({ type: 'timestamptz', nullable: true })
     closedAt!: Date | null;
+
+    /** Null while open, and on the sessions closed before it was recorded. */
+    @Column({ name: 'closed_by', type: 'enum', enum: TrainingSessionClosedBy, nullable: true })
+    closedBy!: TrainingSessionClosedBy | null;
+
+    /**
+     * Status the session had when the super-admin cancelled it (OPEN or CLOSED), so that a restore
+     * puts it back as it was; null when not cancelled, and on the sessions cancelled before it was
+     * recorded. Shares the enum type of `status`.
+     */
+    @Column({
+        name: 'cancelled_from_status',
+        type: 'enum',
+        enum: TrainingSessionStatus,
+        enumName: 'training_session_status_enum',
+        nullable: true,
+    })
+    cancelledFromStatus!: TrainingSessionStatus | null;
+
+    /** Who had closed the session before it was cancelled; shares the enum type of `closed_by`. */
+    @Column({
+        name: 'cancelled_from_closed_by',
+        type: 'enum',
+        enum: TrainingSessionClosedBy,
+        enumName: 'training_session_closed_by_enum',
+        nullable: true,
+    })
+    cancelledFromClosedBy!: TrainingSessionClosedBy | null;
 
     @CreateDateColumn({ type: 'timestamptz' })
     createdAt!: Date;

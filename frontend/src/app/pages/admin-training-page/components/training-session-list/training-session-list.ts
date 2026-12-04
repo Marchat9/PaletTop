@@ -7,6 +7,10 @@ import { Skeleton } from 'src/app/shared/skeleton/skeleton';
 import { StaggerDirective } from 'src/app/shared/stagger/stagger.directive';
 import { StatusPill } from 'src/app/shared/status-pill/status-pill';
 import { TrainingSessionSummaryDto } from 'src/app/store/training/training.models';
+import {
+  TRAINING_SESSION_STATUS_LABELS,
+  TRAINING_SESSION_STATUS_TONES,
+} from 'src/app/utils/training-session-status.util';
 
 /** Sessions listed before « Voir les N séances précédentes ». */
 const LATEST_SESSION_COUNT = 4;
@@ -24,6 +28,9 @@ export class TrainingSessionList {
 
   public readonly selectSession = output<string>();
   public readonly createSession = output<void>();
+
+  protected readonly statusLabels = TRAINING_SESSION_STATUS_LABELS;
+  protected readonly statusTones = TRAINING_SESSION_STATUS_TONES;
 
   protected readonly hasSessions = computed(() => this.sessions().length > 0);
   protected readonly showPrevious = signal(false);

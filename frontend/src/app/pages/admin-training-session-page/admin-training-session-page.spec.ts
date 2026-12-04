@@ -229,6 +229,20 @@ describe('AdminTrainingSessionPage', () => {
     });
   });
 
+  it('ne montre « Matchs à valider » que tant que la séance est ouverte', () => {
+    const { fixture, store } = setup();
+    const labels = () => fixture.componentInstance.headerInfos().map((info) => info.label);
+    expect(labels()).toContain('Matchs à valider');
+
+    for (const status of ['CLOSED', 'CANCELLED'] as const) {
+      store.overrideSelector(selectCurrentTrainingSessionData, { ...buildSession(), status });
+      store.refreshState();
+      fixture.detectChanges();
+
+      expect(labels()).not.toContain('Matchs à valider');
+    }
+  });
+
   it('ouvre la popup de check-in avec le code de la séance', () => {
     const { fixture, dialogMock } = setup();
 

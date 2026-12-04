@@ -32,7 +32,7 @@
     }
 
     app-input-select {
-      flex: 0 1 12rem;
+      flex: 0 1 13rem;
     }
   }
 }
@@ -151,6 +151,32 @@
       letter-spacing: 0.1em;
       color: var(--color-on-surface-variant);
     }
+  }
+
+  .col-progress {
+    .progress {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      app-progress-bar {
+        width: 5.5rem;
+      }
+
+      .progress-label {
+        font-size: 0.75rem;
+      }
+    }
+  }
+
+  .muted {
+    font-size: 0.75rem;
+    color: var(--color-on-surface-variant);
+  }
+
+  .stale {
+    color: var(--color-warning);
+    font-weight: 600;
   }
 
   .col-actions {

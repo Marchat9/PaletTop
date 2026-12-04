@@ -1,0 +1,38 @@
+@use '../../../super-admin-detail' as tab;
+
+:host {
+  display: block;
+}
+
+.teams-tab {
+  .toolbar {
+    display: flex;
+
+    app-input-text {
+      flex: 1 1 16rem;
+      max-width: 28rem;
+    }
+  }
+
+  @include tab.data-table(48rem);
+
+  .data-table {
+    .code {
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+    }
+
+    .players {
+      white-space: normal;
+
+      .player {
+        display: inline-block;
+        margin: 0.1rem 0.3rem 0.1rem 0;
+        padding: 0.1rem 0.5rem;
+        border-radius: 999px;
+        background: var(--color-surface-container-high);
+        font-size: 0.8rem;
+      }
+    }
+  }
+}

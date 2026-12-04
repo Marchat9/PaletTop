@@ -3,13 +3,9 @@ import {
   changeSuperAdminTournamentsStatus,
   changeSuperAdminTournamentsStatusFailure,
   changeSuperAdminTournamentsStatusSuccess,
-  clearSuperAdminTournamentDetail,
   deleteSuperAdminTournaments,
   deleteSuperAdminTournamentsFailure,
   deleteSuperAdminTournamentsSuccess,
-  loadSuperAdminTournamentDetail,
-  loadSuperAdminTournamentDetailFailure,
-  loadSuperAdminTournamentDetailSuccess,
   resetSuperAdminTournamentPassword,
   resetSuperAdminTournamentPasswordFailure,
   resetSuperAdminTournamentPasswordSuccess,
@@ -27,6 +23,7 @@ const CRITERIA = {
   pageSize: 20,
   search: '',
   status: null,
+  mode: null,
   sortBy: 'createdAt' as const,
   sortDir: 'DESC' as const,
 };
@@ -54,8 +51,13 @@ describe('superAdminTournamentsReducer', () => {
         code: 'A',
         name: 'A',
         status: TournamentStatus.DRAFT,
+        competitionMode: 'standard' as const,
         date: '2026-01-01',
         teamsCount: 0,
+        validatedMatchesCount: 0,
+        totalMatchesCount: 0,
+        lastActivityAt: null,
+        isStale: false,
         createdAt: '2026-01-01',
       },
     ];
@@ -77,41 +79,6 @@ describe('superAdminTournamentsReducer', () => {
     expect(state.list.error).toBe('boom');
   });
 
-  it('clears the selection and previous detail data when a detail load starts', () => {
-    const seeded = {
-      ...initialSuperAdminTournamentsState,
-      detail: { data: { id: 'old' } as any, isLoading: false, error: null },
-    };
-    const state = superAdminTournamentsReducer(seeded, loadSuperAdminTournamentDetail({ id: '2' }));
-    expect(state.detail).toEqual({ data: null, isLoading: true, error: null });
-  });
-
-  it('stores the tournament on detail success', () => {
-    const tournament = { id: '2' } as any;
-    const state = superAdminTournamentsReducer(
-      initialSuperAdminTournamentsState,
-      loadSuperAdminTournamentDetailSuccess({ tournament }),
-    );
-    expect(state.detail).toEqual({ data: tournament, isLoading: false, error: null });
-  });
-
-  it('stores the error on detail failure', () => {
-    const state = superAdminTournamentsReducer(
-      initialSuperAdminTournamentsState,
-      loadSuperAdminTournamentDetailFailure({ error: 'boom' }),
-    );
-    expect(state.detail).toEqual({ data: null, isLoading: false, error: 'boom' });
-  });
-
-  it('resets detail to initial on clear', () => {
-    const seeded = {
-      ...initialSuperAdminTournamentsState,
-      detail: { data: { id: 'x' } as any, isLoading: false, error: null },
-    };
-    const state = superAdminTournamentsReducer(seeded, clearSuperAdminTournamentDetail());
-    expect(state.detail).toEqual(initialSuperAdminTournamentsState.detail);
-  });
-
   it('tracks delete loading/error independently of the list', () => {
     let state = superAdminTournamentsReducer(
       initialSuperAdminTournamentsState,
@@ -119,13 +86,13 @@ describe('superAdminTournamentsReducer', () => {
     );
     expect(state.deleteRequest.isLoading).toBe(true);
 
-    state = superAdminTournamentsReducer(state, deleteSuperAdminTournamentsSuccess());
+    state = superAdminTournamentsReducer(state, deleteSuperAdminTournamentsSuccess({ ids: ['1'] }));
     expect(state.deleteRequest.isLoading).toBe(false);
     expect(state.deleteRequest.error).toBeNull();
 
     state = superAdminTournamentsReducer(
       state,
-      deleteSuperAdminTournamentsFailure({ error: 'boom' }),
+      deleteSuperAdminTournamentsFailure({ ids: ['1'], error: 'boom' }),
     );
     expect(state.deleteRequest.error).toBe('boom');
   });

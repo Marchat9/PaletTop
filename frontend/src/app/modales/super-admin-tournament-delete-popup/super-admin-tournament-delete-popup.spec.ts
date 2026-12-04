@@ -20,7 +20,6 @@ function setup(deleteRequest: { isLoading: boolean; error: string | null }) {
             passwordResetRequest: { isLoading: false, error: null },
             statusChangeRequest: { isLoading: false, error: null },
             list: { items: [], total: 0, criteria: {}, isLoading: false, error: null },
-            detail: { data: null, isLoading: false, error: null },
           },
         },
       }),

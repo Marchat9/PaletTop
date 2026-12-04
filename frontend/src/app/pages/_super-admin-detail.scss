@@ -1,0 +1,127 @@
+// Shared look of the super-admin tournament and training detail pages: page layout and header,
+// tab section titles and read-only tables.
+
+/// Column layout of a detail page, with its header (eyebrow, title, subtitle, actions).
+@mixin page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 2rem;
+
+  @media (width < 640px) {
+    padding: 1rem;
+  }
+
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+
+    @media (width < 640px) {
+      flex-direction: column;
+    }
+
+    .page-header-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+
+      .eyebrow {
+        color: var(--color-primary);
+        font-family: var(--font-label);
+        font-size: 0.72rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+
+      .page-title {
+        margin: 0;
+        font-family: var(--font-headline);
+        font-size: clamp(1.75rem, 6vw, 2.8rem);
+        line-height: 1.05;
+      }
+
+      .page-sub {
+        margin: 0;
+        color: var(--color-on-surface-variant);
+      }
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  }
+}
+
+@mixin section-title {
+  margin: 0;
+  color: var(--color-on-surface-variant);
+  font-family: var(--font-label);
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@mixin data-table($min-width: 42rem) {
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .data-table {
+    width: 100%;
+    min-width: $min-width;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+
+    th,
+    td {
+      padding: 0.6rem 0.7rem;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    thead tr {
+      border-bottom: 1px solid var(--color-outline-variant);
+    }
+
+    th {
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--color-on-surface-variant);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid color-mix(in srgb, var(--color-outline-variant) 40%, transparent);
+
+      &:hover {
+        background: var(--color-hover-surface-soft);
+      }
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .muted {
+      color: var(--color-on-surface-variant);
+    }
+
+    .strong {
+      font-weight: 600;
+      color: var(--color-on-surface);
+    }
+
+    .empty-row {
+      text-align: center;
+      white-space: normal;
+      padding: 1.75rem 0.7rem;
+      color: var(--color-on-surface-variant);
+    }
+  }
+}

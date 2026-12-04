@@ -10,6 +10,7 @@ const CRITERIA: SuperAdminTournamentSearchCriteria = {
   pageSize: 20,
   search: '',
   status: null,
+  mode: null,
   sortBy: 'createdAt',
   sortDir: 'DESC',
 };
@@ -19,8 +20,13 @@ const DRAFT_TOURNAMENT: SuperAdminTournamentSummaryDto = {
   code: 'DRAFT-01',
   name: 'Tournoi Brouillon',
   status: TournamentStatus.DRAFT,
+  competitionMode: 'standard',
   date: '2026-08-10',
   teamsCount: 4,
+  validatedMatchesCount: 0,
+  totalMatchesCount: 0,
+  lastActivityAt: null,
+  isStale: false,
   createdAt: '2026-08-01T10:00:00.000Z',
 };
 
@@ -29,8 +35,13 @@ const ACTIVE_TOURNAMENT: SuperAdminTournamentSummaryDto = {
   code: 'ACTIVE-01',
   name: 'Tournoi Actif',
   status: TournamentStatus.ACTIVE,
+  competitionMode: 'standard',
   date: '2026-08-10',
   teamsCount: 6,
+  validatedMatchesCount: 0,
+  totalMatchesCount: 0,
+  lastActivityAt: null,
+  isStale: false,
   createdAt: '2026-08-02T10:00:00.000Z',
 };
 
@@ -68,6 +79,57 @@ describe('SuperAdminTournamentTableComponent', () => {
     fixture.componentInstance.onStatusFilterChange(TournamentStatus.ACTIVE);
 
     expect(emitted).toEqual([{ ...CRITERIA, page: 1, status: TournamentStatus.ACTIVE }]);
+  });
+
+  it('tournament table emits the mode filter', () => {
+    const { fixture } = setup();
+    const emitted: SuperAdminTournamentSearchCriteria[] = [];
+    fixture.componentInstance.searchRequested.subscribe((criteria) => emitted.push(criteria));
+
+    fixture.componentInstance.onModeFilterChange('up_down');
+    fixture.componentInstance.onModeFilterChange('');
+
+    expect(emitted).toEqual([
+      { ...CRITERIA, page: 1, mode: 'up_down' },
+      { ...CRITERIA, page: 1, mode: null },
+    ]);
+  });
+
+  it('shows the mode, the progress and the last activity of each tournament', () => {
+    vi.useFakeTimers({ now: new Date('2026-08-10T12:00:00.000Z'), toFake: ['Date'] });
+    const stale: SuperAdminTournamentSummaryDto = {
+      ...ACTIVE_TOURNAMENT,
+      competitionMode: 'up_down',
+      validatedMatchesCount: 4,
+      totalMatchesCount: 6,
+      lastActivityAt: '2026-08-10T11:12:00.000Z',
+      isStale: true,
+    };
+    const { fixture } = setup([DRAFT_TOURNAMENT, stale]);
+    vi.useRealTimers();
+    const rows = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr');
+
+    expect(rows[0].textContent).toContain('Tournoi structuré');
+    expect(rows[0].textContent).toContain('Pas démarré');
+    expect(rows[1].textContent).toContain('Montantes / Descendantes');
+    expect(rows[1].textContent).toContain('4/6 matchs');
+    expect(rows[1].querySelector('.stale')?.textContent?.trim()).toBe('il y a 48 min');
+  });
+
+  it('takes the stale flag from the backend instead of recomputing it', () => {
+    vi.useFakeTimers({ now: new Date('2026-08-10T12:00:00.000Z'), toFake: ['Date'] });
+    // Silent for 48 minutes but not flagged by the backend: no warning.
+    const fresh: SuperAdminTournamentSummaryDto = {
+      ...ACTIVE_TOURNAMENT,
+      totalMatchesCount: 6,
+      lastActivityAt: '2026-08-10T11:12:00.000Z',
+      isStale: false,
+    };
+    const { fixture } = setup([fresh]);
+    vi.useRealTimers();
+
+    expect(fixture.componentInstance.rows()[0].progressTone).toBe('primary');
+    expect((fixture.nativeElement as HTMLElement).querySelector('tbody .stale')).toBeNull();
   });
 
   it('toggles sort direction on the same column and resets to ASC on a new column', () => {

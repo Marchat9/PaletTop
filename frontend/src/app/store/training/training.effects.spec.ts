@@ -14,6 +14,9 @@ import {
   TrainingMatchDto,
   TrainingMemberStatsDto,
   TrainingRoundDto,
+  TrainingSessionAdminDto,
+  TrainingSessionPublicDto,
+  TrainingSessionStatus,
 } from './training.models';
 import {
   loadClubRanking,
@@ -36,8 +39,12 @@ import {
   validateTrainingMatchConflict,
   validateTrainingMatchSuccess,
 } from './training.match.actions';
-import { loadTrainingParticipantCurrentMatch } from './training.actions';
-import { closeTrainingSessionFailure } from './training.session.actions';
+import {
+  loadTrainingParticipantCurrentMatch,
+  loadTrainingParticipantHistory,
+} from './training.actions';
+import { closeTrainingSessionFailure, loadTrainingLeaderboard } from './training.session.actions';
+import { loadTrainingRounds } from './training.round.actions';
 import {
   regenerateTrainingMemberCode,
   regenerateTrainingMemberCodeFailure,
@@ -46,6 +53,8 @@ import {
 import {
   selectCurrentTrainingAdminInformations,
   selectOwnStatsSeasonId,
+  selectCurrentTrainingParticipantInformations,
+  selectCurrentTrainingSessionData,
   selectTrainingParticipantCurrentMatch,
   selectTrainingRounds,
 } from './training.selectors';
@@ -560,6 +569,85 @@ describe('TrainingEffects', () => {
       expect(emitted).toHaveLength(1);
       expect(emitted[0].type).toBe(addNotification.type);
       expect(JSON.stringify(emitted[0])).toContain('Classement indisponible.');
+    });
+  });
+
+  // A super-admin closes, cancels or restores a session from outside: only the session is
+  // broadcast, while the server also changed its rounds and matches.
+  describe('session status change', () => {
+    function adminSession(code: string, status: TrainingSessionStatus): TrainingSessionAdminDto {
+      return {
+        code,
+        status,
+        trainingCode: 'CLUB-1',
+        participants: [],
+      } as unknown as TrainingSessionAdminDto;
+    }
+
+    function publicSession(code: string, status: TrainingSessionStatus): TrainingSessionPublicDto {
+      return { code, status, participants: [] } as unknown as TrainingSessionPublicDto;
+    }
+
+    function setup(initial: TrainingSessionAdminDto | TrainingSessionPublicDto) {
+      TestBed.configureTestingModule({
+        providers: [
+          TrainingEffects,
+          provideMockActions(() => new ReplaySubject<Action>(1)),
+          provideMockStore({
+            selectors: [
+              { selector: selectCurrentTrainingSessionData, value: initial },
+              {
+                selector: selectCurrentTrainingParticipantInformations,
+                value: { sessionCode: '123456', participantCode: '1111' },
+              },
+            ],
+          }),
+          { provide: TrainingService, useValue: {} },
+        ],
+      });
+      const store = TestBed.inject(MockStore);
+      const emitted: Action[] = [];
+      TestBed.inject(TrainingEffects).reloadAfterSessionStatusChange$.subscribe((action) =>
+        emitted.push(action),
+      );
+      const update = (session: TrainingSessionAdminDto | TrainingSessionPublicDto) => {
+        store.overrideSelector(selectCurrentTrainingSessionData, session);
+        store.refreshState();
+      };
+      return { emitted, update };
+    }
+
+    it('reloads the rounds and the leaderboard when the session on screen changes status', () => {
+      const { emitted, update } = setup(adminSession('123456', 'OPEN'));
+
+      update(adminSession('123456', 'CANCELLED'));
+
+      expect(emitted).toEqual([
+        loadTrainingRounds({ sessionCode: '123456' }),
+        loadTrainingLeaderboard({ sessionCode: '123456' }),
+      ]);
+    });
+
+    it("also reloads the player's match and history on the player view", () => {
+      const { emitted, update } = setup(publicSession('123456', 'CLOSED'));
+
+      update(publicSession('123456', 'OPEN'));
+
+      expect(emitted).toEqual([
+        loadTrainingRounds({ sessionCode: '123456' }),
+        loadTrainingLeaderboard({ sessionCode: '123456' }),
+        loadTrainingParticipantCurrentMatch({ sessionCode: '123456', participantCode: '1111' }),
+        loadTrainingParticipantHistory({ sessionCode: '123456', participantCode: '1111' }),
+      ]);
+    });
+
+    it('reloads nothing on an update that keeps the status, or on another session', () => {
+      const { emitted, update } = setup(adminSession('123456', 'OPEN'));
+
+      update(adminSession('123456', 'OPEN'));
+      update(adminSession('654321', 'CLOSED'));
+
+      expect(emitted).toEqual([]);
     });
   });
 });

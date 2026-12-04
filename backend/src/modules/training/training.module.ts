@@ -111,6 +111,8 @@ import { TrainingRealtimeGateway } from './training-realtime.gateway';
         TrainingScoreService,
         TrainingLeaderboardService,
         TrainingParticipantViewService,
+        TrainingRealtimeGateway,
+        TrainingClubRankingCache,
     ],
 })
 export class TrainingModule {}

@@ -1,7 +1,7 @@
 import { createAction, props } from '@ngrx/store';
+import { CompetitionMode } from 'src/app/models/tournament-configuration-detail.model';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 import { SuperAdminTournamentSummaryDto } from 'src/app/services/super-admin-tournament.service';
-import { TournamentDto } from 'src/app/store/tournament/tournament.models';
 
 export type SuperAdminTournamentSortBy =
   'name' | 'code' | 'status' | 'date' | 'createdAt' | 'teamsCount';
@@ -11,6 +11,7 @@ export interface SuperAdminTournamentSearchCriteria {
   pageSize: number;
   search: string;
   status: TournamentStatus | null;
+  mode: CompetitionMode | null;
   sortBy: SuperAdminTournamentSortBy;
   sortDir: 'ASC' | 'DESC';
 }
@@ -28,30 +29,18 @@ export const searchSuperAdminTournamentsFailure = createAction(
   props<{ error: string }>(),
 );
 
-export const loadSuperAdminTournamentDetail = createAction(
-  '[SuperAdminTournaments] Load Detail',
-  props<{ id: string }>(),
-);
-export const loadSuperAdminTournamentDetailSuccess = createAction(
-  '[SuperAdminTournaments] Load Detail Success',
-  props<{ tournament: TournamentDto }>(),
-);
-export const loadSuperAdminTournamentDetailFailure = createAction(
-  '[SuperAdminTournaments] Load Detail Failure',
-  props<{ error: string }>(),
-);
-export const clearSuperAdminTournamentDetail = createAction('[SuperAdminTournaments] Clear Detail');
-
 export const deleteSuperAdminTournaments = createAction(
   '[SuperAdminTournaments] Delete',
   props<{ ids: string[] }>(),
 );
+/** Carries the requested ids, so that a page only reacts to its own deletion. */
 export const deleteSuperAdminTournamentsSuccess = createAction(
   '[SuperAdminTournaments] Delete Success',
+  props<{ ids: string[] }>(),
 );
 export const deleteSuperAdminTournamentsFailure = createAction(
   '[SuperAdminTournaments] Delete Failure',
-  props<{ error: string }>(),
+  props<{ ids: string[]; error: string }>(),
 );
 
 export const changeSuperAdminTournamentsStatus = createAction(

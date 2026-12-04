@@ -1,0 +1,42 @@
+<div class="session-popup">
+  <div class="header-row">
+    <h2 class="title">
+      <app-icon name="restore" iconClass="icon" [ariaHidden]="true" />
+      Rétablir la session
+    </h2>
+  </div>
+
+  <p class="subtitle">
+    Session {{ data.sessionCode }}
+    @if (data.trainingName) {
+      · {{ data.trainingName }}
+    }
+    · {{ data.sessionDate | date: 'dd/MM/yyyy' }} · {{ dateLabel }}
+    {{ data.closedAt | date: 'dd/MM/yyyy' }}
+  </p>
+
+  <app-inline-notice>
+    La session revient dans le classement du club et les statistiques des membres. Ses scores sont
+    conservés tels quels.
+  </app-inline-notice>
+
+  <div class="field-group">
+    <span class="field-label">Statut après rétablissement</span>
+    <div class="target">
+      <strong>{{ targetTitle }}</strong>
+      <span>{{ targetExplanation }}</span>
+    </div>
+  </div>
+
+  @if (reopens) {
+    <p class="note">
+      Une session rouverte repart avec une activité « maintenant » : la clôture automatique ne la
+      referme qu'après le délai d'inactivité habituel.
+    </p>
+  }
+
+  <div class="actions">
+    <app-button title="Retour" variant="secondary" (clicked)="onCancel()" />
+    <app-button [title]="confirmLabel" icon="restore" (clicked)="onConfirm()" />
+  </div>
+</div>

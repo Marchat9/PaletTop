@@ -1,0 +1,185 @@
+<div class="sessions-tab">
+  @if (openSession(); as open) {
+    <app-card>
+      <section class="open-session" aria-label="Session ouverte">
+        <div class="open-header">
+          <div class="open-header-text">
+            <div class="open-title">
+              <h2>{{ open.title }}</h2>
+              <app-status-pill tone="ongoing">Ouverte</app-status-pill>
+            </div>
+            <span class="muted">
+              {{ open.row.participantsCount }} joueur(s) inscrit(s) · {{ open.row.roundsCount }}
+              manche(s)
+              @if (open.row.lastActivityAt) {
+                · dernière activité le {{ open.row.lastActivityAt | date: 'dd/MM/yyyy HH:mm' }}
+              }
+            </span>
+          </div>
+          <div class="actions">
+            <app-button
+              title="Voir les matchs"
+              icon="list_alt"
+              variant="secondary"
+              (clicked)="matchesRequested.emit(open.row)"
+            />
+            <app-button
+              title="Voir en spectateur"
+              icon="open_in_new"
+              variant="secondary"
+              (clicked)="spectatorRequested.emit(open.row.code)"
+            />
+            <app-button
+              title="Forcer la clôture"
+              icon="lock"
+              variant="secondary"
+              [disabled]="actionInProgress()"
+              (clicked)="forceCloseRequested.emit(open.row)"
+            />
+            <app-button
+              title="Annuler la session"
+              icon="cancel"
+              variant="error"
+              [disabled]="actionInProgress()"
+              (clicked)="cancelRequested.emit(open.row)"
+            />
+          </div>
+        </div>
+
+        @if (open.autoClose; as autoClose) {
+          <div class="auto-close">
+            <app-status-pill [tone]="autoClose.tone">{{ autoClose.label }}</app-status-pill>
+            <span class="muted">{{ autoClose.detail }}</span>
+          </div>
+        }
+
+        @if (openSessionDetailError(); as error) {
+          <app-page-state tone="error" [message]="error" />
+        } @else if (isDetailLoading()) {
+          <app-page-state tone="loading" message="Chargement de la session…" />
+        } @else {
+          <div class="open-panels">
+            <div class="panel">
+              <strong>{{ open.roundTitle }}</strong>
+              @for (match of open.matches; track match.id) {
+                <div class="match-line">
+                  <div class="match-line-teams">
+                    <span>{{ match.teamA }}</span>
+                    @if (match.teamB) {
+                      <span class="vs">vs</span>
+                      <span>{{ match.teamB }}</span>
+                    }
+                  </div>
+                  <span class="match-state" [class]="match.progress">{{ match.state }}</span>
+                </div>
+              } @empty {
+                <span class="muted">Aucun match pour le moment.</span>
+              }
+            </div>
+            <div class="panel">
+              <strong>Joueurs présents</strong>
+              <div class="players">
+                @for (player of open.players; track player.id) {
+                  <span class="player" [class.left]="player.left">
+                    {{ player.name }}
+                    @if (player.left) {
+                      (parti)
+                    }
+                  </span>
+                } @empty {
+                  <span class="muted">Aucun joueur inscrit.</span>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      </section>
+    </app-card>
+  }
+
+  <app-card>
+    <section class="history" aria-label="Historique">
+      <h2 class="section-title">Historique</h2>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Code</th>
+              <th>Statut</th>
+              <th>Joueurs</th>
+              <th>Manches</th>
+              <th>Matchs</th>
+              <th>Dernière activité</th>
+              <th>Clôture</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (session of history(); track session.row.id) {
+              <tr>
+                <td class="strong">{{ session.date }}</td>
+                <td class="muted">{{ session.row.code }}</td>
+                <td>
+                  <app-status-pill [tone]="session.statusTone">
+                    {{ session.statusLabel }}
+                  </app-status-pill>
+                </td>
+                <td>{{ session.row.participantsCount }}</td>
+                <td>{{ session.row.roundsCount }}</td>
+                <td>{{ session.row.validatedMatchesCount }}</td>
+                <td class="muted">
+                  @if (session.row.lastActivityAt) {
+                    {{ session.row.lastActivityAt | date: 'dd/MM/yyyy HH:mm' }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>{{ session.closingOrigin }}</td>
+                <td>
+                  <div class="row-actions">
+                    <app-button
+                      title="Matchs"
+                      icon="list_alt"
+                      variant="secondary"
+                      (clicked)="matchesRequested.emit(session.row)"
+                    />
+                    @if (session.canForceClose) {
+                      <app-button
+                        title="Clôturer"
+                        variant="secondary"
+                        [disabled]="actionInProgress()"
+                        (clicked)="forceCloseRequested.emit(session.row)"
+                      />
+                    }
+                    @if (session.canCancel) {
+                      <app-button
+                        title="Annuler"
+                        variant="error"
+                        [disabled]="actionInProgress()"
+                        (clicked)="cancelRequested.emit(session.row)"
+                      />
+                    }
+                    @if (session.canRestore) {
+                      <app-button
+                        title="Rétablir"
+                        icon="restore"
+                        variant="secondary"
+                        [disabled]="actionInProgress()"
+                        (clicked)="restoreRequested.emit(session.row)"
+                      />
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="empty-row">Aucune autre session.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </app-card>
+</div>

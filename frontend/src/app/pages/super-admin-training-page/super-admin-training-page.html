@@ -1,0 +1,95 @@
+<div class="super-admin-training-page">
+  <app-back-link label="Retour au super-admin" (clicked)="backToSuperAdmin()" />
+
+  <header class="page-header">
+    <div class="page-header-text">
+      <span class="eyebrow">Super Admin · Entraînement</span>
+      <h1 class="page-title">{{ overview().data?.name ?? 'Entraînement' }}</h1>
+      @if (overview().data; as training) {
+        <p class="page-sub">
+          {{ training.code }} · créé le {{ training.createdAt | date: 'dd/MM/yyyy' }}
+          @if (training.description) {
+            · « {{ training.description }} »
+          }
+        </p>
+      }
+    </div>
+    <div class="header-actions">
+      <app-button title="Rafraîchir" icon="refresh" variant="tertiary" (clicked)="refresh()" />
+    </div>
+  </header>
+
+  <app-detail-tabs [tabs]="tabs()" [activeTab]="activeTab()" (tabChange)="onTabChange($event)" />
+
+  @if (sessionAction().error; as error) {
+    <app-inline-notice tone="alert" icon="error">
+      L'action sur la session a échoué : {{ error }}
+    </app-inline-notice>
+  }
+
+  <section class="tab-content" role="tabpanel">
+    @switch (activeTab()) {
+      @case ('overview') {
+        @if (overview().data; as training) {
+          <app-training-overview-tab
+            [overview]="training"
+            (spectatorRequested)="openSessionSpectator($event)"
+            (sessionsTabRequested)="onTabChange('sessions')"
+          />
+        } @else if (overview().error) {
+          <app-page-state tone="error" [message]="overview().error!" />
+        } @else {
+          <app-page-state tone="loading" message="Chargement de l'entraînement…" />
+        }
+      }
+      @case ('sessions') {
+        @if (sessions().data; as sessions) {
+          <app-training-sessions-tab
+            [sessions]="sessions"
+            [openSessionDetail]="selectedSession().data"
+            [openSessionDetailError]="selectedSession().error"
+            [actionInProgress]="sessionAction().isLoading"
+            (spectatorRequested)="openSessionSpectator($event)"
+            (forceCloseRequested)="onForceCloseRequested($event)"
+            (cancelRequested)="onCancelRequested($event)"
+            (restoreRequested)="onRestoreRequested($event)"
+            (matchesRequested)="onMatchesRequested($event)"
+          />
+        } @else if (sessions().error) {
+          <app-page-state tone="error" [message]="sessions().error!" />
+        } @else {
+          <app-page-state tone="loading" message="Chargement des sessions…" />
+        }
+      }
+      @case ('matches') {
+        <app-training-matches-tab
+          [sessions]="sessionRows()"
+          [sessionId]="selectedSessionId()"
+          [detail]="selectedSession().data"
+          [isLoading]="selectedSession().isLoading"
+          [error]="selectedSession().error"
+          (sessionChange)="onMatchesSessionChange($event)"
+        />
+      }
+      @case ('members') {
+        @if (members().data; as members) {
+          <app-training-members-tab [members]="members" />
+        } @else if (members().error) {
+          <app-page-state tone="error" [message]="members().error!" />
+        } @else {
+          <app-page-state tone="loading" message="Chargement des membres…" />
+        }
+      }
+      @case ('ranking') {
+        <app-training-ranking-tab
+          [ranking]="ranking().data"
+          [isLoading]="ranking().isLoading"
+          [error]="ranking().error"
+          [sessionId]="rankingSessionId()"
+          [sessions]="sessionRows()"
+          (sessionChange)="onRankingSessionChange($event)"
+        />
+      }
+    }
+  </section>
+</div>

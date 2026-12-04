@@ -18,6 +18,9 @@ const TRAINING_A: SuperAdminTrainingSummaryDto = {
   name: 'Entraînement A',
   sessionsCount: 3,
   openSessionsCount: 1,
+  membersCount: 12,
+  validatedMatchesCount: 40,
+  lastSessionDate: '2026-11-18T12:00:00.000Z',
   createdAt: '2026-08-01T10:00:00.000Z',
 };
 
@@ -27,6 +30,9 @@ const TRAINING_B: SuperAdminTrainingSummaryDto = {
   name: 'Entraînement B',
   sessionsCount: 0,
   openSessionsCount: 0,
+  membersCount: 0,
+  validatedMatchesCount: 0,
+  lastSessionDate: null,
   createdAt: '2026-08-02T10:00:00.000Z',
 };
 
@@ -45,13 +51,17 @@ function setup() {
 }
 
 describe('SuperAdminTrainingTableComponent', () => {
-  it('shows the total and open session counts of each training', () => {
+  it('shows the members, sessions, matches played and last session of each training', () => {
+    // Both instants at midday UTC: the same calendar days in any timezone.
+    vi.useFakeTimers({ now: new Date('2026-11-30T12:00:00.000Z'), toFake: ['Date'] });
     const { fixture } = setup();
-    const firstRow = (fixture.nativeElement as HTMLElement).querySelector('tbody tr');
-    const cells = Array.from(firstRow!.querySelectorAll('td')).map((td) => td.textContent?.trim());
+    vi.useRealTimers();
+    const [first, second] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr'),
+    ).map((row) => Array.from(row.querySelectorAll('td')).map((td) => td.textContent?.trim()));
 
-    expect(cells[2]).toBe('3');
-    expect(cells[3]).toBe('1');
+    expect(first.slice(2, 7)).toEqual(['12', '3', '1', '40', 'il y a 12 j']);
+    expect(second[6]).toBe('Jamais');
   });
 
   it('emits searchRequested with page 1 and the trimmed term on search input', () => {

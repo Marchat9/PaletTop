@@ -1,0 +1,83 @@
+@if (round(); as round) {
+  <div class="matches-tab">
+    <div class="toolbar">
+      <app-input-select
+        icon="event_repeat"
+        [value]="round.id"
+        [options]="roundOptions()"
+        (valueChange)="onRoundChange($event)"
+      />
+      <app-input-select
+        icon="filter_list"
+        [value]="filter()"
+        [options]="filterOptions"
+        (valueChange)="onFilterChange($event)"
+      />
+    </div>
+
+    <div class="tiles">
+      <app-metric-tile [value]="validatedCount()" label="Validés" size="small" />
+      <app-metric-tile [value]="notValidatedCount()" label="Non validés" size="small" />
+      <app-metric-tile [value]="byeCount()" label="Exemptés" size="small" />
+      <app-metric-tile [value]="averageDuration()" label="Durée moyenne" size="small" />
+    </div>
+
+    <app-card>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Terrain</th>
+              @if (hasGroups()) {
+                <th>Tableau</th>
+              }
+              <th>Équipe A</th>
+              <th>Score</th>
+              <th>Équipe B</th>
+              <th>État</th>
+              <th>Début → fin</th>
+              <th>Durée</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (match of rows(); track match.id) {
+              <tr>
+                <td>{{ match.plate }}</td>
+                @if (hasGroups()) {
+                  <td class="muted">{{ match.group }}</td>
+                }
+                <td class="strong">{{ match.teamA }}</td>
+                <td class="strong">{{ match.score }}</td>
+                <td>{{ match.teamB }}</td>
+                <td>
+                  <app-status-pill [tone]="match.state.tone">{{
+                    match.state.label
+                  }}</app-status-pill>
+                </td>
+                <td class="muted">
+                  @if (match.startedAt) {
+                    {{ match.startedAt | date: 'HH:mm' }} →
+                    {{ match.finishedAt ? (match.finishedAt | date: 'HH:mm') : '…' }}
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>{{ match.duration }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td [attr.colspan]="columnCount()" class="empty-row">
+                  Aucun match ne correspond à ce filtre.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </app-card>
+  </div>
+} @else {
+  <p class="empty">
+    Aucun tour lancé pour le moment : les matchs apparaîtront au lancement du tournoi.
+  </p>
+}
