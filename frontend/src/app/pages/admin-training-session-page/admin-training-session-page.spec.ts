@@ -337,6 +337,68 @@ describe('AdminTrainingSessionPage', () => {
     expect(page.playMyMatchesDisabled()).toBe(false);
   });
 
+  describe('clôture de la séance', () => {
+    const roundWith = (...statuses: TrainingMatchStatus[]): TrainingRoundDto => ({
+      id: 'r1',
+      roundNumber: 1,
+      status: 'OPEN',
+      matches: statuses.map((status, index) => ({
+        id: `m${index}`,
+        status,
+        isBye: false,
+        scoreA: 13,
+        scoreB: 4,
+        teamA: { id: 'tA', kind: 'EPHEMERAL' as const, members: [{ id: 'p3', name: 'Luc' }] },
+        teamB: { id: 'tB', kind: 'EPHEMERAL' as const, members: [{ id: 'p1', name: 'Jean' }] },
+      })),
+    });
+    const showRound = (
+      { fixture, store }: ReturnType<typeof setup>,
+      ...statuses: TrainingMatchStatus[]
+    ) => {
+      store.overrideSelector(selectTrainingRounds, [roundWith(...statuses)]);
+      store.refreshState();
+      fixture.detectChanges();
+    };
+
+    it('reste possible avec des scores en attente de validation, que le serveur validera', () => {
+      const ctx = setup();
+      showRound(ctx, 'VALIDATED', 'ENDED');
+
+      expect(ctx.fixture.componentInstance.canCloseSession()).toBe(true);
+    });
+
+    it.each(['PENDING', 'ONGOING'] as const)('est bloquée par un match %s', (status) => {
+      const ctx = setup();
+      showRound(ctx, 'ENDED', status);
+
+      expect(ctx.fixture.componentInstance.canCloseSession()).toBe(false);
+    });
+
+    it('prévient dans la confirmation du nombre de scores validés automatiquement', () => {
+      const ctx = setup();
+      ctx.dialogMock.open.mockReturnValue({ closed: of(false) });
+      showRound(ctx, 'ENDED', 'ENDED', 'VALIDATED');
+
+      ctx.fixture.componentInstance.closeSession();
+
+      const message = ctx.dialogMock.open.mock.calls[0][1].data.message;
+      expect(message).toContain(
+        '2 scores en attente de validation seront validés automatiquement.',
+      );
+    });
+
+    it('ne parle pas de validation quand aucun score n’attend', () => {
+      const ctx = setup();
+      ctx.dialogMock.open.mockReturnValue({ closed: of(false) });
+      showRound(ctx, 'VALIDATED');
+
+      ctx.fixture.componentInstance.closeSession();
+
+      expect(ctx.dialogMock.open.mock.calls[0][1].data.message).not.toContain('validation');
+    });
+  });
+
   it('ne propose pas « Jouer mes matchs » sans admin joueur présent à la séance', () => {
     const { fixture, store } = setup();
 

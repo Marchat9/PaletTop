@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { CheckinParticipantDto } from '../dto/checkin-participant.dto';
 import { CreateTrainingSessionDto } from '../dto/create-training-session.dto';
+import { TrainingMatchRepository } from '../repositories/training-match.repository';
 import { TrainingMemberRepository } from '../repositories/training-member.repository';
 import { TrainingParticipantRepository } from '../repositories/training-participant.repository';
 import { TrainingRoundRepository } from '../repositories/training-round.repository';
@@ -24,7 +25,7 @@ import {
 import { generateNumericCode } from 'src/utils/numeric-code.util';
 import { sameName } from '../utils/same-name.utils';
 import { SESSION_CANCELLED_MESSAGE, assertSessionOpen } from '../utils/session-guard.utils';
-import { hasUnfinishedMatch } from '../utils/round-status.utils';
+import { hasUnplayedMatch } from '../utils/round-status.utils';
 import {
     TrainingParticipantStatus,
     TrainingRoundStatus,
@@ -56,6 +57,7 @@ export class TrainingSessionsService {
         private readonly trainingSessionAuthService: TrainingSessionAuthService,
         private readonly trainingRealtimeGateway: TrainingRealtimeGateway,
         private readonly trainingRoundRepo: TrainingRoundRepository,
+        private readonly trainingMatchRepo: TrainingMatchRepository,
         private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
@@ -153,8 +155,10 @@ export class TrainingSessionsService {
     }
 
     /**
-     * The round in progress is closed with the session, provided all its matches are validated
-     * (byes aside): otherwise the closing is refused, a score would be left hanging.
+     * The round in progress is closed with the session, provided none of its matches is still to be
+     * played (byes aside): otherwise the closing is refused. The matches already scored and awaiting
+     * validation (ENDED) are validated here, so no score is left hanging: the opponent can no
+     * longer confirm it once the session is closed. Runs in the closing transaction.
      */
     private async closeCurrentRound(session: TrainingSession): Promise<void> {
         const round = await this.trainingRoundRepo.findLatestBySession(session.id);
@@ -162,17 +166,20 @@ export class TrainingSessionsService {
             return;
         }
 
-        if (hasUnfinishedMatch(round)) {
+        if (hasUnplayedMatch(round)) {
             this.logger.warn(
-                `Closing refused for training session ${session.code}: round ${round.roundNumber} has unvalidated matches`,
+                `Closing refused for training session ${session.code}: round ${round.roundNumber} has matches still to play`,
             );
             throw new BadRequestException(
-                `Le round ${round.roundNumber} n'est pas terminé : tous ses matchs doivent être validés avant de clôturer la séance.`,
+                `Le round ${round.roundNumber} n'est pas terminé : tous ses matchs doivent être joués avant de clôturer la séance.`,
             );
         }
 
+        await this.trainingMatchRepo.validateEnded(round.id);
         await this.trainingRoundRepo.closeRound(round.id);
-        this.logger.log(`Round ${round.roundNumber} of training session ${session.code} closed`);
+        this.logger.log(
+            `Round ${round.roundNumber} of training session ${session.code} closed, its scored matches validated`,
+        );
     }
 
     async checkin(

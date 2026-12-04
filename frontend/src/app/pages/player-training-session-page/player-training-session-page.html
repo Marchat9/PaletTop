@@ -25,17 +25,6 @@
       <app-player-season-card [stats]="stats" (openStats)="openStats()" />
     }
 
-    <!-- The last match stays on screen, frozen: say what is still possible. -->
-    @if (canStillValidate()) {
-      <div class="session-closed" [appAnimateOnChange]="isSessionClosed()" [animateOnInit]="true">
-        <app-icon name="sports_score" iconClass="closed-icon" [ariaHidden]="true" />
-        <div class="closed-text">
-          <strong>La séance est terminée.</strong>
-          <span>Vous pouvez encore valider le score de votre dernier match.</span>
-        </div>
-      </div>
-    }
-
     <section class="current-match">
       @if (matchTitle(); as title) {
         <h3>{{ title }}</h3>

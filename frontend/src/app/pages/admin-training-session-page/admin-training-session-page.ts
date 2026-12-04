@@ -246,13 +246,26 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       this.currentRound()?.matches.filter((match) => !match.isBye && match.status !== 'VALIDATED')
         .length ?? 0,
   );
-  /** The session closes once every match of the current round is validated (or before any round). */
-  public readonly canCloseSession = computed(
-    () => this.isSessionOpen() && this.ongoingMatchCount() === 0,
+  /** Matches not played yet or in progress: they block the closing, a scored one does not. */
+  private readonly unplayedMatchCount = computed(
+    () =>
+      this.currentRound()?.matches.filter(
+        (match) => !match.isBye && (match.status === 'PENDING' || match.status === 'ONGOING'),
+      ).length ?? 0,
   );
-  // A refused closing no longer applies once every match of the round is validated.
+  /** Scored matches awaiting validation: closing the session validates them. */
+  public readonly endedMatchCount = computed(
+    () =>
+      this.currentRound()?.matches.filter((match) => !match.isBye && match.status === 'ENDED')
+        .length ?? 0,
+  );
+  /** The session closes once no match of the current round is left to play (or before any round). */
+  public readonly canCloseSession = computed(
+    () => this.isSessionOpen() && this.unplayedMatchCount() === 0,
+  );
+  // A refused closing no longer applies once no match of the round is left to play.
   public readonly closeSessionError = computed(() =>
-    this.ongoingMatchCount() > 0 ? this.closeSessionRequestError() : null,
+    this.unplayedMatchCount() > 0 ? this.closeSessionRequestError() : null,
   );
   public readonly roundTileLabel = computed(() =>
     this.isSessionOpen() ? 'Round en cours' : 'Rounds joués',
@@ -698,10 +711,16 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       return;
     }
 
+    const endedCount = this.endedMatchCount();
+    const pendingValidation =
+      endedCount > 0
+        ? ` ${endedCount} score${endedCount > 1 ? 's' : ''} en attente de validation ${
+            endedCount > 1 ? 'seront validés' : 'sera validé'
+          } automatiquement.`
+        : '';
     const data: ConfirmationData = {
       title: 'Clôturer la séance',
-      message:
-        'Cette action est irréversible. Aucun nouveau round ni check-in ne sera possible, et le classement sera figé.',
+      message: `Cette action est irréversible. Aucun nouveau round ni check-in ne sera possible, et le classement sera figé.${pendingValidation}`,
       confirmLabel: 'Clôturer',
     };
 
