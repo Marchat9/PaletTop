@@ -78,8 +78,14 @@
 
         .match-line {
           display: flex;
+          align-items: center;
           justify-content: space-between;
           gap: 0.75rem;
+          // Hairline between two matches of the round.
+          & + .match-line {
+            padding-top: 0.5rem;
+            border-top: 1px solid var(--color-outline-variant);
+          }
 
           .match-state {
             flex: none;
