@@ -10,40 +10,6 @@
     padding: 1.5rem 0.75rem 6.2rem;
   }
 
-  // Closing banner: the match stays on screen below, but frozen - hence the need to say explicitly
-  // what is still possible.
-  .session-closed {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    padding: 1rem 1.1rem;
-    border-radius: 0.8rem;
-    background: var(--color-status-draft-bg);
-    border: 1px solid var(--color-status-draft-border);
-
-    ::ng-deep .closed-icon {
-      color: var(--color-status-draft-text);
-      font-size: 1.8rem;
-      flex: 0 0 auto;
-    }
-
-    .closed-text {
-      display: flex;
-      flex-direction: column;
-      gap: 0.15rem;
-      min-width: 0;
-
-      strong {
-        color: var(--color-status-draft-text);
-      }
-
-      span {
-        color: var(--color-on-surface-variant);
-        font-size: 0.85rem;
-      }
-    }
-  }
-
   .current-match {
     display: flex;
     flex-direction: column;
