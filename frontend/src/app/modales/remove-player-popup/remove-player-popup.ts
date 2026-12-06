@@ -5,6 +5,12 @@ import { Button } from 'src/app/shared/button/button';
 import { Icon } from 'src/app/shared/icon/icon';
 import { TrainingParticipantAdminDto } from 'src/app/store/training/training.models';
 
+/** A player of the list, with whether the server would refuse to remove them. */
+export interface RemovePlayerRow {
+  participant: TrainingParticipantAdminDto;
+  locked: boolean;
+}
+
 export interface RemovePlayerPopupData {
   /** The players present in the session. */
   participants: TrainingParticipantAdminDto[];
@@ -48,9 +54,10 @@ export class RemovePlayerPopup {
   private readonly dialogRef = inject(DialogRef<TrainingParticipantAdminDto | undefined>);
   protected readonly data = inject<RemovePlayerPopupData>(DIALOG_DATA);
 
-  protected isLocked(participant: TrainingParticipantAdminDto): boolean {
-    return !!this.data.lockedIds?.includes(participant.id);
-  }
+  protected readonly rows: RemovePlayerRow[] = this.data.participants.map((participant) => ({
+    participant,
+    locked: !!this.data.lockedIds?.includes(participant.id),
+  }));
 
   protected choose(participant: TrainingParticipantAdminDto): void {
     this.dialogRef.close(participant);

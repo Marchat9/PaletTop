@@ -15,11 +15,11 @@
   </p>
 
   <div class="players">
-    @for (participant of data.participants; track participant.id) {
+    @for (row of rows; track row.participant.id) {
       <div class="player">
         <div class="who">
-          <span class="name">{{ participant.name }}</span>
-          @if (isLocked(participant)) {
+          <span class="name">{{ row.participant.name }}</span>
+          @if (row.locked) {
             <small class="locked">Dans une équipe fixe : dissolvez-la d'abord.</small>
           }
         </div>
@@ -27,8 +27,8 @@
           title="Retirer"
           icon="person_remove"
           variant="secondary"
-          [disabled]="isLocked(participant)"
-          (clicked)="choose(participant)"
+          [disabled]="row.locked"
+          (clicked)="choose(row.participant)"
         />
       </div>
     } @empty {
