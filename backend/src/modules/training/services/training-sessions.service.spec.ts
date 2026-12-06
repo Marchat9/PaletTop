@@ -66,6 +66,7 @@ function makeService(
         findLatestBySession: vi.fn(() => Promise.resolve(latestRound)),
         closeRound: vi.fn(() => Promise.resolve()),
     };
+    const matchRepo = { validateEnded: vi.fn(() => Promise.resolve()) };
     const cache = new TrainingClubRankingCache();
     const invalidate = vi.spyOn(cache, 'invalidate');
     const service = new TrainingSessionsService(
@@ -80,10 +81,11 @@ function makeService(
         { findWithAdminAuth: vi.fn(() => Promise.resolve(session)) } as never,
         { emitSessionUpdatedFrom: vi.fn() } as never,
         roundRepo as never,
+        matchRepo as never,
         cache,
     );
 
-    return { service, session, participantRepo, sessionRepo, roundRepo, invalidate };
+    return { service, session, participantRepo, sessionRepo, roundRepo, matchRepo, invalidate };
 }
 
 describe('TrainingSessionsService.checkin', () => {
@@ -205,6 +207,7 @@ describe('TrainingSessionsService.create', () => {
             {} as never,
             {} as never,
             {} as never,
+            {} as never,
             new TrainingClubRankingCache(),
         );
 
@@ -269,20 +272,39 @@ describe('TrainingSessionsService.close', () => {
         expect(invalidate).not.toHaveBeenCalled();
     });
 
-    it('refuses to close the session while a match of the round is not validated', async () => {
-        const { service, sessionRepo, roundRepo } = makeService(
+    it('validates the scored matches awaiting validation before closing the round', async () => {
+        const { service, sessionRepo, roundRepo, matchRepo } = makeService(
             [],
-            round([{ status: MatchStatus.VALIDATED }, { status: MatchStatus.ONGOING }]),
+            round([{ status: MatchStatus.VALIDATED }, { status: MatchStatus.ENDED }]),
         );
 
-        await expect(service.close('1234', 'pw')).rejects.toThrow(
-            new BadRequestException(
-                "Le round 2 n'est pas terminé : tous ses matchs doivent être validés avant de clôturer la séance.",
-            ),
-        );
-        expect(roundRepo.closeRound).not.toHaveBeenCalled();
-        expect(sessionRepo.closeSession).not.toHaveBeenCalled();
+        const closed = await service.close('1234', 'pw');
+
+        expect(matchRepo.validateEnded).toHaveBeenCalledWith('round-2');
+        expect(roundRepo.closeRound).toHaveBeenCalledWith('round-2');
+        expect(sessionRepo.closeSession).toHaveBeenCalled();
+        expect(closed.status).toBe(TrainingSessionStatus.CLOSED);
     });
+
+    it.each([MatchStatus.PENDING, MatchStatus.ONGOING])(
+        'refuses to close the session while a match of the round is %s',
+        async (status) => {
+            const { service, sessionRepo, roundRepo, matchRepo } = makeService(
+                [],
+                round([{ status: MatchStatus.ENDED }, { status }]),
+            );
+
+            await expect(service.close('1234', 'pw')).rejects.toThrow(
+                new BadRequestException(
+                    "Le round 2 n'est pas terminé : tous ses matchs doivent être joués avant de clôturer la séance.",
+                ),
+            );
+            // Nothing is validated when the closing is refused.
+            expect(matchRepo.validateEnded).not.toHaveBeenCalled();
+            expect(roundRepo.closeRound).not.toHaveBeenCalled();
+            expect(sessionRepo.closeSession).not.toHaveBeenCalled();
+        },
+    );
 
     it('closes a session without any round', async () => {
         const { service, sessionRepo, roundRepo } = makeService([]);
