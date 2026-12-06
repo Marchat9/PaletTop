@@ -42,6 +42,7 @@ function makeService(
     participants: TrainingParticipant[],
     latestRound: TrainingRound | null = null,
     activeMembership: unknown = null,
+    hasPlayed = false,
 ) {
     const session = {
         id: 'session-1',
@@ -68,7 +69,10 @@ function makeService(
         findLatestBySession: vi.fn(() => Promise.resolve(latestRound)),
         closeRound: vi.fn(() => Promise.resolve()),
     };
-    const matchRepo = { validateEnded: vi.fn(() => Promise.resolve()) };
+    const matchRepo = {
+        validateEnded: vi.fn(() => Promise.resolve()),
+        hasPlayed: vi.fn(() => Promise.resolve(hasPlayed)),
+    };
     const cache = new TrainingClubRankingCache();
     const invalidate = vi.spyOn(cache, 'invalidate');
     const service = new TrainingSessionsService(
@@ -373,10 +377,28 @@ describe('TrainingSessionsService.removeParticipant', () => {
         expect(session.participants.map((p) => p.id)).toEqual(['p2']);
     });
 
-    it('marks the participant as left once a round exists, keeping the row', async () => {
+    it('deletes a participant who never played, even once rounds were played', async () => {
+        const { service, session, participantRepo, matchRepo } = makeService(
+            [participant({ id: 'p1' }), participant({ id: 'p2', name: 'Lou' })],
+            ROUND_ONE,
+            null,
+            false,
+        );
+
+        await service.removeParticipant('1234', 'p1', 'pw');
+
+        expect(matchRepo.hasPlayed).toHaveBeenCalledWith('p1');
+        expect(participantRepo.remove).toHaveBeenCalledTimes(1);
+        expect(participantRepo.save).not.toHaveBeenCalled();
+        expect(session.participants.map((p) => p.id)).toEqual(['p2']);
+    });
+
+    it('marks a participant who played as left, keeping the row and the results', async () => {
         const { service, session, participantRepo } = makeService(
             [participant({ id: 'p1' })],
             ROUND_ONE,
+            null,
+            true,
         );
 
         await service.removeParticipant('1234', 'p1', 'pw');
