@@ -49,6 +49,22 @@ function frenchDay(date: Date): string {
 }
 
 describe('TournamentParameters', () => {
+  it('explains every general field under it', () => {
+    const { element } = render();
+
+    const helps = Array.from(element.querySelectorAll('.form-help')).map((help) =>
+      help.textContent?.replace(/\s+/g, ' ').trim(),
+    );
+
+    expect(helps).toEqual([
+      'Le nom affiché aux équipes et aux spectateurs. 100 caractères maximum.',
+      "Les joueurs et les spectateurs l'utilisent pour rejoindre le tournoi : choisissez-le simple à dicter. Lettres, chiffres, espaces, « - » et « _ » uniquement.",
+      'Il protège le pilotage du tournoi (équipes, scores, rounds). Gardez-le pour vous : on vous le redemandera pour revenir gérer ce tournoi.',
+      'Le jour où se joue le tournoi. Vous ne pouvez pas choisir une date passée.',
+      'Optionnelle : une présentation, un lieu ou des consignes pour les participants. 1 000 caractères maximum.',
+    ]);
+  });
+
   it('an event date erased with the keyboard empties the control: the form is invalid', () => {
     const { control, element, type } = render();
 

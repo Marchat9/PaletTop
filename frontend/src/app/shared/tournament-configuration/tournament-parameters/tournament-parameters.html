@@ -16,6 +16,9 @@
           [autofocus]="true"
           [formControl]="group().controls.name"
         ></app-input-text>
+        <p class="form-help">
+          Le nom affiché aux équipes et aux spectateurs. 100 caractères maximum.
+        </p>
       </div>
     }
 
@@ -31,7 +34,8 @@
           [formControl]="group().controls.code"
         ></app-input-text>
         <p class="form-help" [class.invalid]="group().controls.code.hasError('pattern')">
-          {{ codeFormatHint }}
+          Les joueurs et les spectateurs l'utilisent pour rejoindre le tournoi : choisissez-le
+          simple à dicter. {{ codeFormatHint }}
         </p>
       </div>
     }
@@ -47,6 +51,10 @@
           [isPassword]="true"
           [formControl]="group().controls.adminPassword"
         ></app-input-text>
+        <p class="form-help">
+          Il protège le pilotage du tournoi (équipes, scores, rounds). Gardez-le pour vous : on vous
+          le redemandera pour revenir gérer ce tournoi.
+        </p>
       </div>
     }
 
@@ -58,6 +66,9 @@
           [required]="true"
           [formControl]="group().controls.date"
         ></app-input-date>
+        <p class="form-help">
+          Le jour où se joue le tournoi. Vous ne pouvez pas choisir une date passée.
+        </p>
       </div>
     }
 
@@ -70,6 +81,10 @@
           [rows]="3"
           [formControl]="group().controls.description"
         ></app-input-textarea>
+        <p class="form-help">
+          Optionnelle : une présentation, un lieu ou des consignes pour les participants. 1 000
+          caractères maximum.
+        </p>
       </div>
     }
   </div>
