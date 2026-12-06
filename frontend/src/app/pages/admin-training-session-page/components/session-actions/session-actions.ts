@@ -1,35 +1,88 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Nullable } from 'src/app/models/nullable.model';
 import { Button } from 'src/app/shared/button/button';
-import { AnimateOnChangeDirective } from 'src/app/shared/animate-on-change/animate-on-change.directive';
+import { GuidedStep } from 'src/app/shared/guided-step/guided-step';
+import { Icon } from 'src/app/shared/icon/icon';
 import { InlineNotice } from 'src/app/shared/inline-notice/inline-notice';
+import { SessionGuidedStep } from 'src/app/utils/session-guided-step.util';
 
+export const TEAMS_NOTE =
+  'Les équipes fixes restent ensemble à chaque round. Vous pouvez en créer ou en défaire à tout moment, même en plein milieu de la séance.';
+
+/**
+ * The « Prochaine étape » card of the session admin: one big action for the current step
+ * (welcome the players, launch, play, finish, over) and the other possible actions underneath.
+ * It only shows what the page gives it and emits what the admin asks for.
+ */
 @Component({
   selector: 'app-session-actions',
-  imports: [Button, InlineNotice, AnimateOnChangeDirective],
+  imports: [Button, Icon, InlineNotice, GuidedStep, NgTemplateOutlet],
   templateUrl: './session-actions.html',
   styleUrl: './session-actions.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionActions {
-  public readonly isSessionOpen = input<boolean>(false);
+  public readonly step = input<Nullable<SessionGuidedStep>>(null);
+  /** Players present in the session. */
+  public readonly participantCount = input<number>(0);
+  /** Number of the round « Lancer » would start. */
+  public readonly nextRoundNumber = input<number>(1);
+  public readonly canGenerateRound = input<boolean>(false);
+  public readonly generateLoading = input<boolean>(false);
   /** Every match of the current round is validated: the session may close. */
   public readonly canCloseSession = input<boolean>(false);
-  /** Why the next round is unavailable - shown under the bar rather than hidden. */
+  /** Why the next round is unavailable - written under the action rather than hidden. */
   public readonly generateBlockedReason = input<Nullable<string>>(null);
   /** The block calls for an action from the admin, not just for waiting. */
   public readonly generateBlockedIsAlert = input<boolean>(false);
   /** What the next round would give, as long as it is not blocked. */
   public readonly nextRoundPreview = input<Nullable<string>>(null);
   public readonly closeLoading = input<boolean>(false);
-  /** Closing refused by the server (a round not finished yet): shown under the bar. */
+  /** Closing refused by the server (a round not finished yet): shown under the footer. */
   public readonly closeError = input<Nullable<string>>(null);
   /** The group admin also plays and is checked in to this session. */
-  public readonly canPlayMyMatches = input<boolean>(false);
+  public readonly adminIsParticipant = input<boolean>(false);
   /** No round generated yet, or the admin's match of this round is validated: nothing to play. */
   public readonly playMyMatchesDisabled = input<boolean>(false);
 
   public readonly openCheckin = output<void>();
+  public readonly generateRound = output<void>();
   public readonly closeSession = output<void>();
   public readonly playMyMatches = output<void>();
+  public readonly removePlayer = output<void>();
+  public readonly manageTeams = output<void>();
+  public readonly showSessionRanking = output<void>();
+  public readonly showClubRanking = output<void>();
+  public readonly backToTraining = output<void>();
+
+  public readonly teamsNote = TEAMS_NOTE;
+
+  /** « Jouer mes matchs » stays clickable for an admin who does not play: a popup explains. */
+  public readonly playDisabled = computed(
+    () => this.adminIsParticipant() && this.playMyMatchesDisabled(),
+  );
+  public readonly nextRoundLabel = computed(() => `Lancer le round ${this.nextRoundNumber()}`);
+  public readonly currentRound = computed(() => Math.max(this.nextRoundNumber() - 1, 1));
+
+  public readonly launchTitle = computed(() => {
+    const count = this.participantCount();
+    const registered = count > 1 ? `${count} joueurs sont inscrits` : `${count} joueur est inscrit`;
+    return this.canGenerateRound() ? `${registered} : lancez le round 1` : registered;
+  });
+  public readonly launchSay = computed(
+    () =>
+      this.nextRoundPreview() ??
+      'Les matchs seront tirés au sort automatiquement. Les joueurs verront le leur sur leur téléphone.',
+  );
+  public readonly finishSay = computed(() =>
+    this.canGenerateRound()
+      ? `Vous pouvez lancer le round ${this.nextRoundNumber()}, ou terminer la séance.`
+      : 'Vous pouvez terminer la séance.',
+  );
+  public readonly footerHint = computed(() =>
+    this.canCloseSession()
+      ? 'Terminez la séance quand tout le monde a fini de jouer.'
+      : 'Vous pourrez terminer la séance quand tous les matchs du round seront validés.',
+  );
 }

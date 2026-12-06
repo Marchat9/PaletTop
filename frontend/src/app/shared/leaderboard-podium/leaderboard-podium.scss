@@ -62,8 +62,13 @@
       }
     }
 
-    &.place-3 .medal {
-      background: var(--color-medal-bronze);
+    &.place-3 {
+      outline: 1px solid var(--color-border-default);
+      outline-offset: -1px;
+
+      .medal {
+        background: var(--color-medal-bronze);
+      }
     }
 
     &.is-highlighted {

@@ -328,10 +328,21 @@ export class TrainingSessionsService {
             );
         }
 
-        participant.status = TrainingParticipantStatus.LEFT;
-        await this.trainingParticipantRepo.save(participant);
+        // Before the first round nothing was played: the player is simply taken off the list.
+        // Afterwards the row stays, marked as left, so that the results already played are kept.
+        const hasRound = !!(await this.trainingRoundRepo.findLatestBySession(session.id));
+        if (hasRound) {
+            participant.status = TrainingParticipantStatus.LEFT;
+            await this.trainingParticipantRepo.save(participant);
+            this.logger.log(`'${participant.name}' marked as left in session ${sessionCode}`);
+        } else {
+            await this.trainingParticipantRepo.remove(participant);
+            session.participants = session.participants.filter((p) => p.id !== participant.id);
+            this.logger.log(
+                `'${participant.name}' removed from session ${sessionCode} before the first round`,
+            );
+        }
         await this.touchLastActivity(session.id);
-        this.logger.log(`'${participant.name}' marked as left in session ${sessionCode}`);
         return this.emitAndReturn(session);
     }
 

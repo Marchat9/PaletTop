@@ -1,26 +1,33 @@
 <div class="configuration-form">
   <div class="intro">
     <span class="eyebrow">Réglages de compétition</span>
-    <span
-      >Ajustez les règles actives du tournoi avant lancement. Les données de présentation restent
-      visibles dans l'en-tete du tournoi.</span
-    >
+    @if (readOnly()) {
+      <span>Le tournoi a démarré : ses réglages ne peuvent plus être modifiés.</span>
+    } @else {
+      <span
+        >Ajustez les règles actives du tournoi avant lancement. Les données de présentation restent
+        visibles dans l'en-tete du tournoi.</span
+      >
+    }
   </div>
 
   @if (!!tournament()) {
-    <app-tournament-configuration
-      [tournament]="tournament()"
-      [hiddenFields]="hiddenFields()"
-      [readonlyFields]="readonlyFields()"
-      [scoreCalculationsByMode]="scoreCalculationsByMode()"
-      [recommendedOptions]="recommendedOptions()"
-      [planState]="planState()"
-      [simulation]="simulation()"
-      (simulationTeamCountChange)="simulationTeamCountChange.emit($event)"
-      (simulationSheetRequested)="simulationSheetRequested.emit($event)"
-      (form)="onFormReady($event)"
-      (invalidFields)="invalidFieldNames.set($event)"
-    />
+    <!-- inert: the custom inputs ignore a disabled form, so the whole block is made inert. -->
+    <div class="configuration" [attr.inert]="readOnly() ? '' : null">
+      <app-tournament-configuration
+        [tournament]="tournament()"
+        [hiddenFields]="hiddenFields()"
+        [readonlyFields]="readonlyFields()"
+        [scoreCalculationsByMode]="scoreCalculationsByMode()"
+        [recommendedOptions]="recommendedOptions()"
+        [planState]="planState()"
+        [simulation]="simulation()"
+        (simulationTeamCountChange)="simulationTeamCountChange.emit($event)"
+        (simulationSheetRequested)="simulationSheetRequested.emit($event)"
+        (form)="onFormReady($event)"
+        (invalidFields)="invalidFieldNames.set($event)"
+      />
+    </div>
 
     @if (!!invalidFieldNames()) {
       <div class="validation-error">
@@ -40,12 +47,14 @@
         variant="secondary"
         (clicked)="backRequested.emit()"
       />
-      <app-button
-        title="Enregistrer"
-        [loading]="saving()"
-        [disabled]="!canSave()"
-        (clicked)="onSave()"
-      />
+      @if (!readOnly()) {
+        <app-button
+          title="Enregistrer"
+          [loading]="saving()"
+          [disabled]="!canSave()"
+          (clicked)="onSave()"
+        />
+      }
     </div>
   } @else {
     <p class="empty-tournament">Aucune configuration de tournoi a afficher.</p>

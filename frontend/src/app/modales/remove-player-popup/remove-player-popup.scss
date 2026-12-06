@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+.remove-player-popup {
+  width: min(100vw - 2rem, 28rem);
+  max-height: 85dvh;
+
+  .explanation {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--color-on-surface-variant);
+  }
+
+  .players {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-height: 0;
+    overflow-y: auto;
+
+    .player {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.5rem 0.5rem 0.5rem 0.9rem;
+      border-radius: 0.8rem;
+      background: var(--color-surface-container);
+      border: 1px solid var(--color-border-subtle);
+
+      .who {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+
+        .name {
+          font-weight: 700;
+          overflow-wrap: anywhere;
+        }
+
+        .locked {
+          color: var(--color-outline);
+          line-height: 1.35;
+        }
+      }
+    }
+
+    .empty {
+      margin: 0;
+      color: var(--color-on-surface-variant);
+    }
+  }
+
+  .close {
+    display: block;
+  }
+
+  // Bottom sheet (see `.popup-sheet-panel` in styles/overload.scss).
+  &.sheet {
+    width: 100%;
+    gap: 0.75rem;
+    padding: 0.6rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 1.2rem 1.2rem 0 0;
+
+    .handle {
+      flex: none;
+      align-self: center;
+      width: 2.5rem;
+      height: 0.25rem;
+      border-radius: 999px;
+      background: var(--color-outline-variant);
+    }
+  }
+}

@@ -5,7 +5,7 @@ import { TournamentMatch } from 'src/entities/tounament-match.entity';
 import { UpDownCompetitionConfiguration } from 'src/entities/tournament-competition-configuration.entity';
 import { TournamentPool } from 'src/entities/tournament-pool.entity';
 import { Tournament } from 'src/entities/tournament.entity';
-import { MatchesSessionStatus, MatchStatus, TournamentStatus } from 'src/enum/status.enum';
+import { MatchStatus, TournamentStatus } from 'src/enum/status.enum';
 import { ConstraintConfig } from 'src/model/constraint.model';
 import { MatchRepository } from 'src/modules/tournaments/repositories/match.repository';
 import { PoolService } from 'src/modules/tournaments/services/pool.service';
@@ -187,14 +187,13 @@ export class UpDownTournamentStrategy extends TournamentStrategy {
 
         const numberOfRound: number | null = config.numberOfRound ?? null;
         const currentSessionNumber = this.currentSessionNumber(sessions);
-        const hasAtLeastOneSessionClosed = sessions.some(
-            (s) => s.status === MatchesSessionStatus.CLOSED,
-        );
         const allValidated = this.allMatchesValidated(sessions);
 
+        // Without a round limit the admin may stop after any round, the first one included:
+        // finishing closes the open round itself, so no round has to be closed beforehand.
         const canFinish: boolean =
             numberOfRound === null
-                ? hasAtLeastOneSessionClosed
+                ? currentSessionNumber > 0
                 : currentSessionNumber === numberOfRound;
 
         const newSessionValidAboutNumberOfRound: boolean =

@@ -166,6 +166,10 @@ span.highlight {
 
   @include sheet-handle(0.6rem auto 0, var(--color-outline-variant));
 }
+// The check-in popup draws its sheet handle here (its own style is at its size budget).
+.popup-sheet-panel .training-checkin-popup.sheet {
+  @include sheet-handle(0 auto 0.25rem, var(--color-outline-variant));
+}
 // ###################################
 
 // Form popups opened as a bottom sheet on mobile (e.g. editing a club member) use

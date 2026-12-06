@@ -1,4 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { selectLocalStorageData } from 'src/app/store/app-config/app-config.selectors';
 import {
   removeLocalStorageData,
@@ -7,8 +8,16 @@ import {
 import { skipRoundConfirmationKey } from 'src/app/store/app-config/round-confirmation';
 import { ConfirmationPopupComponent } from 'src/app/modales/confirmation-popup/confirmation-popup';
 import { generateTrainingRound } from 'src/app/store/training/training.round.actions';
+import { NotAPlayerPopup } from 'src/app/modales/not-a-player-popup/not-a-player-popup';
+import { RemovePlayerPopup } from 'src/app/modales/remove-player-popup/remove-player-popup';
 import { LeaderboardPopup } from 'src/app/modales/leaderboard-popup/leaderboard-popup';
-import { loadTrainingClubLeaderboard } from 'src/app/store/training/training.session.actions';
+import {
+  checkinTrainingParticipant,
+  checkinTrainingParticipantFailure,
+  closeTrainingSession,
+  loadTrainingClubLeaderboard,
+  removeTrainingParticipant,
+} from 'src/app/store/training/training.session.actions';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { Actions } from '@ngrx/effects';
@@ -21,6 +30,7 @@ import { connectTrainingSessionAdministrator } from 'src/app/store/training/trai
 import {
   AdminTrainingDto,
   TrainingMatchStatus,
+  TrainingParticipantAdminDto,
   TrainingRoundDto,
   TrainingSessionAdminDto,
 } from 'src/app/store/training/training.models';
@@ -85,9 +95,14 @@ function buildSession(): TrainingSessionAdminDto {
 interface SetupOptions {
   localStorageData?: Record<string, unknown>;
   generateLoading?: boolean;
+  mobile?: boolean;
 }
 
-function setup({ localStorageData = {}, generateLoading = false }: SetupOptions = {}) {
+function setup({
+  localStorageData = {},
+  generateLoading = false,
+  mobile = false,
+}: SetupOptions = {}) {
   const activatedRoute = {
     paramMap: of(convertToParamMap({ trainingCode: 'LAITON-2026', sessionCode: '1234' })),
   } as unknown as ActivatedRoute;
@@ -101,6 +116,10 @@ function setup({ localStorageData = {}, generateLoading = false }: SetupOptions 
       { provide: ActivatedRoute, useValue: activatedRoute },
       { provide: Router, useValue: routerMock },
       { provide: Dialog, useValue: dialogMock },
+      {
+        provide: BreakpointObserver,
+        useValue: { observe: () => of({ matches: mobile }), isMatched: () => mobile },
+      },
       { provide: Actions, useValue: actions$ },
       provideMockStore({
         selectors: [
@@ -137,6 +156,311 @@ function setup({ localStorageData = {}, generateLoading = false }: SetupOptions 
 }
 
 describe('AdminTrainingSessionPage', () => {
+  describe('popups come from the bottom on mobile', () => {
+    const team = { id: 'tm1', kind: 'FIXED', name: 'Les Laitons', members: [] };
+
+    it.each([
+      [true, 'popup-sheet-panel'],
+      [false, 'dialog-panel'],
+    ])('the round confirmation (mobile: %s) uses %s', (mobile, panelClass) => {
+      const { fixture, dialogMock } = setup({ mobile });
+      dialogMock.open.mockReturnValue({ closed: of(false) });
+
+      fixture.componentInstance.generateRound();
+
+      expect(dialogMock.open.mock.calls[0][1].panelClass).toBe(panelClass);
+    });
+
+    it.each([
+      [true, 'popup-sheet-panel'],
+      [false, 'dialog-panel'],
+    ])('the team dissolving confirmation (mobile: %s) uses %s', (mobile, panelClass) => {
+      const { fixture, dialogMock } = setup({ mobile });
+      dialogMock.open.mockReturnValue({ closed: of(false) });
+
+      fixture.componentInstance.dissolveTeam(team as never);
+
+      expect(dialogMock.open.mock.calls[0][1].panelClass).toBe(panelClass);
+    });
+
+    it.each([
+      [true, 'popup-sheet-panel', true],
+      [false, 'dialog-panel-large', false],
+    ])('the check-in popup (mobile: %s) uses %s', (mobile, panelClass, sheet) => {
+      const { fixture, dialogMock } = setup({ mobile });
+
+      fixture.componentInstance.openCheckin();
+
+      expect(dialogMock.open.mock.calls[0][1].panelClass).toBe(panelClass);
+      expect(dialogMock.open.mock.calls[0][1].data.mobile).toBe(sheet);
+    });
+  });
+
+  describe('carte guidée', () => {
+    const jean = {
+      id: 'p1',
+      name: 'Jean Dubois',
+      status: 'PRESENT',
+      code: '4821',
+      memberId: 'm1',
+    } as TrainingParticipantAdminDto;
+
+    it('opens the remove-player popup with the present players, before the first round', () => {
+      const { fixture, dialogMock } = setup();
+      dialogMock.open.mockReturnValue({ closed: of(undefined) });
+
+      fixture.componentInstance.removePlayer();
+
+      expect(dialogMock.open.mock.calls[0][0]).toBe(RemovePlayerPopup);
+      const data = dialogMock.open.mock.calls[0][1].data;
+      expect(data.participants.map((p: TrainingParticipantAdminDto) => p.id)).toEqual(['p1']);
+    });
+
+    it('asks for confirmation of the chosen player, and removes only once confirmed', () => {
+      const { fixture, store, dialogMock } = setup();
+      dialogMock.open
+        .mockReturnValueOnce({ closed: of(jean) })
+        .mockReturnValueOnce({ closed: of(true) });
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      fixture.componentInstance.removePlayer();
+
+      const confirmation = dialogMock.open.mock.calls[1];
+      expect(confirmation[0]).toBe(ConfirmationPopupComponent);
+      expect(confirmation[1].data.message).toContain('simplement enlevé(e) de la liste');
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        removeTrainingParticipant({ sessionCode: '1234', participantId: 'p1' }),
+      );
+    });
+
+    it('removes nobody when the confirmation is refused', () => {
+      const { fixture, store, dialogMock } = setup();
+      dialogMock.open
+        .mockReturnValueOnce({ closed: of(jean) })
+        .mockReturnValueOnce({ closed: of(false) });
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      fixture.componentInstance.removePlayer();
+
+      expect(dispatchSpy).not.toHaveBeenCalledWith(
+        removeTrainingParticipant({ sessionCode: '1234', participantId: 'p1' }),
+      );
+    });
+
+    it('ends the session with plain sentences, going back first, and only once confirmed', () => {
+      const { fixture, store, dialogMock } = setup();
+      dialogMock.open.mockReturnValue({ closed: of(true) });
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      fixture.componentInstance.closeSession();
+
+      const data = dialogMock.open.mock.calls[0][1].data;
+      expect(data.title).toBe('Terminer la séance ?');
+      expect(data.points).toEqual([
+        'Plus aucun joueur ne pourra être inscrit.',
+        'Le classement de la séance sera figé.',
+      ]);
+      expect(data.stacked).toBe(true);
+      expect(data.cancelLabel).toBe('Non, revenir en arrière');
+      expect(data.confirmLabel).toBe('Oui, terminer la séance');
+      expect(dispatchSpy).toHaveBeenCalledWith(closeTrainingSession({ sessionCode: '1234' }));
+    });
+
+    it('opens the creation of a fixed team and scrolls to the teams card', () => {
+      const scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      const { fixture } = setup();
+
+      fixture.componentInstance.manageTeams();
+      fixture.detectChanges();
+
+      expect(scrollIntoView).toHaveBeenCalled();
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector('.creation-panel'),
+      ).not.toBeNull();
+    });
+
+    it('scrolls to the ranking of the session', () => {
+      const scrollIntoView = vi.fn();
+      Element.prototype.scrollIntoView = scrollIntoView;
+      const { fixture } = setup();
+
+      fixture.componentInstance.showSessionRanking();
+
+      expect(scrollIntoView).toHaveBeenCalled();
+    });
+
+    it('no longer offers a per-player menu in the participants card', () => {
+      const { fixture } = setup();
+
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector(
+          'app-session-participants app-button-icon',
+        ),
+      ).toBeNull();
+    });
+  });
+
+  describe('« Jouer mes matchs »', () => {
+    /** The group admin is member m9, who is not checked in to this session. */
+    function adminNotRegistered() {
+      const context = setup();
+      context.store.overrideSelector(selectCurrentTrainingData, {
+        ...buildTraining(),
+        adminMemberId: 'm9',
+      });
+      context.store.refreshState();
+      return context;
+    }
+
+    it('goes to the player page when the admin is registered', () => {
+      const { fixture, store, routerMock } = setup();
+      store.overrideSelector(selectCurrentTrainingData, {
+        ...buildTraining(),
+        adminMemberId: 'm1',
+      });
+      store.refreshState();
+
+      fixture.componentInstance.playMyMatches();
+
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training/1234/4821'], {
+        queryParams: { adminTraining: 'LAITON-2026' },
+      });
+    });
+
+    it('explains why instead, when the admin is not registered as a player', () => {
+      const { fixture, dialogMock, routerMock } = adminNotRegistered();
+      dialogMock.open.mockReturnValue({ closed: of(undefined) });
+
+      fixture.componentInstance.playMyMatches();
+
+      expect(dialogMock.open.mock.calls[0][0]).toBe(NotAPlayerPopup);
+      expect(dialogMock.open.mock.calls[0][1].data.canRegister).toBe(true);
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('offers no registration when the group has no admin identity to register', () => {
+      const { fixture, dialogMock } = setup();
+      dialogMock.open.mockReturnValue({ closed: of(undefined) });
+
+      fixture.componentInstance.playMyMatches();
+
+      expect(dialogMock.open.mock.calls[0][1].data.canRegister).toBe(false);
+    });
+
+    it('does nothing more when the admin closes the explanation', () => {
+      const { fixture, store, dialogMock } = adminNotRegistered();
+      dialogMock.open.mockReturnValue({ closed: of(undefined) });
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      fixture.componentInstance.playMyMatches();
+
+      expect(dispatchSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: checkinTrainingParticipant.type }),
+      );
+    });
+
+    const round = {
+      id: 'r1',
+      roundNumber: 1,
+      status: 'OPEN',
+      matches: [],
+    } as unknown as TrainingRoundDto;
+
+    it('registers the admin, then goes to the player page once checked in', () => {
+      const { fixture, store, dialogMock, routerMock } = adminNotRegistered();
+      store.overrideSelector(selectTrainingRounds, [round]);
+      store.refreshState();
+      dialogMock.open.mockReturnValue({ closed: of('register') });
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      fixture.componentInstance.playMyMatches();
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        checkinTrainingParticipant({ sessionCode: '1234', memberId: 'm9' }),
+      );
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+
+      store.overrideSelector(selectCurrentTrainingSessionData, {
+        ...buildSession(),
+        participants: [
+          ...buildSession().participants,
+          { id: 'p9', name: 'Admin', status: 'PRESENT', code: '9999', memberId: 'm9' },
+        ],
+      });
+      store.refreshState();
+      fixture.detectChanges();
+
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training/1234/9999'], {
+        queryParams: { adminTraining: 'LAITON-2026' },
+      });
+    });
+  });
+
+  describe('« Jouer mes matchs » after registering', () => {
+    const checkedIn = {
+      ...buildSession(),
+      participants: [
+        ...buildSession().participants,
+        { id: 'p9', name: 'Admin', status: 'PRESENT', code: '9999', memberId: 'm9' },
+      ],
+    } as TrainingSessionAdminDto;
+
+    function register() {
+      const context = setup();
+      context.store.overrideSelector(selectCurrentTrainingData, {
+        ...buildTraining(),
+        adminMemberId: 'm9',
+      });
+      context.store.refreshState();
+      context.dialogMock.open.mockReturnValue({ closed: of('register') });
+      context.fixture.componentInstance.playMyMatches();
+      return context;
+    }
+
+    it('stays on the admin page when no round exists yet (the round is launched from here)', () => {
+      const { fixture, store, routerMock } = register();
+
+      store.overrideSelector(selectCurrentTrainingSessionData, checkedIn);
+      store.refreshState();
+      fixture.detectChanges();
+
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
+    it('forgets the request when the check-in fails: a later registration does not navigate', () => {
+      const { fixture, store, actions$, routerMock } = register();
+      const round = { id: 'r1', roundNumber: 1, status: 'OPEN', matches: [] };
+      actions$.next(checkinTrainingParticipantFailure({ error: 'boom' } as never));
+
+      store.overrideSelector(selectTrainingRounds, [round] as unknown as TrainingRoundDto[]);
+      store.overrideSelector(selectCurrentTrainingSessionData, checkedIn);
+      store.refreshState();
+      fixture.detectChanges();
+
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('« Retirer un joueur » and fixed teams', () => {
+    it('locks the players of an active fixed team in the popup', () => {
+      const { fixture, store, dialogMock } = setup();
+      store.overrideSelector(selectCurrentTrainingSessionData, {
+        ...buildSession(),
+        teams: [
+          { id: 'tm1', kind: 'FIXED', name: null, members: [{ id: 'p1', name: 'Jean Dubois' }] },
+        ],
+      } as unknown as TrainingSessionAdminDto);
+      store.refreshState();
+      fixture.detectChanges();
+      dialogMock.open.mockReturnValue({ closed: of(undefined) });
+
+      fixture.componentInstance.removePlayer();
+
+      expect(dialogMock.open.mock.calls[0][1].data.lockedIds).toEqual(['p1']);
+    });
+  });
+
   describe('nouveau round', () => {
     const generate = generateTrainingRound({ sessionCode: '1234' });
 
@@ -250,7 +574,7 @@ describe('AdminTrainingSessionPage', () => {
 
     expect(dialogMock.open).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ data: { sessionCode: '1234' } }),
+      expect.objectContaining({ data: { sessionCode: '1234', mobile: false } }),
     );
   });
 
@@ -382,10 +706,8 @@ describe('AdminTrainingSessionPage', () => {
 
       ctx.fixture.componentInstance.closeSession();
 
-      const message = ctx.dialogMock.open.mock.calls[0][1].data.message;
-      expect(message).toContain(
-        '2 scores en attente de validation seront validés automatiquement.',
-      );
+      const points = ctx.dialogMock.open.mock.calls[0][1].data.points;
+      expect(points).toContain('2 scores en attente de validation seront validés automatiquement.');
     });
 
     it('ne parle pas de validation quand aucun score n’attend', () => {
@@ -395,7 +717,8 @@ describe('AdminTrainingSessionPage', () => {
 
       ctx.fixture.componentInstance.closeSession();
 
-      expect(ctx.dialogMock.open.mock.calls[0][1].data.message).not.toContain('validation');
+      const { message, points } = ctx.dialogMock.open.mock.calls[0][1].data;
+      expect([message, ...points].join(' ')).not.toContain('validation');
     });
   });
 

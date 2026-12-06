@@ -271,6 +271,46 @@ describe('AdminTournamentConfigurationPage', { timeout: 15_000 }, () => {
     });
   });
 
+  describe('once the tournament has started', () => {
+    const buttons = (fixture: { nativeElement: unknown }) =>
+      Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll('app-admin-page-header .button'),
+      ).map((button) => button.textContent ?? '');
+
+    it('shows the settings read-only: disabled form, no « Enregistrer »', () => {
+      const { fixture } = setup({ status: TournamentStatus.ACTIVE });
+      fixture.detectChanges();
+
+      const host = fixture.nativeElement as HTMLElement;
+      expect(renderedForm(fixture).disabled).toBe(true);
+      expect(buttons(fixture).some((label) => label.includes('Enregistrer'))).toBe(false);
+      // Not the header only: the « Enregistrer » under the form goes too, and the fields cannot be touched.
+      expect(
+        Array.from(host.querySelectorAll('app-configuration-form .button')).some((button) =>
+          button.textContent?.includes('Enregistrer'),
+        ),
+      ).toBe(false);
+      expect(
+        host.querySelector('app-configuration-form .configuration')?.hasAttribute('inert'),
+      ).toBe(true);
+      expect(host.textContent).not.toContain('avant lancement');
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('lecture seule');
+    });
+
+    it('keeps the form editable while the tournament is a draft', () => {
+      const { fixture } = setup({ status: TournamentStatus.DRAFT });
+      fixture.detectChanges();
+
+      expect(renderedForm(fixture).disabled).toBe(false);
+      expect(buttons(fixture).some((label) => label.includes('Enregistrer'))).toBe(true);
+      expect(
+        (fixture.nativeElement as HTMLElement)
+          .querySelector('app-configuration-form .configuration')
+          ?.hasAttribute('inert'),
+      ).toBe(false);
+    });
+  });
+
   describe('« Enregistrer » of the header', () => {
     function headerSave(fixture: { nativeElement: unknown }): HTMLElement {
       return Array.from(

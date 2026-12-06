@@ -1,4 +1,10 @@
 .configuration-form {
+  // Read-only: still readable, visibly out of reach.
+  .configuration[inert] {
+    opacity: 0.85;
+    filter: saturate(0.7);
+  }
+
   display: flex;
   flex-direction: column;
   gap: 1.1rem;

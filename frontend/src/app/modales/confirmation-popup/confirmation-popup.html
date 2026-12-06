@@ -1,4 +1,7 @@
-<div class="confirmation-popup">
+<div class="confirmation-popup" [class.sheet]="!!data.mobile">
+  @if (data.mobile) {
+    <span class="handle" aria-hidden="true"></span>
+  }
   <div class="header-row">
     <h2 class="title">
       <app-icon [name]="data.icon ?? 'warning'" iconClass="icon" [ariaHidden]="true" />
@@ -8,6 +11,14 @@
 
   <p class="message">{{ data.message }}</p>
 
+  @if (data.points?.length) {
+    <ul class="points">
+      @for (point of data.points; track point) {
+        <li>{{ point }}</li>
+      }
+    </ul>
+  }
+
   @if (data.info; as info) {
     <app-info-tile [icon]="info.icon" [label]="info.label" [value]="info.value" />
   }
@@ -16,7 +27,11 @@
     <app-inline-notice tone="alert" role="note">{{ data.notice }}</app-inline-notice>
   }
 
-  <div class="footer" [class.with-opt-out]="!!data.dontAskAgainLabel">
+  <div
+    class="footer"
+    [class.with-opt-out]="!!data.dontAskAgainLabel"
+    [class.stacked]="!!data.stacked"
+  >
     @if (data.dontAskAgainLabel) {
       <app-input-checkbox
         class="opt-out"
@@ -29,11 +44,14 @@
       <app-button
         [title]="data.cancelLabel ?? 'Annuler'"
         variant="secondary"
+        [large]="!!data.stacked"
+        [icon]="data.stacked ? 'arrow_back' : undefined"
         (clicked)="onCancel()"
       />
       <app-button
         [title]="data.confirmLabel ?? 'Confirmer'"
-        variant="primary"
+        [variant]="data.destructive ? 'error' : 'primary'"
+        [large]="!!data.stacked"
         icon="check"
         (clicked)="onConfirm()"
       />

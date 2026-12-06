@@ -1,4 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { previewLaunchPlan } from 'src/app/store/tournament-plan/tournament-plan.actions';
 import {
   selectLaunchPlan,
@@ -33,7 +34,11 @@ import {
   selectStartTournamentTeamCountChanged,
 } from 'src/app/store/tournament/tournament.selectors';
 import { TournamentDto, TounamentTeamDto } from 'src/app/store/tournament/tournament.models';
-import { nextSession, startTournament } from 'src/app/store/tournament/tournament.match.actions';
+import {
+  completeTournament,
+  nextSession,
+  startTournament,
+} from 'src/app/store/tournament/tournament.match.actions';
 import { selectLocalStorageData } from 'src/app/store/app-config/app-config.selectors';
 import {
   removeLocalStorageData,
@@ -58,7 +63,11 @@ import {
 import { selectTournamentClubSuggestions } from 'src/app/store/tournament-club/tournament-club.selectors';
 import { AdminTournamentPageComponent } from './admin-tournament-page.component';
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
-import { MatchesSessionDto, SessionStatus } from 'src/app/models/matches-session.model';
+import {
+  MatchesSessionDto,
+  SessionMatchDto,
+  SessionStatus,
+} from 'src/app/models/matches-session.model';
 import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import { PdfExportService } from 'src/app/services/pdf-export.service';
 import { TournamentParcours } from 'src/app/shared/tournament-parcours/tournament-parcours';
@@ -122,6 +131,7 @@ interface SetupOptions {
   tournament?: TournamentDto;
   localStorageData?: Record<string, unknown>;
   nextLoading?: boolean;
+  mobile?: boolean;
 }
 
 function setup({
@@ -134,6 +144,7 @@ function setup({
   tournament = buildTournament(status),
   localStorageData = {},
   nextLoading = false,
+  mobile = false,
 }: SetupOptions = {}) {
   const activatedRoute = { paramMap } as unknown as ActivatedRoute;
   const routerMock = { navigate: vi.fn() };
@@ -149,6 +160,10 @@ function setup({
       { provide: ActivatedRoute, useValue: activatedRoute },
       { provide: Router, useValue: routerMock },
       { provide: Dialog, useValue: dialogMock },
+      {
+        provide: BreakpointObserver,
+        useValue: { observe: () => of({ matches: mobile }), isMatched: () => mobile },
+      },
       { provide: Actions, useValue: actions$ },
       { provide: PdfExportService, useValue: pdfExport },
       provideMockStore({
@@ -231,13 +246,13 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
       );
     });
 
-    it('opens it from the button of the header', () => {
+    it('opens it from the settings button of the guided card', () => {
       const { fixture, routerMock } = setup();
       fixture.detectChanges();
 
       const button = Array.from(
-        (fixture.nativeElement as HTMLElement).querySelectorAll('app-tournament-header .button'),
-      ).find((candidate) => candidate.textContent?.includes('Configuration')) as HTMLElement;
+        (fixture.nativeElement as HTMLElement).querySelectorAll('app-tournament-next-step .button'),
+      ).find((candidate) => candidate.textContent?.includes('réglages')) as HTMLElement;
       button.click();
 
       expect(routerMock.navigate).toHaveBeenCalledWith(
@@ -402,6 +417,158 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
     expect(fixture.componentInstance.isMatchesExporting()).toBe(false);
   });
 
+  describe('popups come from the bottom on mobile', () => {
+    const withTeam = (mode: string) =>
+      ({
+        ...buildTournament(TournamentStatus.DRAFT),
+        configuration: {
+          ...buildTournament().configuration,
+          competitionMode: mode,
+          competitionConfiguration: {},
+        },
+        teams: [{ id: 't1', name: 'Alpha', code: 'T1', players: [] }],
+      }) as unknown as TournamentDto;
+    const removeTeam = () => ({
+      type: TeamConfigEventType.REMOVE_TEAM,
+      payload: { teamId: 't1' },
+    });
+
+    it.each([
+      [true, 'popup-sheet-panel'],
+      [false, 'dialog-panel'],
+    ])('the team removal confirmation (mobile: %s) uses %s', (mobile, panelClass) => {
+      const { fixture, dialogMock } = setup({ mobile, tournament: withTeam('up_down') });
+      dialogMock.open.mockReturnValue({ closed: of(false) });
+
+      fixture.componentInstance.updateTournamentTeam(removeTeam() as never);
+
+      expect(dialogMock.open.mock.calls[0][1].panelClass).toBe(panelClass);
+    });
+
+    it.each([
+      [true, 'popup-sheet-panel'],
+      [false, 'dialog-panel'],
+    ])('the plain start confirmation (mobile: %s) uses %s', (mobile, panelClass) => {
+      const { fixture, dialogMock } = setup({ mobile, tournament: withTeam('up_down') });
+      dialogMock.open.mockReturnValue({ closed: of(false) });
+
+      fixture.componentInstance.startTournament();
+
+      expect(dialogMock.open.mock.calls[0][1].panelClass).toBe(panelClass);
+    });
+  });
+
+  describe('guided card', () => {
+    const match = (id: string, status: string, isBye = false) =>
+      ({
+        id,
+        status,
+        isBye,
+        scoreA: 0,
+        scoreB: 0,
+        teamA: { id: 'a', name: 'A' },
+        teamB: null,
+      }) as unknown as SessionMatchDto;
+    const openRound = (sessionNumber: number, matches: SessionMatchDto[]): MatchesSessionDto => ({
+      id: `s${sessionNumber}`,
+      sessionNumber,
+      status: SessionStatus.OPEN,
+      isDrawnRound: true,
+      matches,
+    });
+
+    it('counts the matches without a score, byes and validated matches excluded', () => {
+      const { fixture } = setup({
+        sessions: [
+          openRound(3, [
+            match('m1', 'VALIDATED'),
+            match('m2', 'ONGOING'),
+            match('m3', 'PENDING'),
+            match('m4', 'PENDING', true),
+          ]),
+        ],
+      });
+
+      expect(fixture.componentInstance.unscoredMatchCount()).toBe(2);
+    });
+
+    it('counts none for a round with only a bye', () => {
+      const { fixture } = setup({ sessions: [openRound(3, [match('m1', 'PENDING', true)])] });
+
+      expect(fixture.componentInstance.unscoredMatchCount()).toBe(0);
+    });
+
+    it('names the next round after the current one', () => {
+      const { fixture } = setup({ sessions: [openRound(3, [])] });
+
+      expect(fixture.componentInstance.nextRoundNumber()).toBe(4);
+    });
+
+    it('hands the rounds card no next-round button (the guided card owns it)', () => {
+      const { fixture } = setup({ sessions: [openRound(3, [])] });
+      fixture.detectChanges();
+
+      expect(
+        (fixture.nativeElement as HTMLElement).querySelector(
+          'app-current-round-card .header-actions',
+        ),
+      ).toBeNull();
+    });
+
+    it('lists the top of the final ranking as the podium once finished', () => {
+      const { fixture } = setup({ status: TournamentStatus.FINISHED, ranking: FINAL_RANKING });
+
+      expect(fixture.componentInstance.winnersPodium()[0].names).toContain('Alpha');
+    });
+
+    it('has no podium while the tournament runs', () => {
+      const { fixture } = setup({ ranking: FINAL_RANKING });
+
+      expect(fixture.componentInstance.winnersPodium()).toEqual([]);
+    });
+
+    it('goes back to the home page', () => {
+      const { fixture, routerMock } = setup();
+
+      fixture.componentInstance.backHome();
+
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/accueil']);
+    });
+
+    describe('finishing', () => {
+      it('asks in plain sentences, cancel first, and finishes only once confirmed', () => {
+        const { fixture, store, dialogMock } = setup();
+        dialogMock.open.mockReturnValue({ closed: of(true) });
+        const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+        fixture.componentInstance.completeTournament();
+
+        const data = dialogMock.open.mock.calls[0][1].data;
+        expect(dialogMock.open.mock.calls[0][0]).toBe(ConfirmationPopupComponent);
+        expect(data.title).toBe('Terminer le tournoi ?');
+        expect(data.points).toEqual([
+          'Plus aucun score ne pourra être modifié.',
+          'Le classement final sera affiché à tous.',
+          'Ce choix est définitif.',
+        ]);
+        expect(data.stacked).toBe(true);
+        expect(data.cancelLabel).toBe('Non, revenir en arrière');
+        expect(data.confirmLabel).toBe('Oui, terminer le tournoi');
+        expect(dispatchSpy).toHaveBeenCalledWith(completeTournament());
+      });
+
+      it('does nothing when the admin goes back', () => {
+        const { fixture, store, dialogMock } = setup();
+        dialogMock.open.mockReturnValue({ closed: of(false) });
+        const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+        fixture.componentInstance.completeTournament();
+
+        expect(dispatchSpy).not.toHaveBeenCalledWith(completeTournament());
+      });
+    });
+  });
+
   describe('next round', () => {
     const open = (sessionNumber: number): MatchesSessionDto => ({
       id: `s${sessionNumber}`,
@@ -529,6 +696,19 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
       expect(fixture.debugElement.query(By.directive(DonationCard))).not.toBeNull();
       expect(fixture.debugElement.query(By.directive(CurrentRoundCard))).not.toBeNull();
       expect(fixture.nativeElement.textContent).toContain('Le tournoi est terminé');
+    });
+
+    it('puts the donation card before the rounds card once finished', () => {
+      const { fixture } = setup({ status: TournamentStatus.FINISHED });
+      fixture.detectChanges();
+      const host = fixture.nativeElement as HTMLElement;
+      const donation = host.querySelector('app-donation-card');
+      const rounds = host.querySelector('app-current-round-card');
+
+      expect(donation && rounds).toBeTruthy();
+      expect(
+        donation!.compareDocumentPosition(rounds!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it('shows the rounds card and no donation card while the tournament is active', () => {

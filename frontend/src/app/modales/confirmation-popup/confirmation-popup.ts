@@ -24,6 +24,14 @@ export interface ConfirmationData {
   notice?: string;
   /** Shows a "don't ask again" checkbox at the bottom left. */
   dontAskAgainLabel?: string;
+  /** Short sentences listed under the message (« Voici ce qui va se passer »). */
+  points?: string[];
+  /** Buttons in one column, « cancel » first as the main choice (admin guided flows). */
+  stacked?: boolean;
+  /** The confirm button is red: only for what destroys data (a deletion), not for what freezes it. */
+  destructive?: boolean;
+  /** Narrow screen: drawn as a bottom sheet (set by `openConfirmation`). */
+  mobile?: boolean;
   /** Called on confirmation only, when the "don't ask again" box is ticked. */
   onDontAskAgain?: () => void;
 }

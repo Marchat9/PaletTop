@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MatchesSession } from 'src/entities/matches-session.entity';
 import { TournamentMatch } from 'src/entities/tounament-match.entity';
 import { Tournament } from 'src/entities/tournament.entity';
-import { MatchStatus } from 'src/enum/status.enum';
+import { MatchesSessionStatus, MatchStatus, TournamentStatus } from 'src/enum/status.enum';
 import { CompetitionMode, PairingMode, ScoreCalculation } from 'src/enum/tounament.enum';
 import { UpDownTournamentStrategy } from './up-down-tournament.strategy';
 
@@ -236,5 +236,38 @@ describe('UpDownTournamentStrategy.computeStandings', () => {
 
         expect(standings.map((e) => e.rank)).toEqual([1, 2, 3, 4]);
         expect(standings[0].teamId).toBe('T3');
+    });
+});
+
+describe('UpDownTournamentStrategy.computeTournamentStatus', () => {
+    const sessionWith = (sessionNumber: number, status: MatchStatus) =>
+        ({
+            id: `S${sessionNumber}`,
+            sessionNumber,
+            status: MatchesSessionStatus.OPEN,
+            matches: [{ status }],
+        }) as unknown as MatchesSession;
+
+    it('lets an unlimited tournament finish at the end of the first round', () => {
+        const { strategy, tournament } = setup({ pairingMode: PairingMode.RANDOM }, []);
+        tournament.status = TournamentStatus.ACTIVE;
+
+        const status = strategy.computeTournamentStatus(tournament, [
+            sessionWith(1, MatchStatus.VALIDATED),
+        ]);
+
+        expect(status.canFinishTournament).toBe(true);
+        expect(status.canGenerateNewSession).toBe(true);
+    });
+
+    it('does not let an unlimited tournament finish while a match is not validated', () => {
+        const { strategy, tournament } = setup({ pairingMode: PairingMode.RANDOM }, []);
+        tournament.status = TournamentStatus.ACTIVE;
+
+        const status = strategy.computeTournamentStatus(tournament, [
+            sessionWith(1, MatchStatus.ONGOING),
+        ]);
+
+        expect(status.canFinishTournament).toBe(false);
     });
 });

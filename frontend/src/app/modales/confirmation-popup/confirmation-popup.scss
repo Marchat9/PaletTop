@@ -13,6 +13,22 @@
   box-shadow: 0 1rem 2.5rem var(--color-shadow-strong);
 }
 
+.confirmation-popup.sheet {
+  width: 100%;
+  gap: 1rem;
+  padding: 0.6rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 1.2rem 1.2rem 0 0;
+
+  .handle {
+    flex: none;
+    align-self: center;
+    width: 2.5rem;
+    height: 0.25rem;
+    border-radius: 999px;
+    background: var(--color-outline-variant);
+  }
+}
+
 .header-row {
   display: flex;
   align-items: center;
@@ -40,9 +56,32 @@
   color: var(--color-on-surface-variant);
 }
 
+.points {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-on-surface-variant);
+}
+
 .footer {
   display: flex;
   flex-direction: column;
+
+  // One button per line, the safe choice first and the biggest.
+  &.stacked .actions {
+    flex-direction: column;
+    gap: 0.75rem;
+
+    app-button {
+      flex: none;
+      min-width: 0;
+      width: 100%;
+    }
+  }
 
   .actions {
     display: flex;

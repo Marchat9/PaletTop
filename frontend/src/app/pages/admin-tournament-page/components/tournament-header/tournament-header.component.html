@@ -6,37 +6,14 @@
   [statuses]="statuses()"
   [infos]="infos()"
 >
-  <!-- Secondary actions live in the menu; "Terminer" also shows up as a button once it is the
-       thing to do. -->
+  <!-- « Se déconnecter » is written in full: no hidden menu. -->
   <ng-container headerActions>
-    @if (canFinishTournament()) {
-      <app-button
-        title="Terminer le tournoi"
-        icon="flag"
-        [loading]="completeLoading()"
-        (clicked)="completeTournament.emit()"
-      />
-    }
-    <app-button-icon
-      icon="more_vert"
-      aria-label="Actions du tournoi"
-      [matMenuTriggerFor]="headerMenu"
+    <app-button
+      title="Se déconnecter"
+      icon="account_circle_off"
+      variant="error"
+      (clicked)="disconnect.emit()"
     />
-    <mat-menu #headerMenu="matMenu" class="default-burger-menu-display" xPosition="before">
-      <button
-        mat-menu-item
-        class="menu-item"
-        [disabled]="!canFinishTournament()"
-        (click)="completeTournament.emit()"
-      >
-        <app-icon name="flag" [ariaHidden]="true" />
-        <span class="menu-label">Terminer le tournoi</span>
-      </button>
-      <button mat-menu-item class="menu-item danger" (click)="disconnect.emit()">
-        <app-icon name="account_circle_off" [ariaHidden]="true" />
-        <span class="menu-label">Se déconnecter</span>
-      </button>
-    </mat-menu>
   </ng-container>
 
   @if (hasDescription()) {
@@ -48,11 +25,5 @@
 
   <div class="rules-row">
     <app-rule-pills [rules]="rules()" />
-    <app-button
-      title="Configuration"
-      icon="tune"
-      variant="secondary"
-      (clicked)="openConfiguration.emit()"
-    />
   </div>
 </app-admin-page-header>

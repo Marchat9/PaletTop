@@ -1,56 +1,210 @@
-@if (isSessionOpen()) {
-  <div class="session-actions">
-    <div class="buttons">
-      <app-button
-        title="Inscrire un joueur"
-        icon="person_add"
-        variant="primary"
-        [large]="true"
-        (clicked)="openCheckin.emit()"
-      />
-      @if (canPlayMyMatches()) {
+@switch (step()) {
+  @case ('welcome') {
+    <app-guided-step
+      step="Étape 1 sur 5 — Accueillir"
+      title="Inscrivez les joueurs qui sont là"
+      say="Ajoutez chaque joueur à son arrivée, puis lancez le premier round."
+      why="Aucun joueur n'est inscrit pour l'instant."
+    >
+      <div main class="main-action">
         <app-button
-          title="Jouer mes matchs"
-          icon="sports_esports"
-          variant="secondary"
+          title="Inscrire un joueur"
+          icon="person_add"
+          class="block"
           [large]="true"
-          [disabled]="playMyMatchesDisabled()"
-          (clicked)="playMyMatches.emit()"
+          (clicked)="openCheckin.emit()"
         />
-      }
-      <span class="spacer"></span>
+      </div>
       <app-button
-        title="Clôturer la séance"
-        icon="lock"
-        variant="tertiary"
-        [loading]="closeLoading()"
-        [disabled]="!canCloseSession()"
-        (clicked)="closeSession.emit()"
+        others
+        title="Jouer mes matchs"
+        icon="sports_esports"
+        variant="secondary"
+        [disabled]="playDisabled()"
+        (clicked)="playMyMatches.emit()"
       />
-    </div>
-
-    @if (!generateBlockedReason() && nextRoundPreview(); as preview) {
-      <app-inline-notice
-        icon="visibility"
-        role="status"
-        [appAnimateOnChange]="preview"
-        animation="fade-in"
-        >{{ preview }}</app-inline-notice
-      >
-    }
-
-    @if (closeError(); as error) {
-      <app-inline-notice tone="alert" role="alert">{{ error }}</app-inline-notice>
-    }
-
-    @if (generateBlockedReason(); as reason) {
-      <app-inline-notice
-        role="status"
-        [tone]="generateBlockedIsAlert() ? 'alert' : 'info'"
-        [appAnimateOnChange]="reason"
-        animation="fade-in"
-        >{{ reason }}</app-inline-notice
-      >
-    }
-  </div>
+    </app-guided-step>
+  }
+  @case ('launch') {
+    <app-guided-step
+      step="Étape 2 sur 5 — Lancer"
+      [title]="launchTitle()"
+      [say]="launchSay()"
+      [why]="generateBlockedReason()"
+      [whyTone]="generateBlockedIsAlert() ? 'alert' : 'info'"
+      [othersNote]="teamsNote"
+    >
+      <div main class="main-action">
+        <app-button
+          title="Lancer le round 1"
+          icon="skip_next"
+          class="block"
+          [large]="true"
+          [loading]="generateLoading()"
+          [disabled]="!canGenerateRound()"
+          (clicked)="generateRound.emit()"
+        />
+      </div>
+      <ng-container ngProjectAs="[others]" [ngTemplateOutlet]="midSessionActions" />
+    </app-guided-step>
+  }
+  @case ('play') {
+    <app-guided-step
+      step="Étape 3 sur 5 — Jouer"
+      [title]="'Le round ' + currentRound() + ' est en cours'"
+      say="Saisissez le score de chaque match quand il est terminé. Vous pouvez aussi jouer vous-même."
+      [why]="generateBlockedReason()"
+      [whyTone]="generateBlockedIsAlert() ? 'alert' : 'info'"
+      [othersNote]="teamsNote"
+    >
+      <div main class="main-action">
+        <app-button
+          [title]="nextRoundLabel()"
+          icon="skip_next"
+          class="block"
+          [large]="true"
+          [loading]="generateLoading()"
+          [disabled]="!canGenerateRound()"
+          (clicked)="generateRound.emit()"
+        />
+      </div>
+      <ng-container ngProjectAs="[others]" [ngTemplateOutlet]="midSessionActions" />
+      <div footer class="footer-block">
+        <div class="footer-row">
+          <small>{{ footerHint() }}</small>
+          <app-button
+            title="Terminer la séance"
+            icon="lock"
+            variant="tertiary"
+            [loading]="closeLoading()"
+            [disabled]="!canCloseSession()"
+            (clicked)="closeSession.emit()"
+          />
+        </div>
+        @if (closeError(); as error) {
+          <app-inline-notice tone="alert" role="alert">{{ error }}</app-inline-notice>
+        }
+      </div>
+    </app-guided-step>
+  }
+  @case ('finish') {
+    <app-guided-step
+      step="Étape 4 sur 5 — Terminer"
+      title="Tous les matchs sont joués"
+      [say]="finishSay()"
+      [why]="canGenerateRound() ? nextRoundPreview() : generateBlockedReason()"
+      [whyTone]="!canGenerateRound() && generateBlockedIsAlert() ? 'alert' : 'info'"
+      [othersNote]="teamsNote"
+    >
+      <div main class="main-action">
+        @if (canGenerateRound()) {
+          <app-button
+            [title]="nextRoundLabel()"
+            icon="skip_next"
+            class="block"
+            [large]="true"
+            [loading]="generateLoading()"
+            (clicked)="generateRound.emit()"
+          />
+        } @else {
+          <app-button
+            title="Terminer la séance"
+            icon="lock"
+            class="block"
+            [large]="true"
+            [loading]="closeLoading()"
+            [disabled]="!canCloseSession()"
+            (clicked)="closeSession.emit()"
+          />
+        }
+      </div>
+      <ng-container ngProjectAs="[others]" [ngTemplateOutlet]="midSessionActions" />
+      <div footer class="footer-block">
+        @if (canGenerateRound()) {
+          <div class="footer-row">
+            <small>{{ footerHint() }}</small>
+            <app-button
+              title="Terminer la séance"
+              icon="lock"
+              variant="tertiary"
+              [loading]="closeLoading()"
+              [disabled]="!canCloseSession()"
+              (clicked)="closeSession.emit()"
+            />
+          </div>
+        }
+        @if (closeError(); as error) {
+          <app-inline-notice tone="alert" role="alert">{{ error }}</app-inline-notice>
+        }
+      </div>
+    </app-guided-step>
+  }
+  @case ('done') {
+    <app-guided-step
+      step="Étape 5 sur 5 — Terminée"
+      title="La séance est terminée"
+      say="Merci à tous ! Les matchs saisis ont été validés et le classement de la séance est figé."
+      tone="done"
+    >
+      <div main class="main-action">
+        <app-button
+          title="Voir le classement de la séance"
+          icon="leaderboard"
+          class="block"
+          [large]="true"
+          (clicked)="showSessionRanking.emit()"
+        />
+      </div>
+      <app-button
+        others
+        title="Voir le classement du club"
+        icon="military_tech"
+        variant="secondary"
+        (clicked)="showClubRanking.emit()"
+      />
+      <app-button
+        others
+        title="Revenir au groupe d'entraînement"
+        icon="arrow_back"
+        variant="secondary"
+        (clicked)="backToTraining.emit()"
+      />
+      <div footer class="locked">
+        <app-icon name="lock" [ariaHidden]="true" />
+        <span
+          >Plus aucun joueur ne peut être inscrit ni aucun score modifié. Les boutons de la séance
+          ont disparu.</span
+        >
+      </div>
+    </app-guided-step>
+  }
 }
+
+<!-- The secondary actions shared by the steps while the session runs. -->
+<ng-template #midSessionActions>
+  <app-button
+    title="Inscrire un joueur en retard"
+    icon="person_add"
+    variant="secondary"
+    (clicked)="openCheckin.emit()"
+  />
+  <app-button
+    title="Retirer un joueur"
+    icon="person_remove"
+    variant="secondary"
+    (clicked)="removePlayer.emit()"
+  />
+  <app-button
+    title="Gérer les équipes fixes"
+    icon="groups"
+    variant="secondary"
+    (clicked)="manageTeams.emit()"
+  />
+  <app-button
+    title="Jouer mes matchs"
+    icon="sports_esports"
+    variant="secondary"
+    [disabled]="playDisabled()"
+    (clicked)="playMyMatches.emit()"
+  />
+</ng-template>

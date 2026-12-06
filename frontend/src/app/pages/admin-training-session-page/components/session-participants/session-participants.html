@@ -39,26 +39,6 @@
               Code participant :
               <span class="code">{{ participant.code }}</span>
             </span>
-            @if (isSessionOpen()) {
-              <!-- One compact menu per row instead of a full-width red button: less room taken,
-                   less risk of a mis-tap. The page still asks for confirmation. -->
-              <app-button-icon
-                class="person-menu"
-                icon="more_vert"
-                [matMenuTriggerFor]="personMenu"
-                [attr.aria-label]="'Actions pour ' + participant.name"
-              />
-              <mat-menu
-                #personMenu="matMenu"
-                class="default-burger-menu-display"
-                xPosition="before"
-              >
-                <button mat-menu-item class="menu-item danger" (click)="markLeft.emit(participant)">
-                  <app-icon name="logout" [ariaHidden]="true" />
-                  <span class="menu-label">Retirer de la séance</span>
-                </button>
-              </mat-menu>
-            }
           </div>
         }
       </div>

@@ -51,6 +51,11 @@ export class SessionTeams {
   });
   protected readonly canCreate = computed(() => this.selectedIds().length > 0);
 
+  /** From the guided card: opens the creation of a fixed team. */
+  public openCreation(): void {
+    this.isCreating.set(true);
+  }
+
   protected toggleCreating(): void {
     this.isCreating.update((value) => !value);
     this.selectedIds.set([]);

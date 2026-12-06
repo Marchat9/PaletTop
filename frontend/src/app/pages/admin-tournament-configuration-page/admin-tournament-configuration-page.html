@@ -1,7 +1,7 @@
 <div class="configuration-page">
   <div class="page-content">
     <app-admin-page-header
-      eyebrow="Configuration du tournoi"
+      [eyebrow]="readOnly() ? 'Réglages du tournoi (lecture seule)' : 'Configuration du tournoi'"
       icon="tune"
       [title]="tournament()?.name ?? null"
       [code]="tournament()?.code ?? null"
@@ -13,19 +13,22 @@
           variant="secondary"
           (clicked)="backToTournament()"
         />
-        <app-button
-          title="Enregistrer"
-          icon="save"
-          [loading]="saveLoading()"
-          [disabled]="!configurationForm()?.canSave()"
-          (clicked)="configurationForm()?.onSave()"
-        />
+        @if (!readOnly()) {
+          <app-button
+            title="Enregistrer"
+            icon="save"
+            [loading]="saveLoading()"
+            [disabled]="!configurationForm()?.canSave()"
+            (clicked)="configurationForm()?.onSave()"
+          />
+        }
       </ng-container>
     </app-admin-page-header>
 
     <app-configuration-form
       [tournament]="tournament()"
       [saving]="saveLoading()"
+      [readOnly]="readOnly()"
       [hiddenFields]="hiddenFields"
       [readonlyFields]="readonlyFields"
       [scoreCalculationsByMode]="scoreCalculationsByMode()"

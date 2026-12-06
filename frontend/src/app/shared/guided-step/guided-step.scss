@@ -1,0 +1,98 @@
+:host {
+  display: block;
+}
+
+.guided-step {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.1rem;
+  border-radius: 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--color-primary) 9%, transparent),
+    var(--color-surface-container-low, transparent) 60%
+  );
+
+  .step {
+    font-family: var(--font-label);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-primary);
+  }
+
+  .title {
+    margin: 0;
+    font-size: 1.3rem;
+    color: var(--color-on-surface);
+  }
+
+  .say {
+    margin: 0;
+    line-height: 1.5;
+    color: var(--color-on-surface-variant);
+  }
+
+  // The main action is the only thing that stretches: a big, easy target. Only a button is forced
+  // to a block: a wrapper keeps its own layout (the podium and the button stacked with a gap).
+  ::ng-deep app-button[main] {
+    display: block;
+  }
+
+  // A long label wraps instead of pushing the button out of a narrow screen.
+  ::ng-deep app-button {
+    min-width: 0;
+    max-width: 100%;
+
+    // Doubled `.button` to outrank the button's own `nowrap` rule.
+    .button.button .text:not(.can-wrap) {
+      white-space: normal;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .others {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--color-border-subtle);
+
+    .others-label {
+      font-family: var(--font-label);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--color-outline);
+    }
+
+    .others-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+      gap: 0.5rem;
+
+      @media (width < 768px) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  }
+
+  &.is-done {
+    border-color: var(--color-status-success-border);
+    background: linear-gradient(
+      180deg,
+      var(--color-status-success-bg),
+      var(--color-surface-container-low, transparent) 60%
+    );
+
+    .step {
+      color: var(--color-status-success-text);
+    }
+  }
+}

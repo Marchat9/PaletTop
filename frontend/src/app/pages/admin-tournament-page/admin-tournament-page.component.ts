@@ -51,10 +51,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
-import {
-  ConfirmationData,
-  ConfirmationPopupComponent,
-} from 'src/app/modales/confirmation-popup/confirmation-popup';
+import { ConfirmationData } from 'src/app/modales/confirmation-popup/confirmation-popup';
 import { addNotification } from 'src/app/store/app-config/app-config.actions';
 import { Notification } from 'src/app/store/app-config/app-config.model';
 import { ScoreUpdate } from 'src/app/models/score-update.model';
@@ -94,6 +91,8 @@ import { Nullable } from 'src/app/models/nullable.model';
 import { TournamentHeaderComponent } from './components/tournament-header/tournament-header.component';
 import { TournamentTeamConfigurationCard } from './components/tournament-team-configuration-card/tournament-team-configuration-card';
 import { DonationCard } from './components/donation-card/donation-card';
+import { openConfirmation } from 'src/app/modales/confirmation-popup/open-confirmation';
+import { podiumStepViews } from 'src/app/utils/leaderboard.util';
 import { buildTournamentRoundConfirmation } from 'src/app/utils/round-confirmation.util';
 import { selectLocalStorageData } from 'src/app/store/app-config/app-config.selectors';
 import {
@@ -246,6 +245,27 @@ export class AdminTournamentPageComponent implements OnInit {
     () =>
       (this.sessions() ?? []).find((session) => session.status === SessionStatus.OPEN)
         ?.sessionNumber ?? null,
+  );
+  /** Matches of the current round still without a score; byes are not played. */
+  public readonly unscoredMatchCount = computed(
+    () =>
+      (this.currentSession()?.matches ?? []).filter(
+        (match) => !match.isBye && match.status !== 'VALIDATED',
+      ).length,
+  );
+  /** Number of the round the guided card would start. */
+  public readonly nextRoundNumber = computed(() => (this.currentSession()?.sessionNumber ?? 0) + 1);
+  /** The last round is done: the guided card offers to finish the tournament. */
+  public readonly canFinish = computed(
+    () => this.tournament()?.tournamentStatus?.canFinishTournament ?? false,
+  );
+  /** The settings can only be read once the tournament has started. */
+  public readonly settingsReadOnly = computed(
+    () => !!this.tournament() && this.tournament()?.status !== TournamentStatus.DRAFT,
+  );
+  /** Top of the final ranking, shown on the card of a finished tournament. */
+  public readonly winnersPodium = computed(() =>
+    this.isFinished() ? podiumStepViews(this.rankingTable().rows) : [],
   );
   public readonly showCurrentRound = computed(() => this.isActive() && !!this.currentSession());
   /** Where the tournament stands while no round is listed. */
@@ -410,6 +430,10 @@ export class AdminTournamentPageComponent implements OnInit {
     this.router.navigate(['/admin/tournament'], code ? { queryParams: { code } } : {});
   }
 
+  public backHome(): void {
+    void this.router.navigate(['/accueil']);
+  }
+
   /** The configuration has a page of its own. */
   public openConfiguration(brackets = false): void {
     const code = this.tournament()?.code;
@@ -477,14 +501,8 @@ export class AdminTournamentPageComponent implements OnInit {
           message: `Cette action est irréversible. L'équipe "${team.name}" et ses joueurs seront définitivement supprimés.`,
           confirmLabel: 'Supprimer',
         };
-        this.dialog
-          .open<boolean, ConfirmationData>(ConfirmationPopupComponent, {
-            data,
-            panelClass: 'dialog-panel',
-            backdropClass: 'dialog-backdrop-light',
-            disableClose: false,
-          })
-          .closed.subscribe((confirmed) => {
+        openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(
+          (confirmed) => {
             if (confirmed) {
               this.store.dispatch(
                 removeTournamentAdministratorTeam({
@@ -494,7 +512,8 @@ export class AdminTournamentPageComponent implements OnInit {
                 }),
               );
             }
-          });
+          },
+        );
         break;
       }
       default:
@@ -655,21 +674,18 @@ export class AdminTournamentPageComponent implements OnInit {
       title: 'Démarrer le tournoi',
       message:
         'Cette action est irréversible. Les équipes seront réparties aléatoirement dans les poules et les matchs du premier round seront générés.',
-      confirmLabel: 'Démarrer',
+      confirmLabel: 'Oui, démarrer le tournoi',
+      cancelLabel: 'Non, revenir en arrière',
+      stacked: true,
     };
 
-    this.dialog
-      .open<boolean, ConfirmationData>(ConfirmationPopupComponent, {
-        data,
-        panelClass: 'dialog-panel',
-        backdropClass: 'dialog-backdrop-light',
-        disableClose: false,
-      })
-      .closed.subscribe((confirmed) => {
+    openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(
+      (confirmed) => {
         if (confirmed && !this.startLoading()) {
           this.store.dispatch(startTournament({}));
         }
-      });
+      },
+    );
   }
 
   private readonly teamCard = viewChild(TournamentTeamConfigurationCard);
@@ -712,40 +728,36 @@ export class AdminTournamentPageComponent implements OnInit {
     };
 
     this.isConfirmingRound = true;
-    this.dialog
-      .open<boolean, ConfirmationData>(ConfirmationPopupComponent, {
-        data,
-        panelClass: 'dialog-panel',
-        backdropClass: 'dialog-backdrop-light',
-        disableClose: false,
-      })
-      .closed.subscribe((confirmed) => {
+    openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(
+      (confirmed) => {
         this.isConfirmingRound = false;
         if (confirmed) {
           this.store.dispatch(nextSession());
         }
-      });
+      },
+    );
   }
 
   public completeTournament(): void {
     const data: ConfirmationData = {
-      title: 'Terminer le tournoi',
-      message:
-        'Cette action est irréversible. Le tournoi sera clôturé et aucun nouveau round ne pourra être démarré.',
-      confirmLabel: 'Terminer',
+      title: 'Terminer le tournoi ?',
+      message: 'Voici ce qui va se passer :',
+      points: [
+        'Plus aucun score ne pourra être modifié.',
+        'Le classement final sera affiché à tous.',
+        'Ce choix est définitif.',
+      ],
+      stacked: true,
+      cancelLabel: 'Non, revenir en arrière',
+      confirmLabel: 'Oui, terminer le tournoi',
     };
 
-    this.dialog
-      .open<boolean, ConfirmationData>(ConfirmationPopupComponent, {
-        data,
-        panelClass: 'dialog-panel',
-        backdropClass: 'dialog-backdrop-light',
-        disableClose: false,
-      })
-      .closed.subscribe((confirmed) => {
+    openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(
+      (confirmed) => {
         if (confirmed) {
           this.store.dispatch(completeTournament());
         }
-      });
+      },
+    );
   }
 }

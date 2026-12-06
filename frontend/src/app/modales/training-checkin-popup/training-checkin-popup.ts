@@ -21,6 +21,8 @@ import { TrainingParticipantAdminDto } from 'src/app/store/training/training.mod
 
 export interface TrainingCheckinPopupData {
   sessionCode: string;
+  /** Narrow screen: a bottom sheet instead of a centred dialog. */
+  mobile?: boolean;
 }
 
 /**
@@ -46,7 +48,7 @@ export interface CheckinEntry {
 export class TrainingCheckinPopup {
   private readonly store = inject(Store);
   private readonly dialogRef = inject(DialogRef<void>);
-  private readonly data = inject<TrainingCheckinPopupData>(DIALOG_DATA);
+  protected readonly data = inject<TrainingCheckinPopupData>(DIALOG_DATA);
 
   // Selects
   private readonly training = this.store.selectSignal(selectCurrentTrainingData);

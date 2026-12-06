@@ -13,18 +13,28 @@
     <app-session-header [session]="session()" [infos]="headerInfos()" />
 
     <app-session-actions
-      [isSessionOpen]="isSessionOpen()"
+      [step]="guidedStep()"
+      [participantCount]="presentParticipants().length"
+      [nextRoundNumber]="nextRoundNumber()"
+      [canGenerateRound]="canGenerateRound()"
+      [generateLoading]="generateRoundLoading()"
       [canCloseSession]="canCloseSession()"
       [generateBlockedReason]="generateBlockedReason()"
       [generateBlockedIsAlert]="generateBlockedIsAlert()"
       [nextRoundPreview]="nextRoundPreview()"
       [closeLoading]="closeSessionLoading()"
       [closeError]="closeSessionError()"
-      (openCheckin)="openCheckin()"
-      [canPlayMyMatches]="!!adminParticipant()"
+      [adminIsParticipant]="!!adminParticipant()"
       [playMyMatchesDisabled]="playMyMatchesDisabled()"
+      (openCheckin)="openCheckin()"
+      (generateRound)="generateRound()"
       (closeSession)="closeSession()"
       (playMyMatches)="playMyMatches()"
+      (removePlayer)="removePlayer()"
+      (manageTeams)="manageTeams()"
+      (showSessionRanking)="showSessionRanking()"
+      (showClubRanking)="openClubLeaderboard()"
+      (backToTraining)="backToTraining()"
     />
 
     <app-current-round-card
@@ -36,22 +46,16 @@
       [scoreUpdateLoading]="scoreLoading()"
       [message]="currentRoundMessage()"
       [isLoading]="roundsLoading()"
-      [showNextButton]="isSessionOpen()"
-      nextLabel="Générer le round suivant"
-      [canGenerateNext]="canGenerateRound()"
-      [nextLoading]="generateRoundLoading()"
       (scoreUpdate)="updateScore($event)"
-      (nextRound)="generateRound()"
     />
 
     <app-session-participants
       [participants]="session()?.participants ?? []"
-      [isSessionOpen]="isSessionOpen()"
       [newParticipantId]="lastCheckedIn()?.id ?? null"
-      (markLeft)="markParticipantLeft($event)"
     />
 
     <app-session-teams
+      #teamsCard
       [teams]="session()?.teams ?? []"
       [availableParticipants]="participantsWithoutTeam()"
       [isSessionOpen]="isSessionOpen()"
@@ -61,6 +65,7 @@
     />
 
     <app-leaderboard
+      #sessionLeaderboard
       [table]="leaderboardTable()"
       [isLoading]="leaderboardLoading()"
       title="Classement de la séance"

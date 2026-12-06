@@ -1,87 +1,223 @@
-@if (isDraft()) {
-  <app-card>
-    <section class="next-step" aria-label="Prochaine étape">
-      <span class="eyebrow">Prochaine étape</span>
-
-      @if (!teamsReady()) {
-        <div class="step is-current">
-          <span class="step-badge">1</span>
-          <div class="step-text">
-            <span class="step-title">Ajouter des équipes</span>
-            <span class="step-detail">{{ registeredLabel() }} inscrites</span>
-          </div>
-        </div>
+@switch (step()) {
+  @case ('prepare') {
+    <app-guided-step
+      step="Étape 1 sur 4 — Préparer"
+      title="Ajoutez les équipes qui participent"
+      [say]="prepareSay()"
+      [why]="startWhy()"
+      [othersNote]="'Les réglages ne peuvent être modifiés que avant le démarrage du tournoi.'"
+    >
+      <div main class="main-action">
+        @if (canStart()) {
+          <app-button
+            title="Démarrer le tournoi"
+            icon="play_arrow"
+            class="block"
+            [large]="true"
+            [loading]="startLoading()"
+            (clicked)="startTournament.emit()"
+          />
+        } @else {
+          <app-button
+            title="Ajouter une équipe"
+            icon="group_add"
+            class="block"
+            [large]="true"
+            (clicked)="addTeam.emit()"
+          />
+          @if (canImport()) {
+            <app-button
+              title="Envoyer un fichier d'équipes"
+              icon="upload_file"
+              class="block"
+              [large]="true"
+              (clicked)="importTeams.emit()"
+            />
+          }
+        }
+      </div>
+      @if (canStart() && !isFull()) {
         <app-button
+          others
           title="Ajouter une équipe"
           icon="group_add"
-          [large]="true"
+          variant="secondary"
           (clicked)="addTeam.emit()"
         />
-        @if (canImport()) {
-          <app-button
-            title="Importer depuis Excel"
-            icon="upload_file"
-            variant="secondary"
-            (clicked)="importTeams.emit()"
-          />
-        }
-        <div class="step is-todo">
-          <span class="step-badge">2</span>
-          <div class="step-text">
-            <span class="step-title">Démarrer le tournoi</span>
-            <span class="step-detail">
-              Possible dès {{ minTeamsToStart }} équipes : les poules et le premier round seront
-              générés.
-            </span>
-          </div>
-        </div>
-      } @else {
-        <div class="step is-done">
-          <span class="step-badge"><app-icon name="check" [ariaHidden]="true" /></span>
-          <div class="step-text">
-            <span class="step-title">Équipes inscrites</span>
-            <span class="step-detail">
-              {{ registeredLabel() }}
-              @if (!isFull()) {
-                ·
-                <button type="button" class="link" (click)="addTeam.emit()">
-                  ajouter une équipe
-                </button>
-                @if (canImport()) {
-                  ·
-                  <button type="button" class="link" (click)="importTeams.emit()">
-                    importer depuis Excel
-                  </button>
-                }
-              }
-            </span>
-          </div>
-        </div>
-        <div class="step is-current">
-          <span class="step-badge">2</span>
-          <div class="step-text">
-            <span class="step-title">Démarrer le tournoi</span>
-            @if (startBlocker()) {
-              <app-inline-notice class="step-detail" tone="alert" role="status">{{
-                startBlocker()
-              }}</app-inline-notice>
-            } @else {
-              <span class="step-detail">
-                Les poules et le premier round seront générés. Les équipes ne pourront plus être
-                modifiées.
-              </span>
-            }
-          </div>
-        </div>
+      }
+      @if (canImport() && canStart()) {
         <app-button
-          title="Démarrer le tournoi"
-          icon="play_arrow"
-          [large]="true"
-          [loading]="startLoading()"
-          [disabled]="!!startBlocker()"
-          (clicked)="startTournament.emit()"
+          others
+          title="Envoyer un fichier d'équipes"
+          icon="upload_file"
+          variant="secondary"
+          (clicked)="importTeams.emit()"
         />
       }
-    </section>
-  </app-card>
+      <app-button
+        others
+        [title]="settingsLabel()"
+        [icon]="settingsIcon()"
+        variant="secondary"
+        (clicked)="openSettings.emit()"
+      />
+      @if (!canStart()) {
+        <div footer class="footer-row">
+          <small>Quand toutes les équipes sont inscrites, ce bouton s'active.</small>
+          <app-button
+            title="Démarrer le tournoi"
+            icon="play_arrow"
+            variant="secondary"
+            [disabled]="true"
+          />
+        </div>
+      }
+    </app-guided-step>
+  }
+  @case ('play') {
+    <app-guided-step
+      step="Étape 2 sur 4 — Jouer les rounds"
+      [title]="playTitle()"
+      [say]="playSay()"
+      [why]="playWhy()"
+      [othersNote]="pdfNote"
+    >
+      <div main class="main-action">
+        <app-button
+          [title]="nextRoundLabel()"
+          icon="skip_next"
+          class="block"
+          [large]="true"
+          [loading]="nextLoading()"
+          [disabled]="!canGenerateNext()"
+          (clicked)="nextRound.emit()"
+        />
+        @if (finishOfferedWithRound()) {
+          <app-button
+            title="Terminer le tournoi"
+            icon="flag"
+            variant="secondary"
+            class="finish"
+            [large]="true"
+            [loading]="completeLoading()"
+            [disabled]="!canFinish()"
+            (clicked)="finishTournament.emit()"
+          />
+        }
+      </div>
+      <app-button
+        others
+        [title]="settingsLabel()"
+        [icon]="settingsIcon()"
+        variant="secondary"
+        (clicked)="openSettings.emit()"
+      />
+      <app-button
+        others
+        title="Télécharger le classement (PDF)"
+        icon="download"
+        variant="secondary"
+        [loading]="rankingDownloading()"
+        (clicked)="downloadRanking.emit()"
+      />
+      <app-button
+        others
+        title="Télécharger les matchs (PDF)"
+        icon="download"
+        variant="secondary"
+        [loading]="matchesDownloading()"
+        (clicked)="downloadMatches.emit()"
+      />
+    </app-guided-step>
+  }
+  @case ('finish') {
+    <app-guided-step
+      step="Étape 3 sur 4 — Terminer"
+      title="Le dernier round est terminé"
+      say="Tous les matchs sont joués. Vous pouvez terminer le tournoi : le classement final sera figé et affiché à tous."
+      [othersNote]="pdfNote"
+    >
+      <div main class="main-action">
+        <app-button
+          title="Terminer le tournoi"
+          icon="flag"
+          class="block"
+          [large]="true"
+          [loading]="completeLoading()"
+          (clicked)="finishTournament.emit()"
+        />
+      </div>
+      <app-button
+        others
+        [title]="settingsLabel()"
+        [icon]="settingsIcon()"
+        variant="secondary"
+        (clicked)="openSettings.emit()"
+      />
+      <app-button
+        others
+        title="Télécharger le classement final (PDF)"
+        icon="download"
+        variant="secondary"
+        [loading]="rankingDownloading()"
+        (clicked)="downloadRanking.emit()"
+      />
+      <app-button
+        others
+        title="Télécharger les matchs (PDF)"
+        icon="download"
+        variant="secondary"
+        [loading]="matchesDownloading()"
+        (clicked)="downloadMatches.emit()"
+      />
+    </app-guided-step>
+  }
+  @case ('done') {
+    <app-guided-step
+      step="Étape 4 sur 4 — Terminé"
+      title="Le tournoi est terminé"
+      say="Bravo, tout s'est bien passé ! Le classement final est figé et visible par tous les participants."
+      tone="done"
+    >
+      <div main class="main-action ended">
+        @if (winnersPodium().length > 0) {
+          <app-leaderboard-podium [steps]="winnersPodium()" />
+        }
+        <app-button
+          title="Télécharger le classement final (PDF)"
+          icon="download"
+          class="block"
+          [large]="true"
+          [loading]="rankingDownloading()"
+          (clicked)="downloadRanking.emit()"
+        />
+      </div>
+      <app-button
+        others
+        title="Télécharger les matchs (PDF)"
+        icon="download"
+        variant="secondary"
+        [loading]="matchesDownloading()"
+        (clicked)="downloadMatches.emit()"
+      />
+      <app-button
+        others
+        title="Consulter les réglages (lecture seule)"
+        icon="visibility"
+        variant="secondary"
+        (clicked)="openSettings.emit()"
+      />
+      <app-button
+        others
+        title="Revenir à l'accueil"
+        icon="home"
+        variant="secondary"
+        (clicked)="backHome.emit()"
+      />
+      <div footer class="locked">
+        <app-icon name="lock" [ariaHidden]="true" />
+        <span>Plus aucun score ni réglage ne peut être modifié.</span>
+      </div>
+    </app-guided-step>
+  }
 }

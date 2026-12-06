@@ -20,14 +20,18 @@ import {
   signal,
   untracked,
   DestroyRef,
+  ElementRef,
+  viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
+import { openConfirmation } from 'src/app/modales/confirmation-popup/open-confirmation';
+import { openNotAPlayerPopup } from 'src/app/modales/not-a-player-popup/not-a-player-popup';
+import { openRemovePlayerPopup } from 'src/app/modales/remove-player-popup/remove-player-popup';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
-import {
-  ConfirmationData,
-  ConfirmationPopupComponent,
-} from 'src/app/modales/confirmation-popup/confirmation-popup';
+import { ConfirmationData } from 'src/app/modales/confirmation-popup/confirmation-popup';
 import { BackLink } from 'src/app/shared/back-link/back-link';
 import { AdminHeaderInfo } from 'src/app/shared/admin-page-header/admin-page-header.model';
 import { AnimateOnChangeDirective } from 'src/app/shared/animate-on-change/animate-on-change.directive';
@@ -41,6 +45,7 @@ import {
   isRoundConfirmationSkipped,
   skipRoundConfirmationKey,
 } from 'src/app/store/app-config/round-confirmation';
+import { sessionGuidedStep } from 'src/app/utils/session-guided-step.util';
 import { buildTrainingRoundConfirmation } from 'src/app/utils/round-confirmation.util';
 import { connectTrainingAdministrator } from 'src/app/store/training/training.admin.actions';
 import { adminUpdateTrainingScore } from 'src/app/store/training/training.match.actions';
@@ -54,6 +59,8 @@ import {
   connectTrainingSessionAdministrator,
   leaveTrainingSession,
   loadTrainingLeaderboard,
+  checkinTrainingParticipant,
+  checkinTrainingParticipantFailure,
   removeTrainingParticipant,
 } from 'src/app/store/training/training.session.actions';
 import { onResyncRequested } from 'src/app/utils/resync-on-reconnect.util';
@@ -126,6 +133,7 @@ import { newId } from 'src/app/utils/unique-id.util';
 export class AdminTrainingSessionPage implements OnInit, OnDestroy {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly actions$ = inject(Actions);
   private readonly router = inject(Router);
   private readonly store = inject(Store);
   private readonly dialog = inject(Dialog);
@@ -195,13 +203,16 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       : null;
   });
 
+  /** Players of an active fixed team: they cannot be removed before the team is dissolved. */
+  private readonly fixedTeamMemberIds = computed(() =>
+    (this.session()?.teams ?? [])
+      .filter((team) => team.kind === 'FIXED')
+      .flatMap((team) => team.members.map((member) => member.id)),
+  );
+
   /** A player can only belong to one active fixed team. */
   public readonly participantsWithoutTeam = computed(() => {
-    const takenIds = new Set(
-      (this.session()?.teams ?? [])
-        .filter((team) => team.kind === 'FIXED')
-        .flatMap((team) => team.members.map((member) => member.id)),
-    );
+    const takenIds = new Set(this.fixedTeamMemberIds());
     return this.presentParticipants().filter((participant) => !takenIds.has(participant.id));
   });
 
@@ -312,6 +323,17 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
     return !!settings && previewRound(this.presentParticipants().length, settings) !== null;
   });
 
+  /** Number of the round « Lancer » would start. */
+  public readonly nextRoundNumber = computed(() => (this.currentRound()?.roundNumber ?? 0) + 1);
+  public readonly guidedStep = computed(() =>
+    sessionGuidedStep({
+      status: this.session()?.status ?? '',
+      participantCount: this.presentParticipants().length,
+      roundCount: this.rounds().length,
+      ongoingMatchCount: this.ongoingMatchCount(),
+    }),
+  );
+
   public readonly canGenerateRound = computed(
     () =>
       this.isSessionOpen() &&
@@ -398,6 +420,24 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
   );
 
   constructor() {
+    // Registered from « Jouer mes matchs »: go and play once the check-in is back.
+    effect(() => {
+      if (this.playOnceRegistered() && this.adminParticipant()) {
+        untracked(() => {
+          this.playOnceRegistered.set(false);
+          // No round yet: the player page would be empty, and the round is launched from here.
+          if (!this.playMyMatchesDisabled()) {
+            this.playMyMatches();
+          }
+        });
+      }
+    });
+
+    // A refused check-in must not leave the request pending for a later, unrelated registration.
+    this.actions$
+      .pipe(ofType(checkinTrainingParticipantFailure), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.playOnceRegistered.set(false));
+
     // No more rounds to confirm once the session is closed or cancelled: its "don't ask again" is
     // dropped.
     effect(() => {
@@ -533,10 +573,17 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
 
   // ========= Navigation =========
 
+  /** Set once the admin asked to be registered from the explanation: play as soon as they are. */
+  private readonly playOnceRegistered = signal(false);
+
   public playMyMatches(): void {
     const sessionCode = this.session()?.code;
+    if (!sessionCode) {
+      return;
+    }
     const participant = this.adminParticipant();
-    if (!sessionCode || !participant) {
+    if (!participant) {
+      this.explainNotAPlayer(sessionCode);
       return;
     }
     // The player page has no other way to link back: the public session hides its training code.
@@ -544,6 +591,28 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       queryParams: { adminTraining: this.trainingCode() },
     });
   }
+
+  /** The admin is not in the list of players: say why, and offer to register when possible. */
+  private explainNotAPlayer(sessionCode: string): void {
+    const adminMemberId = this.training()?.adminMemberId ?? null;
+    openNotAPlayerPopup(this.dialog, this.overlay, {
+      canRegister: !!adminMemberId,
+      mobile: this.isMobile(),
+    }).closed.subscribe((choice) => {
+      if (choice === 'register' && adminMemberId) {
+        this.playOnceRegistered.set(true);
+        this.store.dispatch(checkinTrainingParticipant({ sessionCode, memberId: adminMemberId }));
+      }
+    });
+  }
+
+  private readonly teamsCard = viewChild(SessionTeams);
+  private readonly teamsCardElement = viewChild('teamsCard', { read: ElementRef });
+  private readonly leaderboardElement = viewChild('sessionLeaderboard', { read: ElementRef });
+  private readonly isMobile = toSignal(
+    this.breakpointObserver.observe(LEADERBOARD_MOBILE_QUERY).pipe(map((state) => state.matches)),
+    { initialValue: this.breakpointObserver.isMatched(LEADERBOARD_MOBILE_QUERY) },
+  );
 
   public backToTraining(): void {
     this.router.navigate([`/admin/training/${this.trainingCode()}`]);
@@ -557,40 +626,66 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       return;
     }
 
+    const mobile = this.isMobile();
     this.dialog.open<void, TrainingCheckinPopupData>(TrainingCheckinPopup, {
-      data: { sessionCode },
-      panelClass: 'dialog-panel-large',
+      data: { sessionCode, mobile },
+      ...(mobile
+        ? {
+            positionStrategy: this.overlay.position().global().bottom('0').width('100%'),
+            panelClass: 'popup-sheet-panel',
+          }
+        : { panelClass: 'dialog-panel-large' }),
       backdropClass: 'dialog-backdrop-light',
       disableClose: false,
     });
   }
 
-  public markParticipantLeft(participant: TrainingParticipantAdminDto): void {
+  /** From the guided card: pick the player to remove, then confirm. */
+  public removePlayer(): void {
+    openRemovePlayerPopup(this.dialog, this.overlay, {
+      participants: this.presentParticipants(),
+      lockedIds: this.fixedTeamMemberIds(),
+      mobile: this.isMobile(),
+    }).closed.subscribe((participant) => {
+      if (participant) {
+        this.markParticipantLeft(participant);
+      }
+    });
+  }
+
+  private markParticipantLeft(participant: TrainingParticipantAdminDto): void {
     const sessionCode = this.sessionCode();
     if (!sessionCode) {
       return;
     }
 
-    const data: ConfirmationData = {
-      title: 'Marquer comme parti',
-      message: `${participant.name} ne sera plus apparié(e) aux prochains rounds. Ses résultats restent au classement de la séance.`,
-      confirmLabel: 'Marquer comme parti',
-    };
+    // Before the first round nothing was played: the player is simply taken off the list.
+    const data: ConfirmationData =
+      this.rounds().length === 0
+        ? {
+            title: `Retirer ${participant.name} ?`,
+            message: `${participant.name} sera simplement enlevé(e) de la liste des joueurs.`,
+            confirmLabel: `Oui, retirer ${participant.name}`,
+            cancelLabel: 'Non, revenir en arrière',
+            stacked: true,
+          }
+        : {
+            title: 'Marquer comme parti',
+            message: `${participant.name} ne sera plus apparié(e) aux prochains rounds. Ses résultats restent au classement de la séance.`,
+            confirmLabel: 'Oui, marquer comme parti',
+            cancelLabel: 'Non, revenir en arrière',
+            stacked: true,
+          };
 
-    this.dialog
-      .open<boolean, ConfirmationData>(ConfirmationPopupComponent, {
-        data,
-        panelClass: 'dialog-panel',
-        backdropClass: 'dialog-backdrop-light',
-        disableClose: false,
-      })
-      .closed.subscribe((confirmed) => {
+    openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(
+      (confirmed) => {
         if (confirmed) {
           this.store.dispatch(
             removeTrainingParticipant({ sessionCode, participantId: participant.id }),
           );
         }
-      });
+      },
+    );
   }
 
   // ========= Teams =========
@@ -621,18 +716,13 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       confirmLabel: 'Dissoudre',
     };
 
-    this.dialog
-      .open<boolean, ConfirmationData>(ConfirmationPopupComponent, {
-        data,
-        panelClass: 'dialog-panel',
-        backdropClass: 'dialog-backdrop-light',
-        disableClose: false,
-      })
-      .closed.subscribe((confirmed) => {
+    openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(
+      (confirmed) => {
         if (confirmed) {
           this.store.dispatch(dissolveTrainingTeam({ sessionCode, teamId: team.id }));
         }
-      });
+      },
+    );
   }
 
   // ========= Rounds and scores =========
@@ -659,19 +749,14 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
     };
 
     this.isConfirmingRound = true;
-    this.dialog
-      .open<boolean, ConfirmationData>(ConfirmationPopupComponent, {
-        data,
-        panelClass: 'dialog-panel',
-        backdropClass: 'dialog-backdrop-light',
-        disableClose: false,
-      })
-      .closed.subscribe((confirmed) => {
+    openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(
+      (confirmed) => {
         this.isConfirmingRound = false;
         if (confirmed) {
           this.store.dispatch(generateTrainingRound({ sessionCode }));
         }
-      });
+      },
+    );
   }
 
   public updateScore(update: ScoreUpdate): void {
@@ -712,29 +797,48 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
     }
 
     const endedCount = this.endedMatchCount();
+    // Only said when some scores wait: closing validates them, nothing to announce otherwise.
     const pendingValidation =
       endedCount > 0
-        ? ` ${endedCount} score${endedCount > 1 ? 's' : ''} en attente de validation ${
-            endedCount > 1 ? 'seront validés' : 'sera validé'
-          } automatiquement.`
-        : '';
+        ? [
+            `${endedCount} score${endedCount > 1 ? 's' : ''} en attente de validation ${
+              endedCount > 1 ? 'seront validés' : 'sera validé'
+            } automatiquement.`,
+          ]
+        : [];
     const data: ConfirmationData = {
-      title: 'Clôturer la séance',
-      message: `Cette action est irréversible. Aucun nouveau round ni check-in ne sera possible, et le classement sera figé.${pendingValidation}`,
-      confirmLabel: 'Clôturer',
+      title: 'Terminer la séance ?',
+      message: 'Voici ce qui va se passer :',
+      points: [
+        ...pendingValidation,
+        'Plus aucun joueur ne pourra être inscrit.',
+        'Le classement de la séance sera figé.',
+      ],
+      stacked: true,
+      cancelLabel: 'Non, revenir en arrière',
+      confirmLabel: 'Oui, terminer la séance',
     };
 
-    this.dialog
-      .open<boolean, ConfirmationData>(ConfirmationPopupComponent, {
-        data,
-        panelClass: 'dialog-panel',
-        backdropClass: 'dialog-backdrop-light',
-        disableClose: false,
-      })
-      .closed.subscribe((confirmed) => {
+    openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(
+      (confirmed) => {
         if (confirmed) {
           this.store.dispatch(closeTrainingSession({ sessionCode }));
         }
-      });
+      },
+    );
+  }
+
+  /** From the guided card: open the creation of a fixed team, where the teams are. */
+  public manageTeams(): void {
+    this.teamsCard()?.openCreation();
+    this.teamsCardElement()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** From the guided card of a finished session: jump to its ranking. */
+  public showSessionRanking(): void {
+    this.leaderboardElement()?.nativeElement.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    });
   }
 }
