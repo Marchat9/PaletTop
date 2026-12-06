@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { LeaderboardItem, LeaderboardTable } from 'src/app/models/leaderboard.model';
 import { Nullable } from 'src/app/models/nullable.model';
-import { itemTables, leaderboardItems, podiumSteps } from 'src/app/utils/leaderboard.util';
+import { itemTables, leaderboardItems, podiumStepViews } from 'src/app/utils/leaderboard.util';
 import { CardCollapsible } from '../card-collapsible/card-collapsible';
 import { FitCountDirective } from '../fit-count/fit-count.directive';
 import { Icon } from '../icon/icon';
@@ -21,9 +21,6 @@ import { Skeleton } from '../skeleton/skeleton';
 /** Height of a table row and of the table header in `fillHeight` mode, in rem (see the style). */
 export const LEADERBOARD_ROW_REM = 2.75;
 const LEADERBOARD_HEAD_REM = 2.2;
-
-/** Names shown on a podium step before « +N » takes over (many players tied first). */
-const PODIUM_MAX_NAMES = 3;
 
 const EMPTY_TABLE: LeaderboardTable = { nameLabel: '', columns: [], rows: [], legend: null };
 
@@ -100,18 +97,7 @@ export class Leaderboard {
     if (!this.showPodium()) {
       return [];
     }
-    const highlighted = this.highlightedId();
-    return podiumSteps(this.table().rows).map((step) => {
-      return {
-        key: step.ids.join('|'),
-        place: step.place,
-        rankLabel: step.rankLabel,
-        names: step.names.slice(0, PODIUM_MAX_NAMES),
-        hiddenCount: Math.max(0, step.names.length - PODIUM_MAX_NAMES),
-        summary: step.summary,
-        isHighlighted: !!highlighted && step.ids.includes(highlighted),
-      };
-    });
+    return podiumStepViews(this.table().rows, this.highlightedId());
   });
 
   /** The tables of the window, each opening on its section heading when it has one. */

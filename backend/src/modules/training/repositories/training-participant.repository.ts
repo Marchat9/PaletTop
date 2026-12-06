@@ -14,6 +14,10 @@ export class TrainingParticipantRepository {
         return this.repo.create(data);
     }
 
+    async remove(participant: TrainingParticipant): Promise<void> {
+        await this.repo.remove(participant);
+    }
+
     save(participant: Partial<TrainingParticipant>): Promise<TrainingParticipant> {
         return this.repo.save(participant as TrainingParticipant);
     }

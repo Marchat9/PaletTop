@@ -328,10 +328,22 @@ export class TrainingSessionsService {
             );
         }
 
-        participant.status = TrainingParticipantStatus.LEFT;
-        await this.trainingParticipantRepo.save(participant);
+        // A player who never played (wrong name typed, left before being paired) is simply taken
+        // off the list, so that they are not counted as present. Once they are in a match the row
+        // stays, marked as left, so that the results already played are kept.
+        const hasPlayed = await this.trainingMatchRepo.hasPlayed(participant.id);
+        if (hasPlayed) {
+            participant.status = TrainingParticipantStatus.LEFT;
+            await this.trainingParticipantRepo.save(participant);
+            this.logger.log(`'${participant.name}' marked as left in session ${sessionCode}`);
+        } else {
+            await this.trainingParticipantRepo.remove(participant);
+            session.participants = session.participants.filter((p) => p.id !== participant.id);
+            this.logger.log(
+                `'${participant.name}' removed from session ${sessionCode}: never played`,
+            );
+        }
         await this.touchLastActivity(session.id);
-        this.logger.log(`'${participant.name}' marked as left in session ${sessionCode}`);
         return this.emitAndReturn(session);
     }
 

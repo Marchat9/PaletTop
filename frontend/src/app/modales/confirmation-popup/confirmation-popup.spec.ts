@@ -48,6 +48,59 @@ describe('ConfirmationPopupComponent', () => {
     expect(text).toContain('Fin des qualifications.');
   });
 
+  it('renders the points as a list', () => {
+    const { fixture } = setup({ points: ['Premier point.', 'Second point.'] });
+    const items = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('li'));
+
+    expect(items.map((li) => li.textContent?.trim())).toEqual(['Premier point.', 'Second point.']);
+  });
+
+  it('stacked puts the cancel button before the confirm button', () => {
+    const { fixture } = setup({
+      stacked: true,
+      cancelLabel: 'Non, revenir en arrière',
+      confirmLabel: 'Oui, terminer',
+    });
+    const labels = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll('app-button'),
+    ).map((button) => button.textContent?.trim());
+
+    expect(labels[0]).toContain('Non, revenir en arrière');
+    expect(labels[1]).toContain('Oui, terminer');
+    expect(fixture.nativeElement.querySelector('.footer.stacked')).not.toBeNull();
+  });
+
+  it('stacked: a neutral cancel, a gold confirm (finishing is not destroying)', () => {
+    const { fixture } = setup({ stacked: true });
+    const [cancel, confirm] = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll('app-button .button'),
+    );
+
+    expect(cancel.classList.contains('secondary')).toBe(true);
+    expect(confirm.classList.contains('primary')).toBe(true);
+  });
+
+  it('stacked and destructive: the confirm is red', () => {
+    const { fixture } = setup({ stacked: true, destructive: true });
+    const confirm = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll('app-button .button'),
+    )[1];
+
+    expect(confirm.classList.contains('error')).toBe(true);
+  });
+
+  it('draws a sheet handle on mobile', () => {
+    const { fixture } = setup({ mobile: true });
+
+    expect(fixture.nativeElement.querySelector('.handle')).not.toBeNull();
+  });
+
+  it('draws no sheet handle on desktop', () => {
+    const { fixture } = setup();
+
+    expect(fixture.nativeElement.querySelector('.handle')).toBeNull();
+  });
+
   it('calls onDontAskAgain then closes with true when confirmed with the box ticked', () => {
     const onDontAskAgain = vi.fn();
     const { fixture, dialogRef, tickBox } = setup({

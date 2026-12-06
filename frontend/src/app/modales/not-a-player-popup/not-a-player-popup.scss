@@ -1,0 +1,40 @@
+:host {
+  display: block;
+}
+
+.not-a-player-popup {
+  width: min(100vw - 2rem, 28rem);
+
+  .explanation {
+    margin: 0;
+    line-height: 1.55;
+    color: var(--color-on-surface-variant);
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+
+    app-button.block {
+      display: block;
+    }
+  }
+
+  // Bottom sheet (see `.popup-sheet-panel` in styles/overload.scss).
+  &.sheet {
+    width: 100%;
+    gap: 0.75rem;
+    padding: 0.6rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 1.2rem 1.2rem 0 0;
+
+    .handle {
+      flex: none;
+      align-self: center;
+      width: 2.5rem;
+      height: 0.25rem;
+      border-radius: 999px;
+      background: var(--color-outline-variant);
+    }
+  }
+}

@@ -41,6 +41,8 @@ export class ConfigurationFormComponent {
   // ======= Input / Output =======
   public readonly tournament = input<Nullable<TournamentDto>>(null);
   public readonly saving = input(false);
+  /** The tournament has started: the settings can only be read (no edit, no save). */
+  public readonly readOnly = input(false);
   public readonly readonlyFields = input<TournamentConfigurationField[]>([]);
   public readonly hiddenFields = input<TournamentConfigurationField[]>([]);
   public readonly scoreCalculationsByMode = input<ScoreCalculationsByMode>(

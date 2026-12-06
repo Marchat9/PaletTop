@@ -1,0 +1,33 @@
+<div class="not-a-player-popup popup-surface" [class.sheet]="data.mobile">
+  @if (data.mobile) {
+    <span class="handle" aria-hidden="true"></span>
+  }
+  <div class="popup-header">
+    <h2 class="popup-title">
+      <app-icon name="sports_esports" iconClass="icon" [ariaHidden]="true" />
+      Vous n'êtes pas inscrit comme joueur
+    </h2>
+  </div>
+
+  <p class="explanation">
+    Pour jouer vos matchs, vous devez d'abord vous inscrire dans la liste des joueurs de cette
+    séance. Pour l'instant, vous gérez la séance sans jouer.
+  </p>
+  <p class="explanation how-to">
+    Pour être reconnu comme joueur, ouvrez la fiche de votre joueur dans le groupe d'entraînement
+    (clic sur son nom dans la liste des membres), puis activez «&nbsp;C’est moi&nbsp;».
+  </p>
+
+  <div class="actions">
+    @if (data.canRegister) {
+      <app-button
+        title="M'inscrire comme joueur"
+        icon="person_add"
+        class="block"
+        [large]="true"
+        (clicked)="register()"
+      />
+    }
+    <app-button title="Fermer" icon="close" variant="secondary" class="block" (clicked)="close()" />
+  </div>
+</div>

@@ -74,6 +74,22 @@ export class TrainingMatchRepository {
         return (result.affected ?? 0) > 0;
     }
 
+    /**
+     * Whether the participant is in a team of any match (a bye included): the results already
+     * played hang on their row, so it cannot be deleted. One EXISTS query.
+     */
+    hasPlayed(participantId: string): Promise<boolean> {
+        return this.repo.manager
+            .createQueryBuilder(TrainingTeamMember, 'teamMember')
+            .innerJoin(
+                TrainingMatch,
+                'match',
+                'match.team_a_id = teamMember.team_id OR match.team_b_id = teamMember.team_id',
+            )
+            .where('teamMember.participant_id = :participantId', { participantId })
+            .getExists();
+    }
+
     /** Validates the scored matches of the round (ENDED -> VALIDATED), in one statement. */
     async validateEnded(roundId: string): Promise<void> {
         await this.repo.update(

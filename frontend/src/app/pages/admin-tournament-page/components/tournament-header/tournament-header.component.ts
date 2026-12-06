@@ -11,15 +11,12 @@ import {
 import { Nullable } from 'src/app/models/nullable.model';
 import { StructuredTournamentConfig } from 'src/app/models/tournament-configuration-detail.model';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
-import { MatMenuModule } from '@angular/material/menu';
 import { Button } from 'src/app/shared/button/button';
-import { ButtonIcon } from 'src/app/shared/button-icon/button-icon';
 import { AdminPageHeader } from 'src/app/shared/admin-page-header/admin-page-header';
 import {
   AdminHeaderInfo,
   AdminHeaderStatus,
 } from 'src/app/shared/admin-page-header/admin-page-header.model';
-import { Icon } from 'src/app/shared/icon/icon';
 import { RulePills } from 'src/app/shared/rule-pills/rule-pills';
 import { StatusPillTone } from 'src/app/shared/status-pill/status-pill';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
@@ -35,7 +32,7 @@ const STATUS_PRESENTATION: Record<string, { label: string; tone: StatusPillTone 
 @Component({
   selector: 'app-tournament-header',
   standalone: true,
-  imports: [AdminPageHeader, Button, ButtonIcon, MatMenuModule, Icon, RulePills],
+  imports: [AdminPageHeader, Button, RulePills],
   templateUrl: './tournament-header.component.html',
   styleUrl: './tournament-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,19 +42,14 @@ export class TournamentHeaderComponent {
 
   // ======= Input / Output =======
   public readonly tournament = input<Nullable<TournamentDto>>(null);
-  public readonly completeLoading = input<boolean>(false);
 
-  public readonly completeTournament = output<void>();
   public readonly disconnect = output<void>();
   /** The configuration has a page of its own. */
-  public readonly openConfiguration = output<void>();
   // ==============================
 
-  private readonly tournamentStatus = computed(() => this.tournament()?.tournamentStatus ?? null);
-  public readonly canFinishTournament = computed(
-    () => this.tournamentStatus()?.canFinishTournament ?? false,
+  public readonly phaseName = computed(
+    () => this.tournament()?.tournamentStatus?.phaseName ?? null,
   );
-  public readonly phaseName = computed(() => this.tournamentStatus()?.phaseName ?? null);
 
   public readonly teamCount = computed(() => this.tournament()?.teams?.length ?? 0);
   public readonly tournamentMode = computed(() => {

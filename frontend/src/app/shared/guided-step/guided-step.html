@@ -1,0 +1,25 @@
+<section class="guided-step" [class.is-done]="tone() === 'done'" [attr.aria-label]="title()">
+  <span class="step">{{ step() }}</span>
+  <h2 class="title">{{ title() }}</h2>
+  <p class="say">{{ say() }}</p>
+
+  <ng-content select="[main]" />
+
+  @if (why(); as reason) {
+    <app-inline-notice class="why" role="status" [tone]="whyTone()">{{ reason }}</app-inline-notice>
+  }
+
+  @if (hasOthers()) {
+    <div class="others">
+      <span class="others-label">Autres choses possibles</span>
+      <div class="others-grid">
+        <ng-content select="[others]" />
+      </div>
+      @if (othersNote(); as note) {
+        <app-inline-notice class="others-note">{{ note }}</app-inline-notice>
+      }
+    </div>
+  }
+
+  <ng-content select="[footer]" />
+</section>

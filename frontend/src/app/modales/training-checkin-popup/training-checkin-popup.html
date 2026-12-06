@@ -1,4 +1,8 @@
-<div class="training-checkin-popup popup-surface" (keydown.escape)="close()">
+<div
+  class="training-checkin-popup popup-surface"
+  [class.sheet]="!!data.mobile"
+  (keydown.escape)="close()"
+>
   <div class="popup-header">
     <h2 class="popup-title">
       <app-icon name="person_add" iconClass="icon" [ariaHidden]="true" />

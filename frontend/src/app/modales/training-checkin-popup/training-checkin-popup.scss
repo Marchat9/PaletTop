@@ -13,6 +13,12 @@
   max-height: 85dvh;
   overflow-y: auto;
 
+  // Bottom sheet (`.popup-sheet-panel`).
+  &.sheet {
+    padding: 0.6rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 1.2rem 1.2rem 0 0;
+  }
+
   .handoff {
     display: flex;
     align-items: center;

@@ -1,25 +1,36 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { Nullable } from 'src/app/models/nullable.model';
-import { TournamentStatus } from 'src/app/models/tournament-status.enum';
+import { UpDownTournamentConfig } from 'src/app/models/tournament-configuration-detail.model';
 import { Button } from 'src/app/shared/button/button';
-import { Card } from 'src/app/shared/card/card';
+import { GuidedStep } from 'src/app/shared/guided-step/guided-step';
 import { Icon } from 'src/app/shared/icon/icon';
-import { InlineNotice } from 'src/app/shared/inline-notice/inline-notice';
+import {
+  LeaderboardPodium,
+  PodiumStepView,
+} from 'src/app/shared/leaderboard-podium/leaderboard-podium';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
 import { championshipStartBlocker } from 'src/app/utils/championship-start.util';
 import { registeredTeamsLabel, registrationCapacity } from 'src/app/utils/team-capacity.util';
+import {
+  TournamentGuidedStep,
+  tournamentGuidedStep,
+} from 'src/app/utils/tournament-guided-step.util';
 import { canImportTeams } from '../tournament-team-configuration-card/team-config/team-import.utils';
 
 /** Below this, there is nobody to play against. */
 export const MIN_TEAMS_TO_START = 2;
 
+export const PDF_NOTE =
+  "Les PDF ne contiennent que les matchs déjà joués. Les matchs pas encore saisis n'y figurent pas.";
+
 /**
- * What the admin of a draft tournament has to do next: register teams, then start. Shown only while
- * the tournament is a draft; once it has started, the rounds card takes over.
+ * The « Prochaine étape » card of the tournament admin: one big action for the current step
+ * (prepare, play the rounds, finish, over) and the other possible actions underneath. It only
+ * shows what the page gives it and emits what the admin asks for.
  */
 @Component({
   selector: 'app-tournament-next-step',
-  imports: [Card, Button, Icon, InlineNotice],
+  imports: [Button, Icon, GuidedStep, LeaderboardPodium],
   templateUrl: './tournament-next-step.html',
   styleUrl: './tournament-next-step.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,32 +39,130 @@ export class TournamentNextStep {
   // ======= Input / Output =======
   public readonly tournament = input<Nullable<TournamentDto>>(null);
   public readonly startLoading = input<boolean>(false);
+  /** Matches of the current round still without a score (byes do not count). */
+  public readonly unscoredCount = input<number>(0);
+  public readonly canGenerateNext = input<boolean>(false);
+  public readonly nextLoading = input<boolean>(false);
+  /** Number of the round « Lancer » would start; null when unknown. */
+  public readonly nextRoundNumber = input<Nullable<number>>(null);
+  /** The last round is done: the tournament can be finished. */
+  public readonly canFinish = input<boolean>(false);
+  public readonly completeLoading = input<boolean>(false);
+  /** Top of the final ranking, shown once the tournament is over. */
+  public readonly winnersPodium = input<PodiumStepView[]>([]);
+  /** The settings can only be read: the tournament has started. */
+  public readonly settingsReadOnly = input<boolean>(false);
+  public readonly rankingDownloading = input<boolean>(false);
+  public readonly matchesDownloading = input<boolean>(false);
 
   public readonly addTeam = output<void>();
   public readonly importTeams = output<void>();
   public readonly startTournament = output<void>();
+  public readonly nextRound = output<void>();
+  public readonly finishTournament = output<void>();
+  public readonly openSettings = output<void>();
+  public readonly downloadRanking = output<void>();
+  public readonly downloadMatches = output<void>();
+  public readonly backHome = output<void>();
   // ==============================
 
-  public readonly isDraft = computed(() => this.tournament()?.status === TournamentStatus.DRAFT);
+  public readonly step = computed<Nullable<TournamentGuidedStep>>(() => {
+    const tournament = this.tournament();
+    return tournament
+      ? tournamentGuidedStep(tournament.status, this.canFinish(), this.canGenerateNext())
+      : null;
+  });
+
   public readonly teamCount = computed(() => this.tournament()?.teams?.length ?? 0);
   public readonly isFull = computed(
     () => this.teamCount() >= registrationCapacity(this.tournament()),
   );
-  /** « 12 / 16 équipes », or « 12 équipes (cible 16) » when the capacity is only a target. */
   public readonly registeredLabel = computed(() => {
     const tournament = this.tournament();
     return tournament ? registeredTeamsLabel(tournament) : '';
   });
-
   public readonly canImport = computed(() => canImportTeams(this.tournament()));
-
-  /** Enough teams registered: the start becomes the current step. */
+  /** Enough teams registered: the start becomes the main action. */
   public readonly teamsReady = computed(() => this.teamCount() >= MIN_TEAMS_TO_START);
-
   /** Why the start is refused even with enough teams (championship split), or null. */
   public readonly startBlocker = computed(() =>
     championshipStartBlocker(this.tournament() ?? null),
   );
+  /** Why « Démarrer le tournoi » is greyed, or null when it can be pressed. */
+  public readonly startWhy = computed<Nullable<string>>(() => {
+    if (!this.teamsReady()) {
+      const count = this.teamCount();
+      const missing = MIN_TEAMS_TO_START - count;
+      const registered =
+        count > 1 ? `${count} équipes sont inscrites` : `${count} équipe est inscrite`;
+      return `Pour l'instant, ${registered}. Il en manque au moins ${missing} pour pouvoir démarrer.`;
+    }
+    return this.startBlocker();
+  });
+  public readonly canStart = computed(() => !this.startWhy());
 
+  public readonly settingsLabel = computed(() =>
+    this.settingsReadOnly()
+      ? 'Consulter les réglages (lecture seule)'
+      : 'Modifier les réglages du tournoi',
+  );
+  public readonly settingsIcon = computed(() => (this.settingsReadOnly() ? 'visibility' : 'tune'));
+
+  public readonly currentRound = computed(() => {
+    const next = this.nextRoundNumber();
+    return next ? next - 1 : null;
+  });
+  public readonly nextRoundLabel = computed(() => {
+    const next = this.nextRoundNumber();
+    return next ? `Lancer le round ${next}` : 'Lancer le round suivant';
+  });
+  public readonly playTitle = computed(() => {
+    const round = this.currentRound();
+    const allEntered = this.unscoredCount() === 0;
+    if (round) {
+      return allEntered
+        ? `Tous les scores du round ${round} sont saisis`
+        : `Le round ${round} est en cours`;
+    }
+    return allEntered ? 'Tous les scores sont saisis' : 'Un round est en cours';
+  });
+  public readonly playSay = computed(() =>
+    this.unscoredCount() === 0
+      ? `Bravo, le round est terminé. Vous pouvez lancer le suivant : les nouveaux matchs seront affichés aux équipes.`
+      : "Les équipes jouent leurs matchs. Saisissez chaque score dès qu'un match est terminé.",
+  );
+  public readonly playWhy = computed<Nullable<string>>(() => {
+    const missing = this.unscoredCount();
+    if (missing === 0) {
+      return null;
+    }
+    const matches =
+      missing > 1
+        ? `${missing} matchs à saisir ou à valider`
+        : `${missing} match à saisir ou à valider`;
+    return this.finishOfferedWithRound()
+      ? `Il reste ${matches}. Quand tout est saisi et validé, vous pourrez lancer le round suivant ou terminer le tournoi.`
+      : `Il reste ${matches}. Quand tout est saisi et validé, ce bouton devient doré.`;
+  });
+
+  /**
+   * Up-down without a round limit: the tournament ends when the admin decides, so « Terminer le
+   * tournoi » is always a possible choice next to the next round (greyed until it can be pressed).
+   */
+  public readonly finishOfferedWithRound = computed(() => {
+    const configuration = this.tournament()?.configuration;
+    return (
+      this.step() === 'play' &&
+      configuration?.competitionMode === 'up_down' &&
+      !(configuration.competitionConfiguration as UpDownTournamentConfig).numberOfRound
+    );
+  });
+
+  public readonly prepareSay = computed(
+    () =>
+      `Inscrivez chaque équipe une par une, ou envoyez un fichier avec toutes les équipes d'un coup. Il en faut au moins ${MIN_TEAMS_TO_START} pour démarrer.`,
+  );
+
+  public readonly pdfNote = PDF_NOTE;
   public readonly minTeamsToStart = MIN_TEAMS_TO_START;
 }

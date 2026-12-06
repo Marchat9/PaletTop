@@ -1,0 +1,40 @@
+<div class="remove-player-popup popup-surface" [class.sheet]="data.mobile">
+  @if (data.mobile) {
+    <span class="handle" aria-hidden="true"></span>
+  }
+  <div class="popup-header">
+    <h2 class="popup-title">
+      <app-icon name="person_remove" iconClass="icon" [ariaHidden]="true" />
+      Quel joueur retirer ?
+    </h2>
+  </div>
+
+  <p class="explanation">
+    Avant le round 1, le joueur est simplement enlevé de la liste. Une fois la séance lancée, il est
+    marqué « parti » et ses résultats déjà joués sont conservés.
+  </p>
+
+  <div class="players">
+    @for (row of rows; track row.participant.id) {
+      <div class="player">
+        <div class="who">
+          <span class="name">{{ row.participant.name }}</span>
+          @if (row.locked) {
+            <small class="locked">Dans une équipe fixe : dissolvez-la d'abord.</small>
+          }
+        </div>
+        <app-button
+          title="Retirer"
+          icon="person_remove"
+          variant="secondary"
+          [disabled]="row.locked"
+          (clicked)="choose(row.participant)"
+        />
+      </div>
+    } @empty {
+      <p class="empty">Aucun joueur à retirer pour l'instant.</p>
+    }
+  </div>
+
+  <app-button title="Fermer" icon="close" variant="secondary" class="close" (clicked)="close()" />
+</div>

@@ -41,6 +41,8 @@ function participant(overrides: Partial<TrainingParticipant>): TrainingParticipa
 function makeService(
     participants: TrainingParticipant[],
     latestRound: TrainingRound | null = null,
+    activeMembership: unknown = null,
+    hasPlayed = false,
 ) {
     const session = {
         id: 'session-1',
@@ -56,6 +58,7 @@ function makeService(
     const participantRepo = {
         create: vi.fn((data: Partial<TrainingParticipant>) => ({ id: 'new-id', ...data })),
         save: vi.fn((p: TrainingParticipant) => Promise.resolve(p)),
+        remove: vi.fn(() => Promise.resolve()),
     };
 
     const sessionRepo = {
@@ -66,7 +69,10 @@ function makeService(
         findLatestBySession: vi.fn(() => Promise.resolve(latestRound)),
         closeRound: vi.fn(() => Promise.resolve()),
     };
-    const matchRepo = { validateEnded: vi.fn(() => Promise.resolve()) };
+    const matchRepo = {
+        validateEnded: vi.fn(() => Promise.resolve()),
+        hasPlayed: vi.fn(() => Promise.resolve(hasPlayed)),
+    };
     const cache = new TrainingClubRankingCache();
     const invalidate = vi.spyOn(cache, 'invalidate');
     const service = new TrainingSessionsService(
@@ -76,7 +82,7 @@ function makeService(
             findById: vi.fn(() => Promise.resolve(MEMBER)),
             findByTraining: vi.fn(() => Promise.resolve([MEMBER])),
         } as never,
-        {} as never,
+        { findActiveFixedMembership: vi.fn(() => Promise.resolve(activeMembership)) } as never,
         {} as never,
         { findWithAdminAuth: vi.fn(() => Promise.resolve(session)) } as never,
         { emitSessionUpdatedFrom: vi.fn() } as never,
@@ -347,5 +353,73 @@ describe('TrainingSessionsService.close', () => {
         expect(roundRepo.findLatestBySession).not.toHaveBeenCalled();
         expect(sessionRepo.closeSession).not.toHaveBeenCalled();
         expect(session.status).toBe(TrainingSessionStatus.CANCELLED);
+    });
+});
+
+describe('TrainingSessionsService.removeParticipant', () => {
+    const ROUND_ONE = {
+        id: 'round-1',
+        roundNumber: 1,
+        status: TrainingRoundStatus.OPEN,
+        matches: [],
+    } as unknown as TrainingRound;
+
+    it('deletes the participant when the session has no round yet', async () => {
+        const { service, session, participantRepo } = makeService([
+            participant({ id: 'p1' }),
+            participant({ id: 'p2', name: 'Lou' }),
+        ]);
+
+        await service.removeParticipant('1234', 'p1', 'pw');
+
+        expect(participantRepo.remove).toHaveBeenCalledTimes(1);
+        expect(participantRepo.save).not.toHaveBeenCalled();
+        expect(session.participants.map((p) => p.id)).toEqual(['p2']);
+    });
+
+    it('deletes a participant who never played, even once rounds were played', async () => {
+        const { service, session, participantRepo, matchRepo } = makeService(
+            [participant({ id: 'p1' }), participant({ id: 'p2', name: 'Lou' })],
+            ROUND_ONE,
+            null,
+            false,
+        );
+
+        await service.removeParticipant('1234', 'p1', 'pw');
+
+        expect(matchRepo.hasPlayed).toHaveBeenCalledWith('p1');
+        expect(participantRepo.remove).toHaveBeenCalledTimes(1);
+        expect(participantRepo.save).not.toHaveBeenCalled();
+        expect(session.participants.map((p) => p.id)).toEqual(['p2']);
+    });
+
+    it('marks a participant who played as left, keeping the row and the results', async () => {
+        const { service, session, participantRepo } = makeService(
+            [participant({ id: 'p1' })],
+            ROUND_ONE,
+            null,
+            true,
+        );
+
+        await service.removeParticipant('1234', 'p1', 'pw');
+
+        expect(participantRepo.remove).not.toHaveBeenCalled();
+        expect(participantRepo.save).toHaveBeenCalledTimes(1);
+        expect(session.participants[0].status).toBe(TrainingParticipantStatus.LEFT);
+    });
+
+    it('refuses a player of an active fixed team, even before round 1, and deletes nothing', async () => {
+        const { service, session, participantRepo } = makeService(
+            [participant({ id: 'p1' })],
+            null,
+            { id: 'membership-1' },
+        );
+
+        await expect(service.removeParticipant('1234', 'p1', 'pw')).rejects.toThrow(
+            BadRequestException,
+        );
+        expect(participantRepo.remove).not.toHaveBeenCalled();
+        expect(participantRepo.save).not.toHaveBeenCalled();
+        expect(session.participants).toHaveLength(1);
     });
 });

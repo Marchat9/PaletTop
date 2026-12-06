@@ -8,6 +8,7 @@ import {
   PodiumStep,
 } from 'src/app/models/leaderboard.model';
 import { Nullable } from 'src/app/models/nullable.model';
+import { PodiumStepView } from 'src/app/shared/leaderboard-podium/leaderboard-podium';
 import { ScoreCalculation } from 'src/app/models/tournament-configuration-detail.model';
 import {
   TrainingClubLeaderboardEntryDto,
@@ -249,6 +250,25 @@ export function podiumSteps(rows: LeaderboardRow[]): PodiumStep[] {
     }
   }
   return PODIUM_ORDER.flatMap((place) => steps.get(place) ?? []);
+}
+
+/** Names shown on a podium step before « +N » takes over (many players tied first). */
+const PODIUM_MAX_NAMES = 3;
+
+/** The podium as the podium component draws it; `highlightedId` marks the step of that row. */
+export function podiumStepViews(
+  rows: LeaderboardRow[],
+  highlightedId: Nullable<string> = null,
+): PodiumStepView[] {
+  return podiumSteps(rows).map((step) => ({
+    key: step.ids.join('|'),
+    place: step.place,
+    rankLabel: step.rankLabel,
+    names: step.names.slice(0, PODIUM_MAX_NAMES),
+    hiddenCount: Math.max(0, step.names.length - PODIUM_MAX_NAMES),
+    summary: step.summary,
+    isHighlighted: !!highlightedId && step.ids.includes(highlightedId),
+  }));
 }
 
 /** Rows not standing on the podium. */

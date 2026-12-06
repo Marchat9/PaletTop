@@ -6,21 +6,35 @@
     animation="slide-in"
     [animateOnInit]="true"
   >
-    <app-tournament-header
-      [tournament]="tournament()"
-      [completeLoading]="completeLoading()"
-      (completeTournament)="completeTournament()"
-      (disconnect)="disconnect()"
-      (openConfiguration)="openConfiguration()"
-    />
+    <app-tournament-header [tournament]="tournament()" (disconnect)="disconnect()" />
 
     <app-tournament-next-step
       [tournament]="tournament() ?? null"
       [startLoading]="startPending()"
+      [unscoredCount]="unscoredMatchCount()"
+      [canGenerateNext]="canGenerateNewSession()"
+      [nextLoading]="nextLoading()"
+      [nextRoundNumber]="nextRoundNumber()"
+      [canFinish]="canFinish()"
+      [completeLoading]="completeLoading()"
+      [winnersPodium]="winnersPodium()"
+      [settingsReadOnly]="settingsReadOnly()"
+      [rankingDownloading]="isRankingExporting()"
+      [matchesDownloading]="isMatchesExporting()"
       (addTeam)="addTeam()"
       (importTeams)="importTeams()"
       (startTournament)="startTournament()"
+      (nextRound)="nextSession()"
+      (finishTournament)="completeTournament()"
+      (openSettings)="openConfiguration()"
+      (downloadRanking)="downloadRanking()"
+      (downloadMatches)="downloadMatches()"
+      (backHome)="backHome()"
     />
+
+    @if (showDonation()) {
+      <app-donation-card [donationUrl]="donationUrl" />
+    }
 
     <app-current-round-card
       [roundNumber]="currentRoundNumber()"
@@ -29,16 +43,8 @@
       [pointsPerGame]="pointsPerGame()"
       [scoreUpdateLoading]="scoreUpdateLoading()"
       [message]="currentRoundMessage()"
-      [showNextButton]="isActive()"
-      [canGenerateNext]="canGenerateNewSession()"
-      [nextLoading]="nextLoading()"
       (scoreUpdate)="adminScoreUpdate($event)"
-      (nextRound)="nextSession()"
     />
-
-    @if (showDonation()) {
-      <app-donation-card [donationUrl]="donationUrl" />
-    }
 
     @if (parcoursPlan(); as plan) {
       <app-tournament-parcours

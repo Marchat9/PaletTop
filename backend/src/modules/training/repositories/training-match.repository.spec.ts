@@ -9,6 +9,7 @@ function setupRepository() {
         delete: vi.fn(async () => ({ affected: 2, raw: [] })),
         update: vi.fn(async () => ({ affected: 1, raw: [], generatedMaps: [] })),
         find: vi.fn(),
+        manager: { createQueryBuilder: vi.fn() },
     };
     const repository = new TrainingMatchRepository(
         typeormRepo as unknown as Repository<TrainingMatch>,
@@ -42,5 +43,28 @@ describe('TrainingMatchRepository.validateEnded', () => {
             { round: { id: 'round-1' }, status: MatchStatus.ENDED },
             { status: MatchStatus.VALIDATED },
         );
+    });
+});
+
+describe('TrainingMatchRepository.hasPlayed', () => {
+    it('asks one EXISTS query on the team memberships joined to the matches', async () => {
+        const { repository, typeormRepo } = setupRepository();
+        const builder = {
+            innerJoin: vi.fn().mockReturnThis(),
+            where: vi.fn().mockReturnThis(),
+            getExists: vi.fn(async () => true),
+        };
+        typeormRepo.manager.createQueryBuilder.mockReturnValue(builder);
+
+        await expect(repository.hasPlayed('p1')).resolves.toBe(true);
+
+        expect(builder.innerJoin).toHaveBeenCalledWith(
+            TrainingMatch,
+            'match',
+            'match.team_a_id = teamMember.team_id OR match.team_b_id = teamMember.team_id',
+        );
+        expect(builder.where).toHaveBeenCalledWith('teamMember.participant_id = :participantId', {
+            participantId: 'p1',
+        });
     });
 });

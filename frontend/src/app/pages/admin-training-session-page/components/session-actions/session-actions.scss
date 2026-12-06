@@ -2,33 +2,59 @@
   display: block;
 }
 
-.session-actions {
+.main-action app-button.block {
+  display: block;
+  width: 100%;
+}
+
+.footer-block {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  padding: 0.8rem 1rem;
-  border-radius: 0.8rem;
-  background: var(--color-surface-container-low);
-  border: 1px solid var(--color-border-subtle);
+  margin-top: 0.25rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-border-subtle);
 
-  .buttons {
+  &:empty {
+    display: none;
+  }
+
+  .footer-row {
     display: flex;
-    align-items: center;
     flex-wrap: wrap;
-    gap: 0.6rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
 
-    .spacer {
-      flex: 1 1 auto;
+    small {
+      max-width: 22rem;
+      line-height: 1.4;
+      color: var(--color-outline);
     }
 
-    @media (width < 768px) {
-      .spacer {
-        display: none;
-      }
+    // On a small phone the closing button takes the whole row.
+    @media (width < 480px) {
+      flex-direction: column;
+      align-items: stretch;
 
       app-button {
-        flex: 1 1 10rem;
+        display: block;
+        width: 100%;
       }
     }
   }
+}
+
+.locked {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.7rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--color-status-success-text);
+  background: var(--color-status-success-bg);
+  border: 1px solid var(--color-status-success-border);
 }

@@ -2,6 +2,7 @@ import { createReducer, on } from '@ngrx/store';
 import { ApiCallStatus } from 'src/app/models/api-call.model';
 import { Nullable } from 'src/app/models/nullable.model';
 import { SuperAdminTrainingSummaryDto } from 'src/app/services/super-admin-training.service';
+import { environment } from 'src/environments/environment';
 import {
   SuperAdminTrainingSearchCriteria,
   deleteSuperAdminTrainings,
@@ -31,7 +32,7 @@ export interface SuperAdminTrainingsState {
 
 const initialCriteria: SuperAdminTrainingSearchCriteria = {
   page: 1,
-  pageSize: 20,
+  pageSize: environment.superAdmin.pageSize,
   search: '',
   sortBy: 'createdAt',
   sortDir: 'DESC',

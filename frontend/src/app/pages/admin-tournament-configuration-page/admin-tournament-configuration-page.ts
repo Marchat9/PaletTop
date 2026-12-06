@@ -116,6 +116,8 @@ export class AdminTournamentConfigurationPage implements OnInit {
   private readonly planLoading = this.store.selectSignal(selectPlanPreviewLoading);
   private readonly maxConsolations = this.store.selectSignal(selectMaxConsolationCount);
   private readonly isDraft = computed(() => this.tournament()?.status === TournamentStatus.DRAFT);
+  /** The settings are frozen once the tournament has started: they can only be read. */
+  protected readonly readOnly = computed(() => !!this.tournament() && !this.isDraft());
   private readonly registeredCount = computed(() => this.tournament()?.teams.length ?? 0);
   private readonly registeredCount$ = toObservable(this.registeredCount);
   public readonly planState = computed<Nullable<BracketPanelState>>(() =>
@@ -226,6 +228,9 @@ export class AdminTournamentConfigurationPage implements OnInit {
 
   public onConfigurationFormReady(form: TournamentConfigurationForm): void {
     this.form = form;
+    if (this.readOnly()) {
+      form.disable({ emitEvent: false });
+    }
     this.bringModeSectionIntoView();
     planPreviewBodies(form, this.registeredCount$)
       .pipe(
