@@ -29,7 +29,6 @@ import { openConfirmation } from 'src/app/modales/confirmation-popup/open-confir
 import { openNotAPlayerPopup } from 'src/app/modales/not-a-player-popup/not-a-player-popup';
 import { openRemovePlayerPopup } from 'src/app/modales/remove-player-popup/remove-player-popup';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Actions, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 import { ConfirmationData } from 'src/app/modales/confirmation-popup/confirmation-popup';
 import { BackLink } from 'src/app/shared/back-link/back-link';
@@ -60,7 +59,6 @@ import {
   leaveTrainingSession,
   loadTrainingLeaderboard,
   checkinTrainingParticipant,
-  checkinTrainingParticipantFailure,
   removeTrainingParticipant,
 } from 'src/app/store/training/training.session.actions';
 import { onResyncRequested } from 'src/app/utils/resync-on-reconnect.util';
@@ -85,6 +83,7 @@ import {
   selectCurrentTrainingAdminInformations,
   selectCurrentTrainingData,
   selectCurrentTrainingSessionData,
+  selectCheckinTrainingParticipantError,
   selectCurrentTrainingSessionError,
   selectCurrentTrainingSessionIsLoading,
   selectAdminUpdateTrainingScoreLoading,
@@ -133,7 +132,6 @@ import { newId } from 'src/app/utils/unique-id.util';
 export class AdminTrainingSessionPage implements OnInit, OnDestroy {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly actions$ = inject(Actions);
   private readonly router = inject(Router);
   private readonly store = inject(Store);
   private readonly dialog = inject(Dialog);
@@ -169,6 +167,7 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
   public readonly scoreLoading = this.store.selectSignal(selectAdminUpdateTrainingScoreLoading);
   private readonly adminSession = this.store.selectSignal(selectCurrentTrainingAdminInformations);
   private readonly sessionError = this.store.selectSignal(selectCurrentTrainingSessionError);
+  private readonly checkinError = this.store.selectSignal(selectCheckinTrainingParticipantError);
   private readonly sessionData = this.store.selectSignal(selectCurrentTrainingSessionData);
 
   /**
@@ -434,9 +433,11 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
     });
 
     // A refused check-in must not leave the request pending for a later, unrelated registration.
-    this.actions$
-      .pipe(ofType(checkinTrainingParticipantFailure), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.playOnceRegistered.set(false));
+    effect(() => {
+      if (this.checkinError()) {
+        this.playOnceRegistered.set(false);
+      }
+    });
 
     // No more rounds to confirm once the session is closed or cancelled: its "don't ask again" is
     // dropped.

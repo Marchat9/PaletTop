@@ -13,16 +13,15 @@ import { RemovePlayerPopup } from 'src/app/modales/remove-player-popup/remove-pl
 import { LeaderboardPopup } from 'src/app/modales/leaderboard-popup/leaderboard-popup';
 import {
   checkinTrainingParticipant,
-  checkinTrainingParticipantFailure,
   closeTrainingSession,
   loadTrainingClubLeaderboard,
   removeTrainingParticipant,
 } from 'src/app/store/training/training.session.actions';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { Actions } from '@ngrx/effects';
 import { Action } from '@ngrx/store';
-import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { of, Subject } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { resyncRequested } from 'src/app/store/realtime/realtime.actions';
@@ -36,6 +35,7 @@ import {
 } from 'src/app/store/training/training.models';
 import {
   selectAdminUpdateTrainingScoreLoading,
+  selectCheckinTrainingParticipantError,
   selectCheckinTrainingParticipantLoading,
   selectCloseTrainingSessionError,
   selectCloseTrainingSessionLoading,
@@ -116,11 +116,11 @@ function setup({
       { provide: ActivatedRoute, useValue: activatedRoute },
       { provide: Router, useValue: routerMock },
       { provide: Dialog, useValue: dialogMock },
+      { provide: Actions, useValue: actions$ },
       {
         provide: BreakpointObserver,
         useValue: { observe: () => of({ matches: mobile }), isMatched: () => mobile },
       },
-      { provide: Actions, useValue: actions$ },
       provideMockStore({
         selectors: [
           { selector: selectCurrentTrainingData, value: buildTraining() },
@@ -137,6 +137,7 @@ function setup({
           { selector: selectTrainingLeaderboardIsLoading, value: false },
           { selector: selectLastCheckedInTrainingParticipant, value: null },
           { selector: selectCheckinTrainingParticipantLoading, value: false },
+          { selector: selectCheckinTrainingParticipantError, value: null },
           { selector: selectCreateTrainingTeamLoading, value: false },
           { selector: selectGenerateTrainingRoundLoading, value: generateLoading },
           { selector: selectLocalStorageData, value: localStorageData },
@@ -429,9 +430,11 @@ describe('AdminTrainingSessionPage', () => {
     });
 
     it('forgets the request when the check-in fails: a later registration does not navigate', () => {
-      const { fixture, store, actions$, routerMock } = register();
+      const { fixture, store, routerMock } = register();
       const round = { id: 'r1', roundNumber: 1, status: 'OPEN', matches: [] };
-      actions$.next(checkinTrainingParticipantFailure({ error: 'boom' } as never));
+      store.overrideSelector(selectCheckinTrainingParticipantError, 'boom');
+      store.refreshState();
+      fixture.detectChanges();
 
       store.overrideSelector(selectTrainingRounds, [round] as unknown as TrainingRoundDto[]);
       store.overrideSelector(selectCurrentTrainingSessionData, checkedIn);
