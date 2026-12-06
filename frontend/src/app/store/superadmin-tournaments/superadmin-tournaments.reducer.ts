@@ -2,6 +2,7 @@ import { createReducer, on } from '@ngrx/store';
 import { ApiCallStatus } from 'src/app/models/api-call.model';
 import { Nullable } from 'src/app/models/nullable.model';
 import { SuperAdminTournamentSummaryDto } from 'src/app/services/super-admin-tournament.service';
+import { environment } from 'src/environments/environment';
 import {
   SuperAdminTournamentSearchCriteria,
   changeSuperAdminTournamentsStatus,
@@ -35,7 +36,7 @@ export interface SuperAdminTournamentsState {
 
 const initialCriteria: SuperAdminTournamentSearchCriteria = {
   page: 1,
-  pageSize: 20,
+  pageSize: environment.superAdmin.pageSize,
   search: '',
   status: null,
   mode: null,

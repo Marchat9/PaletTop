@@ -17,6 +17,11 @@ export const environment = {
     reloadTimeout: 15_000, // ms
   },
 
+  superAdmin: {
+    /** Rows per page of the clubs, tournaments and trainings tables. */
+    pageSize: 10,
+  },
+
   pwa: {
     enabled: false,
     delayRepromptInDay: 14,
