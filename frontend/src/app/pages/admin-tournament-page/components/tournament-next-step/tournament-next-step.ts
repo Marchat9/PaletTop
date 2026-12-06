@@ -140,22 +140,42 @@ export class TournamentNextStep {
       missing > 1
         ? `${missing} matchs à saisir ou à valider`
         : `${missing} match à saisir ou à valider`;
+    if (this.lastRoundInProgress()) {
+      return `Il reste ${matches}. Quand tout est saisi et validé, vous pourrez terminer le tournoi.`;
+    }
     return this.finishOfferedWithRound()
       ? `Il reste ${matches}. Quand tout est saisi et validé, vous pourrez lancer le round suivant ou terminer le tournoi.`
       : `Il reste ${matches}. Quand tout est saisi et validé, ce bouton devient doré.`;
+  });
+
+  /** Up-down round limit set by the admin, or null (no limit, or another mode). */
+  private readonly roundLimit = computed<Nullable<number>>(() => {
+    const configuration = this.tournament()?.configuration;
+    if (configuration?.competitionMode !== 'up_down') {
+      return null;
+    }
+    return (configuration.competitionConfiguration as UpDownTournamentConfig).numberOfRound || null;
   });
 
   /**
    * Up-down without a round limit: the tournament ends when the admin decides, so « Terminer le
    * tournoi » is always a possible choice next to the next round (greyed until it can be pressed).
    */
-  public readonly finishOfferedWithRound = computed(() => {
-    const configuration = this.tournament()?.configuration;
-    return (
+  public readonly finishOfferedWithRound = computed(
+    () =>
       this.step() === 'play' &&
-      configuration?.competitionMode === 'up_down' &&
-      !(configuration.competitionConfiguration as UpDownTournamentConfig).numberOfRound
-    );
+      this.tournament()?.configuration.competitionMode === 'up_down' &&
+      !this.roundLimit(),
+  );
+
+  /**
+   * The last round of a limited up-down is being played: there is no next round to launch, only
+   * « Terminer le tournoi », greyed until every score is entered.
+   */
+  public readonly lastRoundInProgress = computed(() => {
+    const limit = this.roundLimit();
+    const round = this.currentRound();
+    return this.step() === 'play' && !!limit && !!round && round >= limit;
   });
 
   public readonly prepareSay = computed(

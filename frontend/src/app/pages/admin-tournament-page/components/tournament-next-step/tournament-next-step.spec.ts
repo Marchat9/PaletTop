@@ -261,6 +261,31 @@ describe('TournamentNextStep', () => {
 
       expect(has(host, 'Terminer le tournoi')).toBe(false);
     });
+
+    it('offers no next round while the last of the fixed rounds is played', () => {
+      const { host } = setup(upDown({ numberOfRound: 3 }), {
+        nextRoundNumber: 4,
+        canGenerateNext: false,
+        canFinish: false,
+        unscoredCount: 2,
+      });
+
+      expect(has(host, 'Lancer le round')).toBe(false);
+      expect(find(host, 'Terminer le tournoi')?.disabled).toBe(true);
+      expect(host.textContent).toContain('vous pourrez terminer le tournoi');
+      expect(host.textContent).not.toContain('ce bouton devient doré');
+    });
+
+    it('still offers the next round before the last of the fixed rounds', () => {
+      const { host } = setup(upDown({ numberOfRound: 3 }), {
+        nextRoundNumber: 3,
+        canGenerateNext: false,
+        unscoredCount: 2,
+      });
+
+      expect(find(host, 'Lancer le round 3')?.disabled).toBe(true);
+      expect(has(host, 'Terminer le tournoi')).toBe(false);
+    });
   });
 
   describe('finish (last round done)', () => {
