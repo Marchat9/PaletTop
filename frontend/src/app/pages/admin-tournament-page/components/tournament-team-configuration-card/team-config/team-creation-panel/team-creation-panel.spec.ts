@@ -201,11 +201,11 @@ describe('TeamCreationPanel', () => {
       buildTournament([
         ALPHA,
         { id: 'team-x', code: '9999', name: 'Concurrent', players: [] },
-        { id: 'team-2', code: '2222', name: 'Équipe 2', players: [] },
+        { id: 'team-2', code: '2222', name: 'Équipe 1', players: [] },
       ]),
     );
     fixture.detectChanges();
-    expect(fixture.componentInstance.lastCreated()).toEqual({ name: 'Équipe 2', code: '2222' });
+    expect(fixture.componentInstance.lastCreated()).toEqual({ name: 'Équipe 1', code: '2222' });
   });
 
   it('a new submit replaces the previous banner', () => {

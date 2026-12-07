@@ -100,7 +100,11 @@ function teams(count: number) {
 }
 
 function registered(count: number) {
-    return Array.from({ length: count }, (_, i) => ({ id: `t${i}`, code: `${1000 + i}` }));
+    return Array.from({ length: count }, (_, i) => ({
+        id: `t${i}`,
+        code: `${1000 + i}`,
+        name: `Team ${i}`,
+    }));
 }
 
 describe('TournamentsService.addTeams capacity', () => {
@@ -134,6 +138,32 @@ describe('TournamentsService.addTeams capacity', () => {
         ).rejects.toThrow(
             'Capacité maximale atteinte : 8 équipes pour ce tournoi (8 déjà inscrites).',
         );
+    });
+});
+
+describe('TournamentsService.addTeams automatic names', () => {
+    const existing = [
+        { id: 't1', code: '1001', name: 'Équipe 1' },
+        { id: 't3', code: '1003', name: 'Équipe 3' },
+    ];
+
+    async function addedNames(names: (string | undefined)[]) {
+        const { service } = setup({ teams: [...existing] as never });
+        const dto = { password: 'pw', teams: names.map((name) => ({ name, players: [] })) };
+        const saved = await service.addTeams('OPEN', dto as never);
+        return saved.teams.slice(existing.length).map((team) => team.name);
+    }
+
+    it('never reuses the number of an existing team', async () => {
+        expect(await addedNames([undefined])).toEqual(['Équipe 4']);
+    });
+
+    it('numbers after the names submitted in the same batch', async () => {
+        expect(await addedNames([undefined, 'Équipe 7', undefined])).toEqual([
+            'Équipe 8',
+            'Équipe 7',
+            'Équipe 9',
+        ]);
     });
 });
 

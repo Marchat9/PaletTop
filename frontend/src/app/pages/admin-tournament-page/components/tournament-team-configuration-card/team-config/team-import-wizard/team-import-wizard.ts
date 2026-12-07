@@ -29,7 +29,7 @@ import { TeamImportReviewStep } from './team-import-review-step/team-import-revi
 import { TeamImportTemplateStep } from './team-import-template-step/team-import-template-step';
 
 export interface TeamImportWizardData {
-  existingTeamCount: number;
+  existingTeamNames: string[];
   maxTeamCapacity: number;
 }
 
@@ -82,12 +82,12 @@ export class TeamImportWizard {
   public readonly templateError = signal<Nullable<string>>(null);
 
   public readonly views = computed(() =>
-    classifyImportRows(this.parsedRows(), this.data.existingTeamCount),
+    classifyImportRows(this.parsedRows(), this.data.existingTeamNames),
   );
   public readonly counts = computed(() => countImportRows(this.views()));
   public readonly capacity = computed(() =>
     computeImportCapacity(
-      this.data.existingTeamCount,
+      this.data.existingTeamNames.length,
       this.counts().importable,
       this.data.maxTeamCapacity,
     ),

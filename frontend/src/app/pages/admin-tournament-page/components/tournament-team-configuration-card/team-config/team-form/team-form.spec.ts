@@ -40,6 +40,15 @@ function render(tournament: TournamentDto | null = null) {
 }
 
 describe('TeamForm validation', () => {
+  it('suggests a name after the highest automatic number', () => {
+    const teams = [
+      { id: 'a', name: 'Équipe 1', players: [] },
+      { id: 'c', name: 'Équipe 3', players: [] },
+    ];
+    const { component } = render({ configuration: {}, teams } as unknown as TournamentDto);
+    expect(component.suggestedTeamName()).toBe('Équipe 4');
+  });
+
   it('shows no error before blur or submit', () => {
     const { component } = render();
     expect(component.playerErrors()).toEqual([null]);
