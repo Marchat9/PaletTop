@@ -108,7 +108,19 @@ describe('QueuedChannel', () => {
             await channel.send('a');
             await channel.send('b');
 
-            await vi.advanceTimersByTimeAsync(0);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(sentTexts(send)).toEqual(['a', 'b']);
+        });
+
+        it('still spaces out the next message after giving one up', async () => {
+            const { channel, send } = build();
+            send.mockRejectedValueOnce(new ChannelSendError('chat not found', false));
+            await channel.send('a');
+            await channel.send('b');
+
+            await vi.advanceTimersByTimeAsync(999);
+            expect(sentTexts(send)).toEqual(['a']);
+            await vi.advanceTimersByTimeAsync(1);
             expect(sentTexts(send)).toEqual(['a', 'b']);
         });
 

@@ -142,16 +142,19 @@ export class QueuedChannel implements NotificationChannel {
             while (!this.closed) {
                 const message = this.queue.shift();
                 if (!message) break;
-                const sent = await this.attempt(message);
+                const needsSpacing = await this.attempt(message);
                 this.settleAfterSend();
-                if (sent) await this.sleep(this.options.intervalMs);
+                if (needsSpacing) await this.sleep(this.options.intervalMs);
             }
         } finally {
             this.running = false;
         }
     }
 
-    /** True when the message left; false when it is put back to try again or given up. */
+    /**
+     * True when the next message must be spaced out: the message left or was given up. False when
+     * it is put back to try again, as the retry delay already spaces it out.
+     */
     private async attempt(message: QueuedMessage): Promise<boolean> {
         try {
             await this.inner.send(message.text);
@@ -166,12 +169,12 @@ export class QueuedChannel implements NotificationChannel {
                     `Envoi par « ${this.name} » en échec (essai ${attempts}/${this.options.maxAttempts}), nouvel essai dans ${Math.round(wait / 1000)} s : ${describeError(error)}`,
                 );
                 await this.sleep(wait);
-            } else {
-                this.logger.error(
-                    `Envoi par « ${this.name} » abandonné après ${attempts} essai(s) : ${describeError(error)}`,
-                );
+                return false;
             }
-            return false;
+            this.logger.error(
+                `Envoi par « ${this.name} » abandonné après ${attempts} essai(s) : ${describeError(error)}`,
+            );
+            return true;
         }
     }
 
