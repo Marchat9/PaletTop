@@ -21,6 +21,7 @@ import {
   selectSpectatorShowPodium,
   SPECTATOR_PODIUM_STORAGE_KEY,
 } from 'src/app/store/app-config/app-config.selectors';
+import { selectTeamRosters } from 'src/app/store/roster/roster.selectors';
 
 const TOURNAMENT = {
   id: 't-1',
@@ -230,5 +231,32 @@ describe('SpectatorPageComponent', () => {
         setLocalStorageData({ key: SPECTATOR_PODIUM_STORAGE_KEY, value: false }),
       );
     });
+  });
+});
+
+describe('SpectatorPageComponent player names', () => {
+  const rosters = new Map([
+    ['a', ['Ana Morel']],
+    ['b', ['Bob Petit']],
+  ]);
+
+  it('shows them in the match tiles and the ranking, and removes them when hidden', () => {
+    // Podium off: it carries no player names, the ranking rows do.
+    const { fixture, store } = setup(TOURNAMENT, session('ONGOING'), RANKING, false);
+    const names = store.overrideSelector(selectTeamRosters, rosters);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const text = (selector: string) => root.querySelector(selector)?.textContent ?? '';
+
+    expect(text('app-live-match-board')).toContain('Ana Morel');
+    expect(text('app-live-match-board')).toContain('Bob Petit');
+    expect(text('app-leaderboard')).toContain('Ana Morel');
+
+    names.setResult(new Map());
+    store.refreshState();
+    fixture.detectChanges();
+
+    expect(root.textContent).not.toContain('Ana Morel');
+    expect(root.textContent).not.toContain('Bob Petit');
   });
 });
