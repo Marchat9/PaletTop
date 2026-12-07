@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NotificationChannel } from './notification-channel';
+import { ChannelSendError, NotificationChannel } from './notification-channel';
 import { notifyStartupFailure } from './startup-failure.notifier';
 
 function channel(
@@ -39,6 +39,39 @@ describe('notifyStartupFailure', () => {
         expect(send).toHaveBeenCalledTimes(1);
         expect(send.mock.calls[0][0]).toContain('Échec au démarrage');
         expect(send.mock.calls[0][0]).toContain('relation "x" already exists');
+    });
+
+    describe('when the channel fails', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('tries again a temporary failure, a few times at most', async () => {
+            const send = vi
+                .fn()
+                .mockRejectedValueOnce(new ChannelSendError('busy', true, 2000))
+                .mockResolvedValue(undefined);
+            const done = notifyStartupFailure(new Error('boom'), [channel(true, send)]);
+            await vi.advanceTimersByTimeAsync(2000);
+            await done;
+            expect(send).toHaveBeenCalledTimes(2);
+
+            const failing = vi.fn().mockRejectedValue(new ChannelSendError('busy', true));
+            const gaveUp = notifyStartupFailure(new Error('boom'), [channel(true, failing)]);
+            await vi.advanceTimersByTimeAsync(10_000);
+            await gaveUp;
+            expect(failing).toHaveBeenCalledTimes(3);
+        });
+
+        it('does not try again a refusal', async () => {
+            const send = vi.fn().mockRejectedValue(new ChannelSendError('no chat', false));
+            await notifyStartupFailure(new Error('boom'), [channel(true, send)]);
+            expect(send).toHaveBeenCalledTimes(1);
+        });
     });
 
     it('skips a channel that is not configured', async () => {

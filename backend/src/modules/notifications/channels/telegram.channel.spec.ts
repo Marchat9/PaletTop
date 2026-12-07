@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readTelegramConfig } from 'src/config/telegram.config';
+import { ChannelSendError } from '../notification-channel';
 import { TELEGRAM_MAX_TEXT_LENGTH, TelegramChannel } from './telegram.channel';
 
 const TOKEN = '123456:SECRET-token';
@@ -85,6 +86,53 @@ describe('TelegramChannel', () => {
         await expect(channelWith(fetchMock).send('x')).rejects.toThrow(
             'Telegram answered 502: Bad Gateway',
         );
+    });
+
+    describe('whether a failure is worth trying again', () => {
+        async function failureOf(response: Response | Error): Promise<ChannelSendError> {
+            const fetchMock = vi.fn<typeof fetch>();
+            if (response instanceof Error) fetchMock.mockRejectedValue(response);
+            else fetchMock.mockResolvedValue(response);
+            return (await channelWith(fetchMock)
+                .send('x')
+                .catch((error: unknown) => error)) as ChannelSendError;
+        }
+
+        it('asks to wait the time Telegram gives on a 429', async () => {
+            const error = await failureOf(
+                new Response(
+                    JSON.stringify({
+                        ok: false,
+                        description: 'Too Many Requests: retry after 7',
+                        parameters: { retry_after: 7 },
+                    }),
+                    { status: 429 },
+                ),
+            );
+            expect(error).toBeInstanceOf(ChannelSendError);
+            expect(error.retryable).toBe(true);
+            expect(error.retryAfterMs).toBe(7000);
+        });
+
+        it('retries a Telegram server error', async () => {
+            const error = await failureOf(new Response('<html>', { status: 502 }));
+            expect(error.retryable).toBe(true);
+            expect(error.retryAfterMs).toBeUndefined();
+        });
+
+        it('retries when Telegram cannot be reached', async () => {
+            const error = await failureOf(new Error('fetch failed'));
+            expect(error.retryable).toBe(true);
+        });
+
+        it('does not retry a refusal such as a wrong token or chat', async () => {
+            const error = await failureOf(
+                new Response(JSON.stringify({ ok: false, description: 'Unauthorized' }), {
+                    status: 401,
+                }),
+            );
+            expect(error.retryable).toBe(false);
+        });
     });
 
     it('never leaks the token in an error', async () => {
