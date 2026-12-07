@@ -1,3 +1,4 @@
+import { TeamRosters } from 'src/app/models/team-roster.model';
 import { LiveMatchView, SpectatorPhase } from 'src/app/models/live-match.model';
 import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { SessionMatchDto } from 'src/app/models/matches-session.model';
@@ -59,7 +60,10 @@ export function orderForBoard(matches: LiveMatchView[]): LiveMatchView[] {
 }
 
 /** Matches of a tournament round, in the order of their pools and brackets. */
-export function toTournamentLiveMatches(matches: SessionMatchDto[]): LiveMatchView[] {
+export function toTournamentLiveMatches(
+  matches: SessionMatchDto[],
+  rosters: TeamRosters = new Map(),
+): LiveMatchView[] {
   return computeMatchGroups(matches).flatMap((group) =>
     group.matches.map((match) => ({
       id: match.id,
@@ -70,6 +74,8 @@ export function toTournamentLiveMatches(matches: SessionMatchDto[]): LiveMatchVi
       groupLabel: group.label,
       teamA: teamDisplayName(match.teamA),
       teamB: match.teamB ? teamDisplayName(match.teamB) : null,
+      playersA: rosters.get(match.teamA.id),
+      playersB: match.teamB ? rosters.get(match.teamB.id) : undefined,
       scoreA: match.scoreA,
       scoreB: match.scoreB,
       startedAt: match.startedAt,

@@ -131,6 +131,30 @@
       .col-name {
         max-width: 0;
       }
+
+      // Same line as the name: the rows keep their height.
+      .identity {
+        display: flex;
+        align-items: baseline;
+        gap: 0.6rem;
+        min-width: 0;
+
+        .max-two-lines {
+          min-width: 0;
+        }
+
+        &.with-players .max-two-lines {
+          flex: 0 0 auto;
+          max-width: 60%;
+        }
+
+        app-team-players {
+          --team-players-lines: 1;
+
+          flex: 1 1 0;
+          font-size: 0.85rem;
+        }
+      }
     }
   }
 }

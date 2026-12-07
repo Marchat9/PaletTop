@@ -80,8 +80,10 @@
                 >
                   <td class="col-rank">{{ item.row.rankLabel }}</td>
                   <td class="col-name">
-                    <span class="max-two-lines">{{ item.row.name }}</span>
-                    <app-team-players [players]="item.row.players" />
+                    <div class="identity" [class.with-players]="item.row.players?.length">
+                      <span class="max-two-lines">{{ item.row.name }}</span>
+                      <app-team-players [players]="item.row.players" />
+                    </div>
                   </td>
                   @for (cell of item.row.cells; track $index) {
                     <td
