@@ -388,6 +388,28 @@ describe('TournamentsService show players setting', () => {
         );
     });
 
+    it('tells the screens already open when a draft changes it, on the code they follow', async () => {
+        const { service, gateway } = setup({
+            status: TournamentStatus.DRAFT,
+            teams: listed as never,
+            configuration: configuration(CompetitionMode.STANDARD, structuredCompetition) as never,
+        });
+        const update = (showPlayers: boolean) =>
+            service.updateTournamentConfiguration('t1', {
+                password: 'pw',
+                code: 'NEW1',
+                configuration: { ...creation(showPlayers).configuration },
+            } as never);
+
+        await update(false);
+        expect(gateway.emitRostersUpdated).toHaveBeenLastCalledWith('OPEN', []);
+
+        await update(true);
+        expect(gateway.emitRostersUpdated).toHaveBeenLastCalledWith('OPEN', [
+            { teamId: 'a', players: ['Ana'] },
+        ]);
+    });
+
     it('saves nothing on a wrong password', async () => {
         const { service, tournamentRepo, gateway, authService } = running();
         authService.findWithAdminAuth.mockRejectedValueOnce(new Error('unauthorized'));

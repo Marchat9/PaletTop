@@ -455,6 +455,8 @@ export class TournamentsService {
 
         const saved = await this.tournamentRepo.save(mergedTournament);
         this.logger.log(`Tournament ${tournament.code} configuration updated`);
+        // Screens opened before the start follow the previous code, even when this save renames it.
+        this.gateway.emitRostersUpdated(tournament.code, toTeamRosters(mergedTournament));
         return sanitizeTournament(saved);
     }
 
