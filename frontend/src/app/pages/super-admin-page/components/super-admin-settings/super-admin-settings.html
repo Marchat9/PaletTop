@@ -347,5 +347,30 @@
         }
       </section>
     }
+
+    @if (notificationRows().length) {
+      <section class="setting-block">
+        <h3 class="setting-title">Notifications</h3>
+        <p class="settings-hint">
+          Messages envoyés au super-admin. Un changement de réglage est toujours notifié, y compris
+          pour celui-ci.
+        </p>
+        @for (row of notificationRows(); track row.type) {
+          <app-switch
+            [label]="row.label"
+            [description]="row.description"
+            [checked]="row.checked"
+            (checkedChange)="onNotificationChange(row.type, $event)"
+          />
+        }
+        @if (settingMeta.notifications; as footerMeta) {
+          <app-setting-footer
+            [meta]="footerMeta"
+            (save)="onSave('notifications')"
+            (reset)="onReset('notifications')"
+          />
+        }
+      </section>
+    }
   </div>
 </app-card-collapsible>

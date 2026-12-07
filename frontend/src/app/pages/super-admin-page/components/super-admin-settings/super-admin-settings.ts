@@ -11,6 +11,7 @@ import {
   AppSettingKey,
   AppSettingValues,
   CleanupRuleConfig,
+  NotificationType,
   RecommendedOptions,
   ScoreCalculationsByMode,
   TournamentCleanupConfig,
@@ -70,6 +71,60 @@ const CLEANUP_RULE_LABELS: Record<CleanupRuleName, string> = {
   draft: 'Tournois brouillons',
   active: 'Tournois actifs',
 };
+
+interface NotificationRow {
+  type: NotificationType;
+  label: string;
+  description: string;
+  checked: boolean;
+}
+
+/** Notifications in display order. */
+const NOTIFICATION_LABELS: { type: NotificationType; label: string; description: string }[] = [
+  { type: 'tournament_created', label: 'Tournoi créé', description: 'Une rafale est regroupée.' },
+  { type: 'tournament_started', label: 'Tournoi lancé', description: 'Passage en cours de jeu.' },
+  {
+    type: 'tournament_completed',
+    label: 'Tournoi clôturé',
+    description: 'Avec le résumé : équipes, rounds, durée.',
+  },
+  {
+    type: 'training_club_created',
+    label: "Club d'entraînement créé",
+    description: 'Une rafale est regroupée.',
+  },
+  {
+    type: 'training_session_created',
+    label: "Session d'entraînement créée",
+    description: 'Une rafale est regroupée.',
+  },
+  {
+    type: 'super_admin_login',
+    label: 'Connexion super-admin',
+    description: "Réussie, échouée ou IP bloquée, avec l'IP.",
+  },
+  { type: 'backend_started', label: 'Démarrage du backend', description: 'Avec la version.' },
+  {
+    type: 'migration_failed',
+    label: 'Échec de migration',
+    description: 'Le backend ne démarre pas.',
+  },
+  {
+    type: 'cleanup_deleted',
+    label: 'Nettoyage automatique',
+    description: 'Résumé des tournois supprimés.',
+  },
+  {
+    type: 'entity_deleted',
+    label: 'Suppression par le super-admin',
+    description: 'Tournoi ou club supprimé.',
+  },
+  {
+    type: 'admin_password_changed',
+    label: 'Mot de passe admin changé',
+    description: 'Tournoi ou club, sans le mot de passe.',
+  },
+];
 
 const MIN_CONSOLATION_COUNT = 1;
 const MAX_CONSOLATION_COUNT_LIMIT = 26;
@@ -197,6 +252,11 @@ export class SuperAdminSettingsComponent {
   );
   public readonly fillThresholds = computed(() => this.drafts().bracket_fill_thresholds ?? null);
   public readonly recommendedOptions = computed(() => this.drafts().recommended_options ?? null);
+  public readonly notificationRows = computed<NotificationRow[]>(() => {
+    const switches = this.drafts().notifications;
+    if (!switches) return [];
+    return NOTIFICATION_LABELS.map((item) => ({ ...item, checked: switches[item.type] }));
+  });
 
   // ========= Draft edits =========
 
@@ -268,6 +328,12 @@ export class SuperAdminSettingsComponent {
     const current = this.recommendedOptions();
     if (!current) return;
     this.patchDraft('recommended_options', { ...current, ...patch });
+  }
+
+  onNotificationChange(type: NotificationType, checked: boolean): void {
+    const current = this.drafts().notifications;
+    if (!current) return;
+    this.patchDraft('notifications', { ...current, [type]: checked });
   }
 
   // ========= Actions =========

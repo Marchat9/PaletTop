@@ -16,7 +16,8 @@ export type AppSettingKey =
   | 'max_consolation_count'
   | 'bracket_fill_thresholds'
   | 'bye_loser_score_cap'
-  | 'recommended_options';
+  | 'recommended_options'
+  | 'notifications';
 
 export type AppSettingScope = 'public' | 'super_admin' | 'internal';
 
@@ -61,6 +62,22 @@ export interface TrainingAutoCloseConfig {
   idleHours: number;
 }
 
+/** Notifications the super-admin can switch on or off (the setting change one is always sent). */
+export type NotificationType =
+  | 'tournament_created'
+  | 'tournament_started'
+  | 'tournament_completed'
+  | 'training_club_created'
+  | 'training_session_created'
+  | 'super_admin_login'
+  | 'backend_started'
+  | 'migration_failed'
+  | 'cleanup_deleted'
+  | 'entity_deleted'
+  | 'admin_password_changed';
+
+export type NotificationSwitches = Record<NotificationType, boolean>;
+
 export interface AppSettingValues {
   score_calculations_by_mode: ScoreCalculationsByMode;
   tournament_cleanup: TournamentCleanupConfig;
@@ -71,6 +88,7 @@ export interface AppSettingValues {
   bracket_fill_thresholds: FillThresholds;
   bye_loser_score_cap: number;
   recommended_options: RecommendedOptions;
+  notifications: NotificationSwitches;
 }
 
 export interface PublicAppSettingDto {

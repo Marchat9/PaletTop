@@ -35,6 +35,19 @@ const SETTINGS: AppSettingDetailDto[] = [
     }),
     scope: 'public',
   },
+  detail('notifications', {
+    tournament_created: true,
+    tournament_started: true,
+    tournament_completed: true,
+    training_club_created: true,
+    training_session_created: true,
+    super_admin_login: true,
+    backend_started: true,
+    migration_failed: true,
+    cleanup_deleted: true,
+    entity_deleted: true,
+    admin_password_changed: true,
+  }),
   {
     ...detail('training_cleanup', { enabled: true, cronExpression: '0 6 * * 1', retentionDays: 7 }),
     source: 'env',
@@ -197,6 +210,24 @@ describe('SuperAdminSettingsComponent', () => {
           },
         },
       ]);
+    });
+  });
+
+  describe('notifications', () => {
+    it('lists one switch per notification, all on', () => {
+      expect(component.notificationRows()).toHaveLength(11);
+      expect(component.notificationRows().every((row) => row.checked)).toBe(true);
+    });
+
+    it('switches one notification off and saves the others untouched', () => {
+      component.onNotificationChange('training_session_created', false);
+      expect(component.meta().notifications?.isDirty).toBe(true);
+
+      component.onSave('notifications');
+      const value = saved[0].value as Record<string, boolean>;
+      expect(saved[0].key).toBe('notifications');
+      expect(value['training_session_created']).toBe(false);
+      expect(value['tournament_created']).toBe(true);
     });
   });
 });
