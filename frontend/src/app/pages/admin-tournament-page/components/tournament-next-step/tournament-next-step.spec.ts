@@ -306,7 +306,7 @@ describe('TournamentNextStep', () => {
       } as unknown as Partial<TournamentDto>);
 
     it.each([
-      [2, 'Lancer le round 2'],
+      [2, 'Lancer la qualification 2'],
       [3, 'Lancer les quarts de finale'],
       [4, 'Lancer les demi-finales'],
       [5, 'Lancer la finale'],

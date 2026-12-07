@@ -125,6 +125,10 @@ export class TournamentNextStep {
       return 'Lancer le round suivant';
     }
     const planned = this.tournament()?.plan?.rounds.find((round) => round.number === next);
+    const qualification = planned?.label.match(/^Phase qualificative (\d+)\//);
+    if (qualification) {
+      return `Lancer la qualification ${qualification[1]}`;
+    }
     const elimination = planned?.label.match(/^Élimination (\d+)$/);
     if (elimination) {
       return `Lancer les éliminations ${elimination[1]}`;
