@@ -1,3 +1,4 @@
+import { ClientIp } from 'src/decorators/client-ip.decorator';
 import { UuidParam } from 'src/decorators/uuid-param.decorator';
 import {
     Body,
@@ -49,9 +50,9 @@ export class TournamentsController {
     ) {}
 
     @Post()
-    async create(@Body() dto: CreateTournamentDto): Promise<Tournament> {
+    async create(@Body() dto: CreateTournamentDto, @ClientIp() ip: string): Promise<Tournament> {
         try {
-            return await this.tournamentsService.create(dto);
+            return await this.tournamentsService.create(dto, ip);
         } catch (error: unknown) {
             if (error instanceof HttpException) {
                 throw error;

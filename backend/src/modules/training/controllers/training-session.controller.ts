@@ -1,3 +1,4 @@
+import { ClientIp } from 'src/decorators/client-ip.decorator';
 import { Body, Controller, Delete, Get, Logger, Param, Post } from '@nestjs/common';
 import { runGuarded } from 'src/utils/run-guarded.util';
 import { UuidParam } from 'src/decorators/uuid-param.decorator';
@@ -29,11 +30,12 @@ export class TrainingSessionController {
     create(
         @Param('code') code: string,
         @Body() dto: CreateTrainingSessionDto,
+        @ClientIp() ip: string,
     ): Promise<TrainingSessionAdminDto> {
         return runGuarded(
             this.logger,
             'Erreur lors de la création de la séance.',
-            () => this.sessionsService.create(code, dto),
+            () => this.sessionsService.create(code, dto, ip),
             {
                 // Two creations drawing the same free code at the same time: the loser of the
                 // unique code constraint gets a clean 409 and can simply retry.

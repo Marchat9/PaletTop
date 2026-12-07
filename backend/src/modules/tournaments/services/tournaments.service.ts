@@ -1,3 +1,5 @@
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import { RealtimeGateway } from 'src/modules/realtime/realtime.gateway';
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Player } from 'src/entities/player.entity';
@@ -48,6 +50,7 @@ export class TournamentsService {
         private readonly gateway: RealtimeGateway,
         private readonly appSettingsService: AppSettingsService,
         private readonly adminPassword: AdminPasswordService,
+        private readonly notifications: NotificationService,
     ) {}
 
     /**
@@ -147,7 +150,8 @@ export class TournamentsService {
         }
     }
 
-    async create(tournamentCreation: CreateTournamentDto): Promise<Tournament> {
+    /** `ip` is the caller's, only to tell the super-admin where a creation comes from. */
+    async create(tournamentCreation: CreateTournamentDto, ip?: string): Promise<Tournament> {
         const config = tournamentCreation.configuration;
         await this.assertScoreCalculationOffered(config.competitionMode, config.scoreCalculation);
         await this.assertConsolationCountAllowed(config);
@@ -166,6 +170,13 @@ export class TournamentsService {
 
         const saved = await this.tournamentRepo.save(tournament);
         this.logger.log(`Tournament created: ${saved.code}`);
+        this.notifications.publish({
+            type: NotificationEventType.TOURNAMENT_CREATED,
+            ip,
+            name: saved.name,
+            competitionMode: saved.configuration.competitionMode,
+            date: saved.date,
+        });
         return sanitizeTournament(saved);
     }
 

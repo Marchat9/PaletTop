@@ -1,3 +1,4 @@
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
 import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
@@ -89,6 +90,7 @@ function makeService(
         roundRepo as never,
         matchRepo as never,
         cache,
+        { publish: vi.fn() } as never,
     );
 
     return { service, session, participantRepo, sessionRepo, roundRepo, matchRepo, invalidate };
@@ -215,12 +217,64 @@ describe('TrainingSessionsService.create', () => {
             {} as never,
             {} as never,
             new TrainingClubRankingCache(),
+            { publish: vi.fn() } as never,
         );
 
         await expect(service.create('CLUB', { password: 'pw' } as never)).rejects.toBeInstanceOf(
             ConflictException,
         );
         expect(sessionRepo.codeExists).toHaveBeenCalledTimes(50);
+    });
+});
+
+describe('TrainingSessionsService.create notification', () => {
+    function build() {
+        const publish = vi.fn();
+        const sessionRepo = {
+            codeExists: vi.fn(() => Promise.resolve(false)),
+            create: vi.fn((data: object) => data),
+            save: vi.fn((data: object) =>
+                Promise.resolve({ id: 's1', createdAt: new Date(), ...data }),
+            ),
+        };
+        const service = new TrainingSessionsService(
+            sessionRepo as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {
+                findWithAdminAuth: vi.fn(() =>
+                    Promise.resolve({ id: 't1', name: 'Club du jeudi', members: [] }),
+                ),
+            } as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            new TrainingClubRankingCache(),
+            { publish } as never,
+        );
+        return { service, publish };
+    }
+
+    const dto = {
+        password: 'pw',
+        date: new Date('2026-12-10T18:00:00Z'),
+        playersPerTeam: 2,
+        allowedTeamSizes: [2],
+    } as never;
+
+    it('tells the super-admin about a created session, with its club and the IP', async () => {
+        const { service, publish } = build();
+
+        await service.create('CLUB', dto, '1.2.3.4');
+
+        expect(publish).toHaveBeenCalledWith({
+            type: NotificationEventType.TRAINING_SESSION_CREATED,
+            ip: '1.2.3.4',
+            clubName: 'Club du jeudi',
+            date: new Date('2026-12-10T18:00:00Z'),
+        });
     });
 });
 

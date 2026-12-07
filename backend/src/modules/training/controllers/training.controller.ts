@@ -1,3 +1,4 @@
+import { ClientIp } from 'src/decorators/client-ip.decorator';
 import { Body, Controller, Delete, Logger, Param, Patch, Post, Put } from '@nestjs/common';
 import { runGuarded } from 'src/utils/run-guarded.util';
 import { UuidParam } from 'src/decorators/uuid-param.decorator';
@@ -18,11 +19,11 @@ export class TrainingController {
     constructor(private readonly trainingsService: TrainingsService) {}
 
     @Post()
-    create(@Body() dto: CreateTrainingDto): Promise<AdminTrainingDto> {
+    create(@Body() dto: CreateTrainingDto, @ClientIp() ip: string): Promise<AdminTrainingDto> {
         return runGuarded(
             this.logger,
             "Erreur interne lors de la création de l'entraînement.",
-            () => this.trainingsService.create(dto),
+            () => this.trainingsService.create(dto, ip),
             { pgErrorMessages: { '23505': "Le code d'entraînement existe déjà." } },
         );
     }

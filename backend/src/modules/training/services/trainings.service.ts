@@ -1,3 +1,5 @@
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -40,9 +42,11 @@ export class TrainingsService {
         @InjectDataSource() private readonly dataSource: DataSource,
         private readonly adminPassword: AdminPasswordService,
         private readonly clubRankingCache: TrainingClubRankingCache,
+        private readonly notifications: NotificationService,
     ) {}
 
-    async create(dto: CreateTrainingDto): Promise<AdminTrainingDto> {
+    /** `ip` is the caller's, only to tell the super-admin where a creation comes from. */
+    async create(dto: CreateTrainingDto, ip?: string): Promise<AdminTrainingDto> {
         const training = this.trainingRepo.create({
             code: dto.code,
             name: dto.name,
@@ -51,6 +55,11 @@ export class TrainingsService {
         });
         const saved = await this.trainingRepo.save(training);
         this.logger.log(`Training created: ${saved.code}`);
+        this.notifications.publish({
+            type: NotificationEventType.TRAINING_CLUB_CREATED,
+            ip,
+            name: saved.name,
+        });
         return toAdminTrainingDto(saved);
     }
 
