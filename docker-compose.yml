@@ -41,6 +41,9 @@ services:
             # Empty = backend dev defaults (hash of "PaletTopPassword", dev pepper).
             SUPER_ADMIN_PASSWORD_HASH: ${SUPER_ADMIN_PASSWORD_HASH:-}
             PASSWORD_PEPPER: ${PASSWORD_PEPPER:-}
+            # Both empty = no Telegram notifications.
+            TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+            TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
         ports:
             - '3000:3000'
         volumes:

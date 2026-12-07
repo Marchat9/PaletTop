@@ -100,7 +100,8 @@ Build it yourself with `docker build --target production .`.
 To run that published image against a fresh PostgreSQL instance without building anything
 locally, use the root [`docker-compose-prod.yml`](../docker-compose-prod.yml). It reads
 `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `SUPER_ADMIN_PASSWORD_HASH` (in single quotes: it contains
-`$`), `PASSWORD_PEPPER` and `API_BASE_URL` from `.env`:
+`$`), `PASSWORD_PEPPER` and `API_BASE_URL` from `.env`, and optionally `TELEGRAM_BOT_TOKEN` and
+`TELEGRAM_CHAT_ID` (Telegram notifications, off unless both are set):
 
 ```bash
 docker compose -f docker-compose-prod.yml up -d
