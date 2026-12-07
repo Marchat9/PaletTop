@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { NotificationEventType } from './notification-event.types';
@@ -13,7 +13,7 @@ interface MigrationRow {
  * the migrations have run, since the connection is only established once they are done.
  */
 @Injectable()
-export class BackendStartedNotifier implements OnApplicationBootstrap {
+export class BackendStartedNotifier {
     private readonly logger = new Logger(BackendStartedNotifier.name);
 
     constructor(
@@ -21,7 +21,8 @@ export class BackendStartedNotifier implements OnApplicationBootstrap {
         private readonly notifications: NotificationService,
     ) {}
 
-    async onApplicationBootstrap(): Promise<void> {
+    /** Called once the server listens: an earlier message would also go out when the port is taken. */
+    async notifyStarted(): Promise<void> {
         this.notifications.publish({
             type: NotificationEventType.BACKEND_STARTED,
             version: process.env.APP_VERSION || null,

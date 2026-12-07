@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { initializeTransactionalContext, StorageDriver } from 'typeorm-transactional';
 import { AppModule } from './app.module';
+import { BackendStartedNotifier } from './modules/notifications/backend-started.notifier';
 import { notifyStartupFailure } from './modules/notifications/startup-failure.notifier';
 import { corsOrigin } from './utils/cors-origin.util';
 
@@ -28,6 +29,7 @@ async function bootstrap(): Promise<void> {
     );
 
     await app.listen(process.env.PORT ? Number(process.env.PORT) : 3000);
+    await app.get(BackendStartedNotifier).notifyStarted();
 }
 
 bootstrap().catch(async (error: unknown) => {

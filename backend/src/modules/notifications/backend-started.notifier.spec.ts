@@ -28,7 +28,7 @@ describe('BackendStartedNotifier', () => {
             Promise.resolve([{ name: 'AddMatchesSessionTimestamps1795100000000' }]),
         );
 
-        await notifier.onApplicationBootstrap();
+        await notifier.notifyStarted();
 
         expect(dataSource.query).toHaveBeenCalledWith(
             expect.stringContaining('"typeorm_migrations"'),
@@ -47,7 +47,7 @@ describe('BackendStartedNotifier', () => {
             Promise.reject(new Error('relation does not exist')),
         );
 
-        await notifier.onApplicationBootstrap();
+        await notifier.notifyStarted();
 
         expect(publish).toHaveBeenCalledWith({
             type: NotificationEventType.BACKEND_STARTED,
