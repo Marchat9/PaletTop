@@ -7,6 +7,8 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SuperAdminConfig } from 'src/config/super-admin.config';
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import { verifyPassword } from 'src/utils/password-hash.util';
 
 interface AttemptState {
@@ -23,7 +25,10 @@ export class SuperAdminService {
     private readonly config: SuperAdminConfig;
     private readonly attempts = new Map<string, AttemptState>();
 
-    constructor(private readonly configService: ConfigService) {
+    constructor(
+        private readonly configService: ConfigService,
+        private readonly notifications: NotificationService,
+    ) {
         this.config = this.configService.getOrThrow<SuperAdminConfig>('superAdmin');
     }
 
@@ -69,6 +74,12 @@ export class SuperAdminService {
             this.logger.warn(
                 `Super admin login failed (${state.failedAttempts}/${this.config.maxAttempts}): '${ip}'`,
             );
+            this.notifications.publish({
+                type: NotificationEventType.SUPER_ADMIN_LOGIN,
+                ip,
+                outcome: 'failed',
+                attempts: 1,
+            });
             throw new UnauthorizedException('Mot de passe invalide');
         }
 
@@ -84,6 +95,13 @@ export class SuperAdminService {
         this.logger.warn(
             `IP locked out after too many failed super admin login attempts (lockout #${state.consecutiveLockouts}, ${delaySeconds}s): '${ip}'`,
         );
+        this.notifications.publish({
+            type: NotificationEventType.SUPER_ADMIN_LOGIN,
+            ip,
+            outcome: 'locked',
+            attempts: 1,
+            lockSeconds: delaySeconds,
+        });
         throw new HttpException(LOCKOUT_MESSAGE, HttpStatus.TOO_MANY_REQUESTS);
     }
 }

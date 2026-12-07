@@ -4,7 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { addTransactionalDataSource } from 'typeorm-transactional';
+import { addTransactionalDataSource, deleteDataSourceByName } from 'typeorm-transactional';
 import { DataSource } from 'typeorm';
 import { HttpThrottlerGuard } from './utils/http-throttler.guard';
 import { getTypeOrmConfig } from './database/typeorm.config';
@@ -18,6 +18,7 @@ import { SuperAdminModule } from './modules/super-admin/super-admin.module';
 import { HealthModule } from './modules/health/health.module';
 import { TrainingModule } from './modules/training/training.module';
 import { AdminPasswordModule } from './modules/admin-password/admin-password.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 @Module({
     imports: [
@@ -28,9 +29,14 @@ import { AdminPasswordModule } from './modules/admin-password/admin-password.mod
         AdminPasswordModule,
         TypeOrmModule.forRootAsync({
             useFactory: getTypeOrmConfig,
-            // Registers the data source so @Transactional() methods share one transaction.
-            dataSourceFactory: async (options) =>
-                addTransactionalDataSource(new DataSource(options!)),
+            // Registers the data source so @Transactional() methods share one transaction. Nest calls
+            // the factory again to retry a failed connection or migration: the previous attempt's
+            // registration is dropped first, or the retry would fail with « already added » and
+            // hide the real error.
+            dataSourceFactory: async (options) => {
+                deleteDataSourceByName('default');
+                return addTransactionalDataSource(new DataSource(options!));
+            },
         }),
         ScheduleModule.forRoot(),
         // Only a floor against automated hammering (e.g. guessing 4-digit participant codes): the
@@ -43,6 +49,7 @@ import { AdminPasswordModule } from './modules/admin-password/admin-password.mod
             },
         ]),
         AppSettingsModule,
+        NotificationsModule,
         TournamentsModule,
         RealtimeModule,
         CleanupModule,

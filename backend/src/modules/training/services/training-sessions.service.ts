@@ -1,3 +1,5 @@
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import { Transactional } from 'typeorm-transactional';
 import {
     BadRequestException,
@@ -59,11 +61,14 @@ export class TrainingSessionsService {
         private readonly trainingRoundRepo: TrainingRoundRepository,
         private readonly trainingMatchRepo: TrainingMatchRepository,
         private readonly clubRankingCache: TrainingClubRankingCache,
+        private readonly notifications: NotificationService,
     ) {}
 
+    /** `ip` is the caller's, only to tell the super-admin where a creation comes from. */
     async create(
         trainingCode: string,
         dto: CreateTrainingSessionDto,
+        ip?: string,
     ): Promise<TrainingSessionAdminDto> {
         const training = await this.trainingAuthService.findWithAdminAuth(
             trainingCode,
@@ -91,6 +96,12 @@ export class TrainingSessionsService {
         });
         const saved = await this.trainingSessionRepo.save(session);
         this.logger.log(`Training session ${saved.code} created (training: ${trainingCode})`);
+        this.notifications.publish({
+            type: NotificationEventType.TRAINING_SESSION_CREATED,
+            ip,
+            clubName: training.name,
+            date: saved.date,
+        });
         return toTrainingSessionAdminDto(saved);
     }
 

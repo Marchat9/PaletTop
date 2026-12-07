@@ -8,6 +8,7 @@ export enum AppSettingKey {
     BRACKET_FILL_THRESHOLDS = 'bracket_fill_thresholds',
     BYE_LOSER_SCORE_CAP = 'bye_loser_score_cap',
     RECOMMENDED_OPTIONS = 'recommended_options',
+    NOTIFICATIONS = 'notifications',
 }
 
 /** Who may read a setting through the API. */

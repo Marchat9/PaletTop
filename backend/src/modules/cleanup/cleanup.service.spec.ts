@@ -1,3 +1,4 @@
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
 import { describe, expect, it, vi } from 'vitest';
 import { CleanupConfig, DEFAULT_CLEANUP_CONFIG } from 'src/config/cleanup.config';
 import { CleanupService } from './cleanup.service';
@@ -10,12 +11,14 @@ function makeService(config: CleanupConfig) {
         deleteMany: vi.fn(() => Promise.resolve()),
     };
     const appSettingsService = { get: vi.fn(() => Promise.resolve(config)) };
+    const publish = vi.fn();
     const service = new CleanupService(
         appSettingsService as never,
         {} as never,
         tournamentRepo as never,
+        { publish } as never,
     );
-    return { service, tournamentRepo, appSettingsService };
+    return { service, tournamentRepo, appSettingsService, publish };
 }
 
 describe('CleanupService', () => {
@@ -33,5 +36,27 @@ describe('CleanupService', () => {
         expect(tournamentRepo.findExpiredDrafts).not.toHaveBeenCalled();
         expect(tournamentRepo.findExpiredActive).toHaveBeenCalledWith(7);
         expect(tournamentRepo.deleteMany).toHaveBeenCalledWith(['t1']);
+    });
+
+    it('tells the super-admin what the run deleted', async () => {
+        const { service, publish } = makeService(DEFAULT_CLEANUP_CONFIG);
+
+        await service.runCleanup();
+
+        expect(publish).toHaveBeenCalledTimes(1);
+        const event = publish.mock.calls[0][0];
+        expect(event.type).toBe(NotificationEventType.CLEANUP_DELETED);
+        expect(event.scope).toBe('tournaments');
+        expect(event.lines[0]).toContain('1 tournoi(s) supprimé(s)');
+    });
+
+    it('says nothing when there was nothing to delete', async () => {
+        const { service, tournamentRepo, publish } = makeService(DEFAULT_CLEANUP_CONFIG);
+        tournamentRepo.findExpiredCompleted.mockImplementation(() => Promise.resolve([]));
+
+        await service.runCleanup();
+
+        expect(tournamentRepo.deleteMany).not.toHaveBeenCalled();
+        expect(publish).not.toHaveBeenCalled();
     });
 });

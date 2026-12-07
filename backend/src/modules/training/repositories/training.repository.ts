@@ -5,7 +5,11 @@ import { Repository } from 'typeorm';
 import { Training } from 'src/entities/training.entity';
 import { MatchStatus } from 'src/enum/status.enum';
 import { TrainingSessionStatus } from 'src/enum/training.enum';
-import { deleteManyByIds, updateAdminPasswordById } from 'src/utils/admin-crud.util';
+import {
+    deleteManyByIds,
+    findNamesByIds,
+    updateAdminPasswordById,
+} from 'src/utils/admin-crud.util';
 import { paginateAdminSearch } from 'src/utils/admin-search.util';
 
 export interface AdminTrainingSearchOptions {
@@ -210,6 +214,10 @@ export class TrainingRepository {
             MatchStatus.VALIDATED,
         ]);
         return new Map(rows.map((row) => [row.id, row]));
+    }
+
+    findNamesByIds(ids: string[]): Promise<string[]> {
+        return findNamesByIds(this.repo, ids);
     }
 
     async deleteMany(ids: string[]): Promise<void> {

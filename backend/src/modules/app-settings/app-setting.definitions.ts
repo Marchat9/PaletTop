@@ -22,6 +22,11 @@ import {
     PairingMode,
     ScoreCalculation,
 } from 'src/enum/tounament.enum';
+import {
+    defaultNotificationSwitches,
+    NotificationSwitches,
+    TOGGLEABLE_NOTIFICATION_TYPES,
+} from 'src/modules/notifications/notification-event.types';
 import { FillThresholds } from 'src/modules/tournaments/strategies/structured/plan/plan.types';
 
 /** Score calculations offered at tournament creation, per competition mode (display order). */
@@ -47,6 +52,7 @@ export interface AppSettingValues {
     [AppSettingKey.BRACKET_FILL_THRESHOLDS]: FillThresholds;
     [AppSettingKey.BYE_LOSER_SCORE_CAP]: number;
     [AppSettingKey.RECOMMENDED_OPTIONS]: RecommendedOptions;
+    [AppSettingKey.NOTIFICATIONS]: NotificationSwitches;
 }
 
 export interface AppSettingDefinition<K extends AppSettingKey> {
@@ -256,6 +262,16 @@ export function validateBracketFillThresholds(value: unknown): string[] {
     return errors;
 }
 
+export function validateNotificationSwitches(value: unknown): string[] {
+    if (!isRecord(value)) return ['La valeur doit être un objet.'];
+    const errors: string[] = [];
+    checkKeys(errors, value, [...TOGGLEABLE_NOTIFICATION_TYPES]);
+    for (const type of TOGGLEABLE_NOTIFICATION_TYPES) {
+        checkBoolean(errors, value[type], `La notification « ${type} »`);
+    }
+    return errors;
+}
+
 /** TRAINING_LEVEL_HISTORY_DEPTH: an invalid value is ignored, as it always was. */
 function readLevelHistoryDepthFromEnv(env: NodeJS.ProcessEnv): EnvValue<number> | undefined {
     const raw = env.TRAINING_LEVEL_HISTORY_DEPTH?.trim();
@@ -362,6 +378,11 @@ export const APP_SETTING_DEFINITIONS: AppSettingDefinitions = {
         scope: AppSettingScope.PUBLIC,
         defaultValue: DEFAULT_RECOMMENDED_OPTIONS,
         validate: validateRecommendedOptions,
+    },
+    [AppSettingKey.NOTIFICATIONS]: {
+        scope: AppSettingScope.INTERNAL,
+        defaultValue: defaultNotificationSwitches(),
+        validate: validateNotificationSwitches,
     },
 };
 

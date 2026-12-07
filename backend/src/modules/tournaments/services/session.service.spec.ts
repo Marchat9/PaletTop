@@ -1,3 +1,4 @@
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
 import { describe, expect, it, vi } from 'vitest';
 import { Tournament } from 'src/entities/tournament.entity';
 import { BadRequestException, ConflictException } from '@nestjs/common';
@@ -24,6 +25,7 @@ const planSettings: PlanSettings = {
 };
 
 function setup(prepareTournamentStart: () => Promise<Tournament>) {
+    const publish = vi.fn();
     const tournament = {
         id: 'T1',
         code: 'CODE',
@@ -61,13 +63,14 @@ function setup(prepareTournamentStart: () => Promise<Tournament>) {
             getPlanSettings: vi.fn(async () => planSettings),
         } as never,
         { get: vi.fn(async () => 6) } as never,
+        { publish } as never,
     );
-    return { service, gateway, rankingService, tournamentRepo, sessionRepo, strategy };
+    return { service, gateway, rankingService, tournamentRepo, sessionRepo, strategy, publish };
 }
 
 describe('SessionService.startTournament', () => {
     it('lets a failed start step reach the caller without telling anyone it started', async () => {
-        const { service, gateway, rankingService } = setup(async () => {
+        const { service, gateway, rankingService, publish } = setup(async () => {
             throw new Error('Il faut exactement 8 équipes');
         });
 
@@ -78,6 +81,7 @@ describe('SessionService.startTournament', () => {
         expect(gateway.emitTournamentUpdated).not.toHaveBeenCalled();
         expect(gateway.emitMatchUpdated).not.toHaveBeenCalled();
         expect(rankingService.scheduleRankingUpdate).not.toHaveBeenCalled();
+        expect(publish).not.toHaveBeenCalled();
     });
 
     // Review focus: a team added or removed between the launch check and « Lancer ».
@@ -132,9 +136,11 @@ describe('SessionService.startTournament', () => {
 
 /** A draft structured tournament started with the real strategy (its repositories mocked). */
 function setupStructured(teamCount: number, consolationCount: number, maxTeamCapacity = 128) {
+    const publish = vi.fn();
     const tournament = {
         id: 'T1',
         code: 'CODE',
+        name: 'Open',
         status: TournamentStatus.DRAFT,
         teams: Array.from({ length: teamCount }, (_, i) => ({ id: `team-${i}` })),
         configuration: {
@@ -186,14 +192,29 @@ function setupStructured(teamCount: number, consolationCount: number, maxTeamCap
             getPlanSettings: vi.fn(async () => planSettings),
         } as never,
         { get: vi.fn(async () => 6) } as never,
+        { publish } as never,
     );
     const storedConfig = (): StructuredCompetitionConfiguration =>
         tournamentRepo.save.mock.calls[0][0].configuration
             .competitionConfiguration as StructuredCompetitionConfiguration;
-    return { service, tournament, tournamentRepo, gateway, storedConfig, strategy };
+    return { service, tournament, tournamentRepo, gateway, storedConfig, strategy, publish };
 }
 
 describe('SessionService.startTournament (structured plan frozen at launch)', () => {
+    it('tells the super-admin the tournament started, once it is written', async () => {
+        const { service, publish } = setupStructured(8, 1);
+
+        await service.startTournament('CODE', 'pw', { expectedTeamCount: 8 });
+
+        expect(publish).toHaveBeenCalledTimes(1);
+        expect(publish).toHaveBeenCalledWith({
+            type: NotificationEventType.TOURNAMENT_STARTED,
+            name: 'Open',
+            competitionMode: CompetitionMode.STANDARD,
+            teamCount: 8,
+        });
+    });
+
     it('freezes the extra consolation chosen for 136 teams on a 128-team target', async () => {
         const { service, storedConfig } = setupStructured(136, 2);
 
@@ -272,17 +293,21 @@ describe('SessionService.startTournament (structured plan frozen at launch)', ()
 });
 
 function setupActive(status: { canGenerateNewSession: boolean; canFinishTournament: boolean }) {
+    const publish = vi.fn();
     const validatedSession = {
         id: 'S1',
         sessionNumber: 1,
         status: MatchesSessionStatus.OPEN,
+        openedAt: new Date('2026-12-07T13:00:00Z'),
         matches: [{ status: MatchStatus.VALIDATED }],
     };
     const tournament = {
         id: 'T1',
         code: 'CODE',
+        name: 'Open',
         status: TournamentStatus.ACTIVE,
-        teams: [],
+        activatedAt: new Date('2026-12-07T13:00:00Z'),
+        teams: [{ id: 'team-1' }, { id: 'team-2' }],
         matchsSessions: [validatedSession],
         configuration: { competitionMode: CompetitionMode.STANDARD },
     } as unknown as Tournament;
@@ -290,7 +315,18 @@ function setupActive(status: { canGenerateNewSession: boolean; canFinishTourname
     const sessionRepo = {
         findAllByTournament: vi.fn(async () => [validatedSession]),
         save: vi.fn(),
-        updateStatus: vi.fn(),
+        updateStatus: vi.fn(async (session: object, status: MatchesSessionStatus) => ({
+            ...session,
+            status,
+            closedAt: new Date('2026-12-07T16:40:00Z'),
+        })),
+    };
+    const tournamentRepo = {
+        updateStatus: vi.fn(async (t: Tournament, status: TournamentStatus) => ({
+            ...t,
+            status,
+            completedAt: new Date('2026-12-07T16:40:00Z'),
+        })),
     };
     const strategy = {
         canStartNextSession: vi.fn(() => true),
@@ -301,7 +337,7 @@ function setupActive(status: { canGenerateNewSession: boolean; canFinishTourname
     const gateway = { emitSessionUpdated: vi.fn(), emitTournamentUpdated: vi.fn() };
     const rankingService = { scheduleRankingUpdate: vi.fn() };
     const service = new SessionService(
-        {} as never,
+        tournamentRepo as never,
         sessionRepo as never,
         { findWithAdminAuth: vi.fn(async () => tournament) } as never,
         gateway as never,
@@ -309,11 +345,49 @@ function setupActive(status: { canGenerateNewSession: boolean; canFinishTourname
         { create: vi.fn(() => strategy) } as never,
         { buildPlan: vi.fn(async () => null) } as never,
         { get: vi.fn(async () => 6) } as never,
+        { publish } as never,
     );
-    return { service, sessionRepo, tournament, validatedSession, rankingService };
+    return { service, sessionRepo, tournament, validatedSession, rankingService, publish };
 }
 
 describe('SessionService phase limits', () => {
+    it('sums the tournament up for the super-admin once it is completed', async () => {
+        const { service, publish, validatedSession } = setupActive({
+            canGenerateNewSession: false,
+            canFinishTournament: true,
+        });
+        // The response builders read the teams of each match: none needed here.
+        validatedSession.matches = [];
+
+        await service.completeTournament('CODE', 'pw');
+
+        expect(publish).toHaveBeenCalledWith({
+            type: NotificationEventType.TOURNAMENT_COMPLETED,
+            name: 'Open',
+            competitionMode: CompetitionMode.STANDARD,
+            teamCount: 2,
+            activatedAt: new Date('2026-12-07T13:00:00Z'),
+            completedAt: new Date('2026-12-07T16:40:00Z'),
+            rounds: [
+                {
+                    number: 1,
+                    openedAt: new Date('2026-12-07T13:00:00Z'),
+                    closedAt: new Date('2026-12-07T16:40:00Z'),
+                },
+            ],
+        });
+    });
+
+    it('says nothing when the completion is refused', async () => {
+        const { service, publish } = setupActive({
+            canGenerateNewSession: true,
+            canFinishTournament: false,
+        });
+
+        await expect(service.completeTournament('CODE', 'pw')).rejects.toThrow(BadRequestException);
+        expect(publish).not.toHaveBeenCalled();
+    });
+
     it('refuses a next session once the strategy says none is planned (after the final)', async () => {
         const { service, sessionRepo } = setupActive({
             canGenerateNewSession: false,

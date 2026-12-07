@@ -4,6 +4,7 @@ import { Tournament } from 'src/entities/tournament.entity';
 import { AppSettingKey } from 'src/enum/app-setting.enum';
 import { TournamentStatus } from 'src/enum/status.enum';
 import { CompetitionMode, ScoreCalculation } from 'src/enum/tounament.enum';
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
 import { CreateTournamentDto } from '../dto/create-tournament.dto';
 import { AddMultipleTeamsToTournamentDto } from '../dto/add-team-to-tournament.dto';
 import { UpdateTournamentConfigurationDto } from '../dto/update-tournament-configuration.dto';
@@ -11,6 +12,8 @@ import { TournamentStrategyFactory } from '../strategies/tournament-strategy.fac
 import { TournamentsService } from './tournaments.service';
 
 const MAX_CONSOLATIONS = 4;
+
+const publish = vi.fn();
 
 const structuredCompetition = {
     numberOfQualifyingRounds: 4,
@@ -87,6 +90,7 @@ function setup(stored: Partial<Tournament> = {}) {
         {} as never,
         appSettings as never,
         adminPassword as never,
+        { publish } as never,
     );
     return { service, tournament, tournamentRepo };
 }
@@ -172,6 +176,29 @@ describe('TournamentsService max consolations', () => {
         });
     });
 
+    it('tells the super-admin about a created tournament, with the IP it comes from', async () => {
+        publish.mockClear();
+        const { service } = setup();
+
+        await service.create(createDto(MAX_CONSOLATIONS), '1.2.3.4');
+
+        expect(publish).toHaveBeenCalledWith({
+            type: NotificationEventType.TOURNAMENT_CREATED,
+            ip: '1.2.3.4',
+            name: 'Open',
+            competitionMode: CompetitionMode.STANDARD,
+            date: new Date('2026-11-23'),
+        });
+    });
+
+    it('tells nothing when the creation is refused', async () => {
+        publish.mockClear();
+        const { service } = setup();
+
+        await expect(service.create(createDto(MAX_CONSOLATIONS + 1), '1.2.3.4')).rejects.toThrow();
+        expect(publish).not.toHaveBeenCalled();
+    });
+
     it('refuses to update a tournament with more consolations than the setting', async () => {
         const { service, tournamentRepo } = setup();
         const update = service.updateTournamentConfiguration('T1', updateDto(MAX_CONSOLATIONS + 1));
@@ -206,6 +233,7 @@ describe('TournamentsService.findByTournamentCodeAndTeamCode', () => {
         const findWithRelations = vi.fn(async () => tournament);
         const service = new TournamentsService(
             { findWithRelations } as never,
+            {} as never,
             {} as never,
             {} as never,
             {} as never,

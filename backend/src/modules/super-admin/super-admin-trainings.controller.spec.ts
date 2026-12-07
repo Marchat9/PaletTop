@@ -1,3 +1,5 @@
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import { describe, expect, it, vi, type Mock } from 'vitest';
 import { RequestMethod } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -59,6 +61,7 @@ function setup(): {
         {} as SuperAdminTrainingSessionsService,
         configService,
         detailService as unknown as SuperAdminTrainingDetailService,
+        {} as NotificationService,
     );
     return { controller, detailService };
 }
@@ -94,5 +97,62 @@ describe('SuperAdminTrainingsController', () => {
         expect(detailService.getRanking).toHaveBeenCalledWith(ID, SESSION_ID);
         await controller.ranking(ID, BODY);
         expect(detailService.getRanking).toHaveBeenLastCalledWith(ID, undefined);
+    });
+});
+
+describe('SuperAdminTrainingsController notifications', () => {
+    function build() {
+        const publish = vi.fn();
+        const repo = {
+            findNamesByIds: vi.fn(async (ids: string[]) => ids.map((id) => `Nom ${id}`)),
+            deleteMany: vi.fn(async () => undefined),
+            updateAdminPassword: vi.fn(async () => undefined),
+        };
+        const controller = new SuperAdminTrainingsController(
+            repo as unknown as TrainingRepository,
+            { hash: vi.fn(async () => 'hashed') } as unknown as AdminPasswordService,
+            {} as SuperAdminTrainingSessionsService,
+            { getOrThrow: () => ({ maxPageSize: 100 }) } as unknown as ConfigService,
+            {} as unknown as SuperAdminTrainingDetailService,
+            { publish } as unknown as NotificationService,
+        );
+        return { controller, repo, publish };
+    }
+
+    it('tells the super-admin which ones were deleted, with the IP', async () => {
+        const { controller, repo, publish } = build();
+
+        await controller.delete({ ...BODY, ids: ['a', 'b'] }, '1.2.3.4');
+
+        expect(repo.deleteMany).toHaveBeenCalledWith(['a', 'b']);
+        expect(publish).toHaveBeenCalledWith({
+            type: NotificationEventType.ENTITY_DELETED,
+            ip: '1.2.3.4',
+            entity: 'training',
+            names: ['Nom a', 'Nom b'],
+        });
+    });
+
+    it('says nothing when there was nothing to delete', async () => {
+        const { controller, repo, publish } = build();
+        repo.findNamesByIds.mockResolvedValue([]);
+
+        await controller.delete({ ...BODY, ids: ['a'] }, '1.2.3.4');
+
+        expect(publish).not.toHaveBeenCalled();
+    });
+
+    it('tells a password was reset, without the password', async () => {
+        const { controller, publish } = build();
+
+        await controller.resetPassword(ID, { ...BODY, newPassword: 'brand-new-secret' }, '1.2.3.4');
+
+        expect(publish).toHaveBeenCalledWith({
+            type: NotificationEventType.ADMIN_PASSWORD_CHANGED,
+            ip: '1.2.3.4',
+            entity: 'training',
+            name: `Nom ${ID}`,
+        });
+        expect(JSON.stringify(publish.mock.calls)).not.toContain('brand-new-secret');
     });
 });

@@ -21,6 +21,8 @@ import {
     toTournamentMetaDto,
 } from 'src/modules/tournaments/responses/admin-tournament.dto';
 import { MatchHistoryDto } from 'src/modules/tournaments/responses/match-history.dto';
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import { TournamentAuthService } from 'src/modules/tournaments/services/tournament-auth.service';
 import { sanitizeTournament } from 'src/modules/tournaments/utils/tournament.utils';
 import { SessionRepository } from '../repositories/session.repository';
@@ -62,6 +64,7 @@ export class SessionService {
         private readonly strategyFactory: TournamentStrategyFactory,
         private readonly planService: TournamentPlanService,
         private readonly appSettingsService: AppSettingsService,
+        private readonly notifications: NotificationService,
     ) {}
 
     /** Settings the strategies need to generate the matches of a session. */
@@ -136,6 +139,13 @@ export class SessionService {
         );
         // ====================
 
+        this.notifications.publish({
+            type: NotificationEventType.TOURNAMENT_STARTED,
+            name: tournament.name,
+            competitionMode: tournament.configuration.competitionMode,
+            teamCount: tournament.teams.length,
+        });
+
         return toAdminTournamentDto(
             tournamentWithMatches,
             statusAfterStart,
@@ -159,6 +169,7 @@ export class SessionService {
             this.sessionRepo.create({
                 tournament: { id: tournament.id } as Tournament,
                 sessionNumber: 1,
+                openedAt: new Date(),
             }),
         );
         // Common step: Update Tournament status
@@ -302,6 +313,7 @@ export class SessionService {
             this.sessionRepo.create({
                 tournament: { id: tournament.id } as Tournament,
                 sessionNumber: currentSession.sessionNumber + 1,
+                openedAt: new Date(),
             }),
         );
 
@@ -369,6 +381,23 @@ export class SessionService {
             tournamentCode,
             toTournamentMetaDto(completedTournament, statusAfterComplete),
         );
+
+        this.notifications.publish({
+            type: NotificationEventType.TOURNAMENT_COMPLETED,
+            name: tournament.name,
+            competitionMode: tournament.configuration.competitionMode,
+            teamCount: tournament.teams.length,
+            activatedAt: completedTournament.activatedAt ?? null,
+            completedAt: completedTournament.completedAt ?? null,
+            rounds: tournament.matchsSessions
+                .map((session) => (session.id === closedSession.id ? closedSession : session))
+                .sort((a, b) => a.sessionNumber - b.sessionNumber)
+                .map((session) => ({
+                    number: session.sessionNumber,
+                    openedAt: session.openedAt ?? null,
+                    closedAt: session.closedAt ?? null,
+                })),
+        });
 
         return toAdminTournamentDto(
             completedTournament,

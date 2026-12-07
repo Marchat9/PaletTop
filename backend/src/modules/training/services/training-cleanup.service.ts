@@ -1,3 +1,5 @@
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { Subscription } from 'rxjs';
@@ -19,6 +21,7 @@ export class TrainingCleanupService implements OnModuleInit, OnModuleDestroy {
         private readonly appSettingsService: AppSettingsService,
         private readonly schedulerRegistry: SchedulerRegistry,
         private readonly trainingSessionRepo: TrainingSessionRepository,
+        private readonly notifications: NotificationService,
     ) {}
 
     async onModuleInit(): Promise<void> {
@@ -59,8 +62,16 @@ export class TrainingCleanupService implements OnModuleInit, OnModuleDestroy {
         if (empty.length) {
             await this.trainingSessionRepo.deleteMany(empty.map((session) => session.id));
         }
-        for (const line of trainingCleanupLogLines(empty, config.retentionDays)) {
+        const lines = trainingCleanupLogLines(empty, config.retentionDays);
+        for (const line of lines) {
             this.logger.log(line);
+        }
+        if (empty.length) {
+            this.notifications.publish({
+                type: NotificationEventType.CLEANUP_DELETED,
+                scope: 'training_sessions',
+                lines,
+            });
         }
     }
 }

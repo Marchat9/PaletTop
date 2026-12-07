@@ -4,7 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { Training } from 'src/entities/training.entity';
 import { TrainingMember } from 'src/entities/training-member.entity';
 import { TrainingSession } from 'src/entities/training-session.entity';
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
 import { TrainingsService } from './trainings.service';
+
+const publish = vi.fn();
 
 const PASSWORD = 'secret';
 const CREATED_AT = new Date('2026-01-01T18:00:00Z');
@@ -76,6 +79,7 @@ function makeService(openSessionCodes: string[] = [], adminMemberId: string | nu
         dataSource as never,
         adminPassword as never,
         cache,
+        { publish } as never,
     );
 
     return {
@@ -100,6 +104,20 @@ describe('TrainingsService.create', () => {
             expect.objectContaining({ adminPassword: 'hashed' }),
         );
         expect(JSON.stringify(trainingRepo.create.mock.calls)).not.toContain(PASSWORD);
+    });
+
+    it('tells the super-admin about a created club, without its password', async () => {
+        publish.mockClear();
+        const { service } = makeService();
+
+        await service.create({ code: 'CLUB-2', name: 'Club', adminPassword: PASSWORD }, '1.2.3.4');
+
+        expect(publish).toHaveBeenCalledWith({
+            type: NotificationEventType.TRAINING_CLUB_CREATED,
+            ip: '1.2.3.4',
+            name: 'Club',
+        });
+        expect(JSON.stringify(publish.mock.calls)).not.toContain(PASSWORD);
     });
 });
 

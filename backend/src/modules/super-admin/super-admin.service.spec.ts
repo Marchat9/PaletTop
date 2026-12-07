@@ -3,7 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { HttpException, Logger, UnauthorizedException } from '@nestjs/common';
 import { SuperAdminConfig } from 'src/config/super-admin.config';
 import { hashPassword } from 'src/utils/password-hash.util';
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import { SuperAdminService } from './super-admin.service';
+
+const publish = vi.fn();
 
 let passwordHash: string;
 
@@ -17,7 +21,7 @@ function makeService(overrides: Partial<SuperAdminConfig> = {}): SuperAdminServi
         ...overrides,
     };
     const configService = { getOrThrow: () => config } as unknown as ConfigService;
-    return new SuperAdminService(configService);
+    return new SuperAdminService(configService, { publish } as unknown as NotificationService);
 }
 
 async function statusOf(login: Promise<void>): Promise<number> {
@@ -38,6 +42,7 @@ describe('SuperAdminService', () => {
         // Only Date is faked: argon2 completes on the libuv thread pool, not on timers.
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(0);
+        publish.mockClear();
         vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     });
 
@@ -176,5 +181,47 @@ describe('SuperAdminService', () => {
 
         expect(statuses.filter((status) => status === 401)).toHaveLength(2);
         expect(statuses.filter((status) => status === 429)).toHaveLength(4);
+    });
+
+    describe('notifications', () => {
+        it('reports each wrong password, with the IP', async () => {
+            const service = makeService({ maxAttempts: 3 });
+
+            await statusOf(service.login('wrong', '1.1.1.1'));
+
+            expect(publish).toHaveBeenCalledTimes(1);
+            expect(publish).toHaveBeenCalledWith({
+                type: NotificationEventType.SUPER_ADMIN_LOGIN,
+                ip: '1.1.1.1',
+                outcome: 'failed',
+                attempts: 1,
+            });
+        });
+
+        it('reports the lockout with its duration', async () => {
+            const service = makeService({ maxAttempts: 2, lockoutBaseDelaySeconds: 30 });
+
+            await statusOf(service.login('wrong', '1.1.1.1'));
+            await statusOf(service.login('wrong', '1.1.1.1'));
+
+            expect(publish).toHaveBeenLastCalledWith({
+                type: NotificationEventType.SUPER_ADMIN_LOGIN,
+                ip: '1.1.1.1',
+                outcome: 'locked',
+                attempts: 1,
+                lockSeconds: 30,
+            });
+        });
+
+        it('says nothing of a success (the login route reports it) nor of a refused locked IP', async () => {
+            const service = makeService({ maxAttempts: 1 });
+
+            await statusOf(service.login('wrong', '1.1.1.1'));
+            publish.mockClear();
+            await statusOf(service.login('secret', '1.1.1.1'));
+            await statusOf(service.login('secret', '2.2.2.2'));
+
+            expect(publish).not.toHaveBeenCalled();
+        });
     });
 });

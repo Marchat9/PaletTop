@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { LessThan, Repository, SelectQueryBuilder } from 'typeorm';
-import { deleteManyByIds, updateAdminPasswordById } from 'src/utils/admin-crud.util';
+import {
+    deleteManyByIds,
+    findNamesByIds,
+    updateAdminPasswordById,
+} from 'src/utils/admin-crud.util';
 import { paginateAdminSearch } from 'src/utils/admin-search.util';
 import { Team } from 'src/entities/team.entity';
 import { TournamentMatch } from 'src/entities/tounament-match.entity';
@@ -535,6 +539,10 @@ export class TournamentRepository {
                 )
                 .getMany()
         );
+    }
+
+    findNamesByIds(ids: string[]): Promise<string[]> {
+        return findNamesByIds(this.repo, ids);
     }
 
     deleteMany(ids: string[]): Promise<void> {

@@ -1,3 +1,6 @@
+import { ClientIp } from 'src/decorators/client-ip.decorator';
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import {
     Body,
     Controller,
@@ -50,6 +53,7 @@ export class SuperAdminTrainingsController {
         private readonly sessionsService: SuperAdminTrainingSessionsService,
         readonly configService: ConfigService,
         private readonly detailService: SuperAdminTrainingDetailService,
+        private readonly notifications: NotificationService,
     ) {
         this.maxPageSize = configService.getOrThrow<SuperAdminConfig>('superAdmin').maxPageSize;
     }
@@ -133,9 +137,22 @@ export class SuperAdminTrainingsController {
 
     @Post('delete')
     @HttpCode(HttpStatus.OK)
-    delete(@Body() dto: SuperAdminIdsDto): Promise<void> {
-        return runGuarded(this.logger, 'Erreur lors de la suppression des entraînements.', () =>
-            this.trainingRepo.deleteMany(dto.ids),
+    delete(@Body() dto: SuperAdminIdsDto, @ClientIp() ip: string): Promise<void> {
+        return runGuarded(
+            this.logger,
+            'Erreur lors de la suppression des entraînements.',
+            async () => {
+                const names = await this.trainingRepo.findNamesByIds(dto.ids);
+                await this.trainingRepo.deleteMany(dto.ids);
+                if (names.length) {
+                    this.notifications.publish({
+                        type: NotificationEventType.ENTITY_DELETED,
+                        ip,
+                        entity: 'training',
+                        names,
+                    });
+                }
+            },
         );
     }
 
@@ -144,15 +161,24 @@ export class SuperAdminTrainingsController {
     resetPassword(
         @Param('id', idParam(TRAINING_NOT_FOUND)) id: string,
         @Body() dto: SuperAdminResourcePasswordDto,
+        @ClientIp() ip: string,
     ): Promise<void> {
         return runGuarded(
             this.logger,
             'Erreur lors de la réinitialisation du mot de passe.',
-            async () =>
-                this.trainingRepo.updateAdminPassword(
+            async () => {
+                await this.trainingRepo.updateAdminPassword(
                     id,
                     await this.adminPassword.hash(dto.newPassword),
-                ),
+                );
+                const [name] = await this.trainingRepo.findNamesByIds([id]);
+                this.notifications.publish({
+                    type: NotificationEventType.ADMIN_PASSWORD_CHANGED,
+                    ip,
+                    entity: 'training',
+                    name: name ?? id,
+                });
+            },
         );
     }
 

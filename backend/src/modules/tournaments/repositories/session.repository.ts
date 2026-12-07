@@ -53,10 +53,12 @@ export class SessionRepository {
         session: MatchesSession,
         status: MatchesSessionStatus,
     ): Promise<MatchesSession> {
-        await this.repo.update(session.id, { status });
+        const newData: Partial<MatchesSession> = { status };
+        if (status === MatchesSessionStatus.CLOSED) newData.closedAt = new Date();
+        await this.repo.update(session.id, newData);
         return {
             ...session,
-            status,
+            ...newData,
         };
     }
 

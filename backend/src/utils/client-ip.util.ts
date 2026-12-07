@@ -1,3 +1,8 @@
+import { Request } from 'express';
+
+/** Header the edge network sets with the real client IP; the only place its name is written. */
+const CLIENT_IP_HEADER = 'cf-connecting-ip';
+
 /**
  * Resolves the real client IP for brute-force tracking. When this app runs
  * behind a reverse proxy / edge network, req.ip alone would resolve to the
@@ -28,4 +33,9 @@ export function resolveClientIp(
         return cfConnectingIpHeader.trim();
     }
     return fallbackIp ?? 'unknown';
+}
+
+/** The real IP of the caller of a request, see `resolveClientIp`. */
+export function getClientIp(request: Pick<Request, 'headers' | 'ip'>): string {
+    return resolveClientIp(request.headers[CLIENT_IP_HEADER], request.ip);
 }

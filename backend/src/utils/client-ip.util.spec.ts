@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveClientIp } from './client-ip.util';
+import { getClientIp, resolveClientIp } from './client-ip.util';
 
 describe('resolveClientIp', () => {
     it('uses CF-Connecting-IP when present', () => {
@@ -24,5 +24,17 @@ describe('resolveClientIp', () => {
 
     it('trims surrounding whitespace from CF-Connecting-IP', () => {
         expect(resolveClientIp('  1.2.3.4  ', '10.0.0.1')).toBe('1.2.3.4');
+    });
+});
+
+describe('getClientIp', () => {
+    it('reads the IP the edge network sets on the request', () => {
+        expect(getClientIp({ headers: { 'cf-connecting-ip': '1.2.3.4' }, ip: '10.0.0.1' })).toBe(
+            '1.2.3.4',
+        );
+    });
+
+    it('falls back to the connection IP without the header', () => {
+        expect(getClientIp({ headers: {}, ip: '10.0.0.1' })).toBe('10.0.0.1');
     });
 });
