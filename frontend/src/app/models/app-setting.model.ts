@@ -69,7 +69,6 @@ export type NotificationType =
   | 'tournament_completed'
   | 'training_club_created'
   | 'training_session_created'
-  | 'super_admin_login'
   | 'backend_started'
   | 'migration_failed'
   | 'cleanup_deleted'

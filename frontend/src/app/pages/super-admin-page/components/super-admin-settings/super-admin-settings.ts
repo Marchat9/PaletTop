@@ -98,11 +98,6 @@ const NOTIFICATION_LABELS: { type: NotificationType; label: string; description:
     label: "Session d'entraînement créée",
     description: 'Une rafale est regroupée.',
   },
-  {
-    type: 'super_admin_login',
-    label: 'Connexion super-admin',
-    description: "Réussie, échouée ou IP bloquée, avec l'IP.",
-  },
   { type: 'backend_started', label: 'Démarrage du backend', description: 'Avec la version.' },
   {
     type: 'migration_failed',

@@ -101,6 +101,18 @@ describe('NotificationService', () => {
             expect(send).toHaveBeenCalledTimes(1);
         });
 
+        it('always sends a super-admin login, whatever the switches', async () => {
+            const { service, send, setSwitches } = build();
+            setSwitches(
+                Object.fromEntries(
+                    Object.keys(defaultNotificationSwitches()).map((type) => [type, false]),
+                ) as unknown as NotificationSwitches,
+            );
+            service.publish({ type: NotificationEventType.SUPER_ADMIN_LOGIN });
+            await vi.advanceTimersByTimeAsync(0);
+            expect(send).toHaveBeenCalledTimes(1);
+        });
+
         it('never throws nor waits when a channel fails, and still reaches the other ones', async () => {
             const { service, send } = build();
             send.mockRejectedValueOnce(new Error('network down'));

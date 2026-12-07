@@ -5,6 +5,7 @@ export enum NotificationEventType {
     TOURNAMENT_COMPLETED = 'tournament_completed',
     TRAINING_CLUB_CREATED = 'training_club_created',
     TRAINING_SESSION_CREATED = 'training_session_created',
+    /** Never switchable: a login attempt on the super-admin must always be known. */
     SUPER_ADMIN_LOGIN = 'super_admin_login',
     BACKEND_STARTED = 'backend_started',
     MIGRATION_FAILED = 'migration_failed',
@@ -22,7 +23,6 @@ export const TOGGLEABLE_NOTIFICATION_TYPES = [
     NotificationEventType.TOURNAMENT_COMPLETED,
     NotificationEventType.TRAINING_CLUB_CREATED,
     NotificationEventType.TRAINING_SESSION_CREATED,
-    NotificationEventType.SUPER_ADMIN_LOGIN,
     NotificationEventType.BACKEND_STARTED,
     NotificationEventType.MIGRATION_FAILED,
     NotificationEventType.CLEANUP_DELETED,

@@ -5,6 +5,7 @@ import { NOTIFICATION_CHANNELS, NotificationChannel } from './notification-chann
 import {
     NotificationEvent,
     NotificationEventType,
+    TOGGLEABLE_NOTIFICATION_TYPES,
     ToggleableNotificationType,
 } from './notification-event.types';
 import {
@@ -30,6 +31,10 @@ interface BurstState {
 }
 
 const UNKNOWN_IP = 'unknown';
+
+function isToggleable(type: NotificationEventType): type is ToggleableNotificationType {
+    return (TOGGLEABLE_NOTIFICATION_TYPES as readonly NotificationEventType[]).includes(type);
+}
 
 /**
  * Entry point of the notifications: services publish an event and move on. Whether and how it is
@@ -101,9 +106,9 @@ export class NotificationService implements OnModuleDestroy {
     }
 
     private async isSwitchedOn(type: NotificationEventType): Promise<boolean> {
-        if (type === NotificationEventType.APP_SETTING_CHANGED) return true;
+        if (!isToggleable(type)) return true;
         const switches = await this.settings.get(AppSettingKey.NOTIFICATIONS);
-        return switches[type as ToggleableNotificationType] !== false;
+        return switches[type] !== false;
     }
 
     /** The text to send, or null when the event is held back as part of a burst. */
