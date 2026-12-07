@@ -1,3 +1,6 @@
+import { ClientIp } from 'src/decorators/client-ip.decorator';
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import {
     Body,
     Controller,
@@ -45,6 +48,7 @@ export class SuperAdminTournamentsController {
         private readonly adminPassword: AdminPasswordService,
         readonly configService: ConfigService,
         private readonly detailService: SuperAdminTournamentDetailService,
+        private readonly notifications: NotificationService,
     ) {
         this.maxPageSize = configService.getOrThrow<SuperAdminConfig>('superAdmin').maxPageSize;
     }
@@ -130,10 +134,19 @@ export class SuperAdminTournamentsController {
 
     @Post('delete')
     @HttpCode(HttpStatus.OK)
-    delete(@Body() dto: SuperAdminIdsDto): Promise<void> {
-        return runGuarded(this.logger, 'Erreur lors de la suppression des tournois.', () =>
-            this.tournamentRepo.deleteMany(dto.ids),
-        );
+    delete(@Body() dto: SuperAdminIdsDto, @ClientIp() ip: string): Promise<void> {
+        return runGuarded(this.logger, 'Erreur lors de la suppression des tournois.', async () => {
+            const names = await this.tournamentRepo.findNamesByIds(dto.ids);
+            await this.tournamentRepo.deleteMany(dto.ids);
+            if (names.length) {
+                this.notifications.publish({
+                    type: NotificationEventType.ENTITY_DELETED,
+                    ip,
+                    entity: 'tournament',
+                    names,
+                });
+            }
+        });
     }
 
     @Post('status')
@@ -149,15 +162,24 @@ export class SuperAdminTournamentsController {
     resetPassword(
         @Param('id', idParam(TOURNAMENT_NOT_FOUND)) id: string,
         @Body() dto: SuperAdminResourcePasswordDto,
+        @ClientIp() ip: string,
     ): Promise<void> {
         return runGuarded(
             this.logger,
             'Erreur lors de la réinitialisation du mot de passe.',
-            async () =>
-                this.tournamentRepo.updateAdminPassword(
+            async () => {
+                await this.tournamentRepo.updateAdminPassword(
                     id,
                     await this.adminPassword.hash(dto.newPassword),
-                ),
+                );
+                const [name] = await this.tournamentRepo.findNamesByIds([id]);
+                this.notifications.publish({
+                    type: NotificationEventType.ADMIN_PASSWORD_CHANGED,
+                    ip,
+                    entity: 'tournament',
+                    name: name ?? id,
+                });
+            },
         );
     }
 }
