@@ -37,6 +37,10 @@ function scoreOf(match: SessionMatchDto, teamId: string): { own: number; other: 
     : { own: match.scoreB, other: match.scoreA };
 }
 
+function isPlayed(match: SessionMatchDto): boolean {
+  return !match.isBye && match.status === 'VALIDATED';
+}
+
 function qualifyingSummary(rounds: TeamRound[], teamId: string): string {
   let wins = 0;
   let losses = 0;
@@ -58,18 +62,22 @@ function qualifyingSummary(rounds: TeamRound[], teamId: string): string {
 /** Wording of the drawn rounds: qualifiers in a structured tournament, plain matches otherwise. */
 interface DrawnRoundsWording {
   current: (sessionNumber: number) => string;
+  /** The round is still open but the match of the team is validated. */
+  played: (sessionNumber: number) => string;
   done: string;
   finished: string;
 }
 
 const QUALIFYING_WORDING: DrawnRoundsWording = {
   current: (sessionNumber) => `Qualifs : partie ${sessionNumber} en cours`,
+  played: (sessionNumber) => `Qualifs : partie ${sessionNumber} terminée`,
   done: 'Qualifs',
   finished: 'terminées',
 };
 
 const MATCHES_WORDING: DrawnRoundsWording = {
   current: (sessionNumber) => `Match ${sessionNumber} en cours`,
+  played: (sessionNumber) => `Match ${sessionNumber} terminé`,
   done: 'Matchs',
   finished: 'terminés',
 };
@@ -86,11 +94,12 @@ function qualifyingStep(
   const open = rounds.find(({ session }) => session.status === SessionStatus.OPEN);
   if (open) {
     const suffix = summary ? ` (${summary})` : '';
+    const label = isPlayed(open.match) ? wording.played : wording.current;
     return [
       {
         key: 'qualifying',
         state: 'current',
-        text: `${wording.current(open.session.sessionNumber)}${suffix}`,
+        text: `${label(open.session.sessionNumber)}${suffix}`,
       },
     ];
   }
@@ -105,7 +114,7 @@ function eliminationText(round: TeamRound, teamId: string, roundLabel: string): 
   if (match.isBye) {
     return `${roundLabel} · ${bracket} : exempt`;
   }
-  if (session.status === SessionStatus.OPEN) {
+  if (session.status === SessionStatus.OPEN && !isPlayed(match)) {
     return `${roundLabel} · ${bracket} · plaque ${match.plateNumber ?? '—'}`;
   }
   const { own, other } = scoreOf(match, teamId);

@@ -3,8 +3,26 @@
     class="match-card"
     [class.match-card--bye]="currentMatch.isBye"
     [class.match-card--validated]="!currentMatch.isBye && isValidated()"
+    [class.match-card--folded]="foldedCopy()"
   >
-    @if (currentMatch.isBye) {
+    @if (foldedCopy(); as copy) {
+      <p class="result-pill">
+        <app-icon name="verified" />
+        {{ resultLabel() }}
+      </p>
+      <div class="result">
+        <span class="result__team result__team--my">{{ currentMatch.myLabel }}</span>
+        <span class="result__score">
+          {{ currentMatch.myScore }} – {{ currentMatch.opponentScore }}
+        </span>
+        <span class="result__team">{{ currentMatch.opponentLabel }}</span>
+      </div>
+      <div class="wait" role="status">
+        <app-icon name="hourglass_top" />
+        <p class="wait__title">{{ copy.title }}</p>
+        <p>{{ copy.message }}</p>
+      </div>
+    } @else if (currentMatch.isBye) {
       <div class="bye-header">
         <app-icon name="airline_seat_recline_normal" />
         <div class="bye-header__text">

@@ -13,6 +13,7 @@ import {
   PlayerByeCopy,
   PlayerMatchEmptyTone,
   PlayerMatchView,
+  PlayerValidatedCopy,
   PlayerValidationCopy,
 } from 'src/app/models/player-match-view.model';
 import { Button } from '../button/button';
@@ -56,6 +57,12 @@ export class PlayerMatchCard {
   public readonly byeCopy = input<PlayerByeCopy>(DEFAULT_BYE_COPY);
   public readonly validationCopy = input<PlayerValidationCopy>(DEFAULT_VALIDATION_COPY);
 
+  /**
+   * When given, a validated match is folded into a result and a wait message, so that it no longer
+   * looks like a match in progress. Without it, the score table stays.
+   */
+  public readonly validatedCopy = input<Nullable<PlayerValidatedCopy>>(null);
+
   public readonly scoringLocked = input<boolean>(false);
   /**
    * Look of the box shown when there is no match: neutral by default, festive for the end of an
@@ -87,6 +94,17 @@ export class PlayerMatchCard {
   protected readonly statusTone = matchStatusTone;
   protected readonly isPending = computed(() => this.match()?.status === 'PENDING');
   protected readonly isValidated = computed(() => this.match()?.status === 'VALIDATED');
+  protected readonly foldedCopy = computed(() => {
+    const match = this.match();
+    return match && !match.isBye && this.isValidated() ? this.validatedCopy() : null;
+  });
+  protected readonly resultLabel = computed(() => {
+    const match = this.match();
+    if (!match || match.myScore === match.opponentScore) {
+      return 'Score validé';
+    }
+    return `Score validé · ${match.myScore > match.opponentScore ? 'Victoire' : 'Défaite'}`;
+  });
   // Validation opens once the server has the final score (status ENDED): opened from the local
   // score, it was sent before the last point was saved and refused with "match not finished".
   protected readonly isEnded = computed(() => this.match()?.status === 'ENDED');
