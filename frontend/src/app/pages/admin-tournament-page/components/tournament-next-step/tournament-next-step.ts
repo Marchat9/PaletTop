@@ -125,6 +125,10 @@ export class TournamentNextStep {
       return 'Lancer le round suivant';
     }
     const planned = this.tournament()?.plan?.rounds.find((round) => round.number === next);
+    const elimination = planned?.label.match(/^Élimination (\d+)$/);
+    if (elimination) {
+      return `Lancer les éliminations ${elimination[1]}`;
+    }
     return (planned && KNOCKOUT_LAUNCH_LABELS[planned.label]) || `Lancer le round ${next}`;
   });
   public readonly playTitle = computed(() => {

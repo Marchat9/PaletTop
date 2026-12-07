@@ -316,6 +316,23 @@ describe('TournamentNextStep', () => {
       expect(has(host, label)).toBe(true);
     });
 
+    it('names the button of a numbered elimination round after it', () => {
+      const withElimination = active({
+        configuration: { maxTeamCapacity: 16, competitionMode: 'structured' },
+        plan: {
+          totalRounds: 3,
+          rounds: [
+            { number: 1, kind: 'qualifying', label: 'Phase qualificative 1/1' },
+            { number: 2, kind: 'elimination', label: 'Élimination 1' },
+            { number: 3, kind: 'elimination', label: 'Finale' },
+          ],
+        },
+      } as unknown as Partial<TournamentDto>);
+      const { host } = setup(withElimination, { nextRoundNumber: 2, canGenerateNext: true });
+
+      expect(has(host, 'Lancer les éliminations 1')).toBe(true);
+    });
+
     it('offers no next round while the final is played, only « Terminer le tournoi »', () => {
       const { host } = setup(structured(), {
         nextRoundNumber: 6,
