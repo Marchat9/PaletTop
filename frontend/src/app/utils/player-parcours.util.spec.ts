@@ -48,14 +48,14 @@ describe('computePlayerParcours once the current match is validated', () => {
 
   it('no longer says the match is in progress', () => {
     expect(texts([session(1, OPEN, [match('m1', 13, 7, null)])], false)).toEqual([
-      ['current', 'Match 1 terminé'],
+      ['current', 'Match 1 terminé (1 victoire)'],
     ]);
     expect(
       texts([
         session(1, CLOSED, [match('m1', 13, 7, null)]),
         session(2, OPEN, [match('m2', 13, 7, null)]),
       ]),
-    ).toEqual([['current', 'Qualifs : partie 2 terminée (1 victoire)']]);
+    ).toEqual([['current', 'Qualifs : partie 2 terminée (2 victoires)']]);
   });
 
   it('gives the elimination result without waiting for the round to close', () => {
