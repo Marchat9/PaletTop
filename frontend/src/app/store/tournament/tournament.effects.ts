@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Action, Store } from '@ngrx/store';
 import { Router } from '@angular/router';
-import { catchError, filter, from, map, of, switchMap, withLatestFrom } from 'rxjs';
+import { catchError, filter, from, map, of, switchMap, withLatestFrom, concatMap } from 'rxjs';
 import { TeamService } from 'src/app/services/team.service';
 import { TournamentService } from 'src/app/services/tournament.service';
 import { convertErrorToString } from 'src/app/utils/api-call.utils';
@@ -41,6 +41,9 @@ import {
   updateTournamentAdministratorConfiguration,
   updateTournamentAdministratorConfigurationFailure,
   updateTournamentAdministratorConfigurationSuccess,
+  updateTournamentDisplay,
+  updateTournamentDisplayFailure,
+  updateTournamentDisplaySuccess,
   updateTournamentAdministratorSingleTeam,
   updateTournamentAdministratorSingleTeamFailure,
   updateTournamentAdministratorSingleTeamSuccess,
@@ -155,6 +158,31 @@ export class TournamentEffects {
           ),
           catchError((error) =>
             of(connectTournamentAdministratorFailure({ error: convertErrorToString(error) })),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  updateTournamentDisplay$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(updateTournamentDisplay),
+      concatMap(({ code, password, showPlayers }) =>
+        this.tournamentService.updateDisplay(code, password, showPlayers).pipe(
+          map((tournament) => updateTournamentDisplaySuccess({ tournament })),
+          catchError(() =>
+            of(
+              updateTournamentDisplayFailure({ showPlayers }),
+              addNotification({
+                notification: {
+                  id: newId(),
+                  message: "Impossible de modifier l'affichage des joueurs.",
+                  typeIcon: 'error',
+                  type: 'Configuration de tournoi',
+                  createdAt: Date.now(),
+                },
+              }),
+            ),
           ),
         ),
       ),

@@ -48,6 +48,18 @@ export class TournamentService {
     );
   }
 
+  /** The display settings stay editable once the tournament has started. */
+  public updateDisplay(
+    code: string,
+    password: string,
+    showPlayers: boolean,
+  ): Observable<TournamentDto> {
+    return this.http.patch<TournamentDto>(
+      `${this.apiBaseUrl}/tournaments/${encodeURIComponent(code)}/display`,
+      { password, showPlayers },
+    );
+  }
+
   public addTeamsToTournament(
     tournamentCode: string,
     teams: TeamConfigCreateTeamPayload[],

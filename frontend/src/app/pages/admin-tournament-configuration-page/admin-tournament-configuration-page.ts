@@ -27,6 +27,8 @@ import { BracketPanelState, PlanSimulationState } from 'src/app/models/tournamen
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 import { AdminPageHeader } from 'src/app/shared/admin-page-header/admin-page-header';
 import { Button } from 'src/app/shared/button/button';
+import { Card } from 'src/app/shared/card/card';
+import { Switch } from 'src/app/shared/switch/switch';
 import {
   TournamentConfigurationField,
   TournamentConfigurationForm,
@@ -41,6 +43,7 @@ import {
   connectTournamentAdministrator,
   updateTournamentAdministratorConfiguration,
   updateTournamentAdministratorConfigurationSuccess,
+  updateTournamentDisplay,
 } from 'src/app/store/tournament/tournament.admin.actions';
 import {
   selectCurrentTournamentAdminInformations,
@@ -79,7 +82,7 @@ const MODE_SPECIFIC_SECTION_ID = 'tournament-mode-specific';
  */
 @Component({
   selector: 'app-admin-tournament-configuration-page',
-  imports: [AdminPageHeader, Button, ConfigurationFormComponent],
+  imports: [AdminPageHeader, Button, Card, ConfigurationFormComponent, Switch],
   templateUrl: './admin-tournament-configuration-page.html',
   styleUrl: './admin-tournament-configuration-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -165,6 +168,14 @@ export class AdminTournamentConfigurationPage implements OnInit {
     .admin.hiddenFields as TournamentConfigurationField[];
   public readonly readonlyFields: TournamentConfigurationField[] = environment
     .tournamentConfiguration.admin.readonlyFields as TournamentConfigurationField[];
+
+  // Once started the form is inert: « Afficher les joueurs » moves to a switch of its own.
+  protected readonly formHiddenFields = computed<TournamentConfigurationField[]>(() =>
+    this.readOnly() ? [...this.hiddenFields, 'showPlayers'] : this.hiddenFields,
+  );
+  protected readonly showPlayers = computed(
+    () => this.tournament()?.configuration.showPlayers ?? true,
+  );
 
   private form: Nullable<TournamentConfigurationForm> = null;
   /** The form, for the « Enregistrer » button of the header: it saves what the form holds. */
@@ -274,6 +285,14 @@ export class AdminTournamentConfigurationPage implements OnInit {
     this.store.dispatch(
       updateTournamentAdministratorConfiguration({ idtournament: id, tournament }),
     );
+  }
+
+  public updateShowPlayers(showPlayers: boolean): void {
+    const code = this.tournament()?.code;
+    const password = this.adminPassword();
+    if (code && password) {
+      this.store.dispatch(updateTournamentDisplay({ code, password, showPlayers }));
+    }
   }
 
   public backToTournament(): void {

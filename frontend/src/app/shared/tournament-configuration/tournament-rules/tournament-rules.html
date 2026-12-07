@@ -62,5 +62,18 @@
         }
       </div>
     </div>
+
+    @if (!hiddenFields().includes('showPlayers')) {
+      <div class="form-group">
+        <div class="form-multi-input">
+          <label class="form-label">Affichage</label>
+          <app-input-checkbox
+            label="Afficher les joueurs"
+            description="Les noms des joueurs s'affichent sous le nom de leur équipe. Modifiable à tout moment, même pendant le tournoi."
+            [formControl]="group().controls.showPlayers"
+          ></app-input-checkbox>
+        </div>
+      </div>
+    }
   </div>
 </app-card>

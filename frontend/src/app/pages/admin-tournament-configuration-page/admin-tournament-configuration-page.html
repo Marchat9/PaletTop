@@ -25,11 +25,22 @@
       </ng-container>
     </app-admin-page-header>
 
+    @if (readOnly()) {
+      <app-card class="display-card">
+        <app-switch
+          label="Afficher les joueurs"
+          description="Les noms des joueurs s'affichent sous le nom de leur équipe. Modifiable à tout moment, même pendant le tournoi."
+          [checked]="showPlayers()"
+          (checkedChange)="updateShowPlayers($event)"
+        />
+      </app-card>
+    }
+
     <app-configuration-form
       [tournament]="tournament()"
       [saving]="saveLoading()"
       [readOnly]="readOnly()"
-      [hiddenFields]="hiddenFields"
+      [hiddenFields]="formHiddenFields()"
       [readonlyFields]="readonlyFields"
       [scoreCalculationsByMode]="scoreCalculationsByMode()"
       [recommendedOptions]="recommendedOptions()"
