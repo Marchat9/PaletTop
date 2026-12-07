@@ -4,6 +4,7 @@ import { TelegramChannel } from './channels/telegram.channel';
 import { NotificationChannel } from './notification-channel';
 import { NotificationEventType } from './notification-event.types';
 import { renderNotification } from './notification-templates';
+import { startupNotificationsEnabled } from './startup-notifications';
 
 const MAX_MESSAGE_LENGTH = 500;
 
@@ -16,6 +17,7 @@ export async function notifyStartupFailure(
     error: unknown,
     channels: NotificationChannel[] = [new TelegramChannel(readTelegramConfig(process.env))],
 ): Promise<void> {
+    if (!startupNotificationsEnabled()) return;
     const logger = new Logger('StartupFailure');
     const text = renderNotification({
         type: NotificationEventType.STARTUP_FAILED,
@@ -32,7 +34,8 @@ export async function notifyStartupFailure(
 }
 
 function describe(error: unknown): string {
-    const message = error instanceof Error ? error.message : String(error);
+    const message =
+        (error instanceof Error ? error.message : String(error)) || 'erreur sans message';
     return message.length > MAX_MESSAGE_LENGTH
         ? `${message.slice(0, MAX_MESSAGE_LENGTH)}…`
         : message;

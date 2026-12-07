@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import { NotificationEventType } from './notification-event.types';
 import { NotificationService } from './notification.service';
+import { startupNotificationsEnabled } from './startup-notifications';
 
 interface MigrationRow {
     name: string;
@@ -23,6 +24,7 @@ export class BackendStartedNotifier {
 
     /** Called once the server listens: an earlier message would also go out when the port is taken. */
     async notifyStarted(): Promise<void> {
+        if (!startupNotificationsEnabled()) return;
         this.notifications.publish({
             type: NotificationEventType.BACKEND_STARTED,
             version: process.env.APP_VERSION || null,

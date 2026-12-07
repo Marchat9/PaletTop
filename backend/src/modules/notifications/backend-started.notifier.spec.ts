@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataSource } from 'typeorm';
 import { BackendStartedNotifier } from './backend-started.notifier';
 import { NotificationEventType } from './notification-event.types';
@@ -18,8 +18,21 @@ function build(query: () => Promise<unknown>) {
 }
 
 describe('BackendStartedNotifier', () => {
+    beforeEach(() => {
+        vi.stubEnv('NODE_ENV', 'production');
+    });
+
     afterEach(() => {
         vi.unstubAllEnvs();
+    });
+
+    it('says nothing outside production', async () => {
+        vi.stubEnv('NODE_ENV', 'development');
+        const { notifier, publish } = build(() => Promise.resolve([]));
+
+        await notifier.notifyStarted();
+
+        expect(publish).not.toHaveBeenCalled();
     });
 
     it('tells the version and the last migration applied', async () => {
