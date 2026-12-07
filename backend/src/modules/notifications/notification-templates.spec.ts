@@ -69,7 +69,7 @@ describe('renderNotification', () => {
             ip: '1.2.3.4',
         });
         expect(text).toBe(
-            ['⚙️ Réglage modifié : max_consolation_count', ' • 4 → 6', 'IP : 1.2.3.4'].join('\n'),
+            ['⚙️ Réglage modifié', ' • max_consolation_count : 4 → 6', 'IP : 1.2.3.4'].join('\n'),
         );
     });
 
@@ -87,9 +87,9 @@ describe('renderNotification', () => {
         });
         expect(text).toBe(
             [
-                '⚙️ Réglage modifié : notifications',
-                ' • tournament_created : true → false',
-                ' • cleanup.enabled : true → false',
+                '⚙️ Réglage modifié',
+                ' • notifications tournament_created : true → false',
+                ' • notifications cleanup.enabled : true → false',
             ].join('\n'),
         );
     });
@@ -106,7 +106,7 @@ describe('renderNotification', () => {
                 previous: { standard: ['a'] },
                 next: { standard: ['a', 'b'] },
             }),
-        ).toContain(' • standard : a → a, b');
+        ).toContain(' • score_calculations_by_mode standard : a → a, b');
         expect(renderNotification({ ...base, previous: { x: 1 }, next: { x: 1 } })).toContain(
             'aucun changement',
         );

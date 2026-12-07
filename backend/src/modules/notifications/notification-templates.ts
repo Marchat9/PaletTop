@@ -82,8 +82,8 @@ function flatten(value: unknown, path = ''): Map<string, unknown> {
     return leaves;
 }
 
-/** One line per leaf that changed: « • path : before → after ». */
-function changedLines(previous: unknown, next: unknown): string[] {
+/** One line per leaf that changed: « • setting path : before → after ». */
+function changedLines(key: string, previous: unknown, next: unknown): string[] {
     const before = flatten(previous);
     const after = flatten(next);
     const paths = new Set([...before.keys(), ...after.keys()]);
@@ -92,7 +92,7 @@ function changedLines(previous: unknown, next: unknown): string[] {
         const from = describeValue(before.get(path));
         const to = describeValue(after.get(path));
         if (from === to) continue;
-        lines.push(` • ${path ? `${path} : ` : ''}${shorten(from)} → ${shorten(to)}`);
+        lines.push(` • ${path ? `${key} ${path}` : key} : ${shorten(from)} → ${shorten(to)}`);
     }
     return lines;
 }
@@ -142,11 +142,11 @@ function renderCleanup(event: CleanupDeletedEvent): string {
 
 function renderSettingChanged(event: AppSettingChangedEvent): string {
     const action = event.action === 'reset' ? 'réinitialisé' : 'modifié';
-    const lines = changedLines(event.previous, event.next);
+    const lines = changedLines(event.key, event.previous, event.next);
     const shown = lines.slice(0, MAX_CHANGED_LINES);
     const hidden = lines.length - shown.length;
     return [
-        `⚙️ Réglage ${action} : ${event.key}`,
+        `⚙️ Réglage ${action}`,
         ...(shown.length ? shown : [' • aucun changement']),
         ...(hidden > 0 ? [` … et ${hidden} autre(s)`] : []),
         ...(event.ip ? [`IP : ${event.ip}`] : []),
