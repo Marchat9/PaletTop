@@ -53,6 +53,10 @@ export class TournamentConfigurationDto {
     @IsOptional()
     matchAgainstPartialSameClub?: boolean;
 
+    @IsBoolean()
+    @IsOptional()
+    showPlayers?: boolean;
+
     @IsEnum(CompetitionMode)
     @IsNotEmpty()
     competitionMode!: CompetitionMode;
