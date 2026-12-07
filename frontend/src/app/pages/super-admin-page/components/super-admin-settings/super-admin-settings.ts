@@ -100,11 +100,6 @@ const NOTIFICATION_LABELS: { type: NotificationType; label: string; description:
   },
   { type: 'backend_started', label: 'Démarrage du backend', description: 'Avec la version.' },
   {
-    type: 'migration_failed',
-    label: 'Échec de migration',
-    description: 'Le backend ne démarre pas.',
-  },
-  {
     type: 'cleanup_deleted',
     label: 'Nettoyage automatique',
     description: 'Résumé des tournois supprimés.',

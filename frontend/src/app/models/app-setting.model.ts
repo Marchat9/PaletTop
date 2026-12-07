@@ -70,7 +70,6 @@ export type NotificationType =
   | 'training_club_created'
   | 'training_session_created'
   | 'backend_started'
-  | 'migration_failed'
   | 'cleanup_deleted'
   | 'entity_deleted'
   | 'admin_password_changed';
