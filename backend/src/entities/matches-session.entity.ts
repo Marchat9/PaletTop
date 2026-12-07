@@ -35,6 +35,14 @@ export class MatchesSession {
     })
     status!: MatchesSessionStatus;
 
+    /** Null for the sessions created before this column existed. */
+    @Column({ type: 'timestamptz', nullable: true })
+    openedAt?: Date | null;
+
+    /** Null while the session is open, and for the ones closed before this column existed. */
+    @Column({ type: 'timestamptz', nullable: true })
+    closedAt?: Date | null;
+
     @OneToMany(() => TournamentMatch, (match) => match.session)
     matches!: TournamentMatch[];
 }
