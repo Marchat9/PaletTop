@@ -346,6 +346,226 @@ describe('TournamentNextStep', () => {
     });
   });
 
+  describe('label of the next round, in every mode', () => {
+    const plan = (...labels: string[]) => ({
+      totalRounds: labels.length,
+      rounds: labels.map((label, index) => ({
+        number: index + 1,
+        kind: label.startsWith('Phase') ? 'qualifying' : 'elimination',
+        label,
+      })),
+    });
+    const inMode = (competitionMode: string, tournamentPlan?: object | null) =>
+      active({
+        // An up-down always carries its configuration (no round limit here).
+        configuration: { maxTeamCapacity: 16, competitionMode, competitionConfiguration: {} },
+        plan: tournamentPlan,
+      } as unknown as Partial<TournamentDto>);
+    const launchButton = (host: HTMLElement) =>
+      // The text of an app-button starts with its icon name: keep from « Lancer ».
+      buttons(host)
+        .map((button) => button.label.match(/Lancer.*/)?.[0])
+        .find(Boolean);
+
+    describe.each(['standard', 'up_down', 'championship'])('%s', (mode) => {
+      it('says « Lancer le round suivant » when the next round is unknown', () => {
+        const { host } = setup(inMode(mode), { canGenerateNext: true });
+
+        expect(launchButton(host)).toBe('Lancer le round suivant');
+      });
+
+      it('says « Lancer le round N » without a plan', () => {
+        const { host } = setup(inMode(mode), { nextRoundNumber: 3, canGenerateNext: true });
+
+        expect(launchButton(host)).toBe('Lancer le round 3');
+      });
+    });
+
+    it.each(['up_down', 'championship'])(
+      'ignores a plan in %s: only a structured tournament names its phases',
+      (mode) => {
+        const { host } = setup(inMode(mode, plan('Phase qualificative 1/1', 'Finale', 'Finale')), {
+          nextRoundNumber: 2,
+          canGenerateNext: true,
+        });
+
+        expect(launchButton(host)).toBe('Lancer le round 2');
+      },
+    );
+
+    describe('structured (standard with a plan)', () => {
+      const full = plan(
+        'Phase qualificative 1/3',
+        'Phase qualificative 2/3',
+        'Phase qualificative 3/3',
+        'Élimination 1',
+        'Élimination 2',
+        'Quarts de finale',
+        'Demi-finales',
+        'Finale',
+      );
+
+      it.each([
+        [1, 'Lancer la qualification 1'],
+        [2, 'Lancer la qualification 2'],
+        [3, 'Lancer la qualification 3'],
+        [4, 'Lancer les éliminations 1'],
+        [5, 'Lancer les éliminations 2'],
+        [6, 'Lancer les quarts de finale'],
+        [7, 'Lancer les demi-finales'],
+        [8, 'Lancer la finale'],
+      ])('round %i is « %s »', (nextRoundNumber, label) => {
+        const { host } = setup(inMode('standard', full), {
+          nextRoundNumber,
+          canGenerateNext: true,
+        });
+
+        expect(launchButton(host)).toBe(label);
+      });
+
+      it('keeps the two digits of a long list of rounds', () => {
+        const long = plan(
+          ...Array.from({ length: 12 }, (_, index) => `Phase qualificative ${index + 1}/12`),
+          'Finale',
+        );
+        const { host } = setup(inMode('standard', long), {
+          nextRoundNumber: 11,
+          canGenerateNext: true,
+        });
+
+        expect(launchButton(host)).toBe('Lancer la qualification 11');
+      });
+
+      it('falls back to « Lancer le round N » for a round the plan does not name as a phase', () => {
+        const { host } = setup(inMode('standard', plan('Phase qualificative 1/1', 'Consolante')), {
+          nextRoundNumber: 2,
+          canGenerateNext: true,
+        });
+
+        expect(launchButton(host)).toBe('Lancer le round 2');
+      });
+
+      it('falls back to « Lancer le round N » while the plan is not known', () => {
+        const { host } = setup(inMode('standard', null), {
+          nextRoundNumber: 2,
+          canGenerateNext: true,
+        });
+
+        expect(launchButton(host)).toBe('Lancer le round 2');
+      });
+
+      it('names the round on the final of a plan with a third place match too', () => {
+        const withThirdPlace = {
+          ...plan('Phase qualificative 1/1', 'Finale'),
+          rounds: [
+            { number: 1, kind: 'qualifying', label: 'Phase qualificative 1/1' },
+            {
+              number: 2,
+              kind: 'elimination',
+              label: 'Finale',
+              groups: [{ kind: 'main' }, { kind: 'third_place' }],
+            },
+          ],
+        };
+        const { host } = setup(inMode('standard', withThirdPlace), {
+          nextRoundNumber: 2,
+          canGenerateNext: true,
+        });
+
+        expect(launchButton(host)).toBe('Lancer la finale');
+      });
+
+      it('greys the named button while a score is missing, and tells why', () => {
+        const { host } = setup(inMode('standard', full), {
+          nextRoundNumber: 7,
+          canGenerateNext: false,
+          unscoredCount: 2,
+        });
+
+        expect(find(host, 'Lancer les demi-finales')?.disabled).toBe(true);
+        expect(host.textContent).toContain('ce bouton devient doré');
+        expect(has(host, 'Terminer le tournoi')).toBe(false);
+      });
+
+      it('enables the named button once every score is in', () => {
+        const { host } = setup(inMode('standard', full), {
+          nextRoundNumber: 7,
+          canGenerateNext: true,
+          unscoredCount: 0,
+        });
+
+        expect(find(host, 'Lancer les demi-finales')?.disabled).toBe(false);
+        expect(has(host, 'Terminer le tournoi')).toBe(false);
+      });
+
+      it('asks for the next round when the named button is pressed', () => {
+        const { fixture, host } = setup(inMode('standard', full), {
+          nextRoundNumber: 8,
+          canGenerateNext: true,
+        });
+        const nextRound = vi.fn();
+        fixture.componentInstance.nextRound.subscribe(nextRound);
+
+        click(host, 'Lancer la finale');
+
+        expect(nextRound).toHaveBeenCalledTimes(1);
+      });
+
+      it('plays the final with « Terminer le tournoi » only, greyed until the scores are in', () => {
+        const { host } = setup(inMode('standard', full), {
+          nextRoundNumber: 9,
+          canGenerateNext: false,
+          canFinish: false,
+          unscoredCount: 3,
+        });
+
+        expect(launchButton(host)).toBeUndefined();
+        expect(find(host, 'Terminer le tournoi')?.disabled).toBe(true);
+        expect(host.textContent).toContain('vous pourrez terminer le tournoi');
+        expect(host.textContent).not.toContain('ce bouton devient doré');
+      });
+
+      it('moves to the finish step once the final is scored', () => {
+        const { fixture, host } = setup(inMode('standard', full), {
+          nextRoundNumber: 9,
+          canGenerateNext: false,
+          canFinish: true,
+        });
+        const finish = vi.fn();
+        fixture.componentInstance.finishTournament.subscribe(finish);
+
+        expect(host.textContent).toContain('Le dernier round est terminé');
+        expect(launchButton(host)).toBeUndefined();
+        click(host, 'Terminer le tournoi');
+        expect(finish).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not offer « Terminer le tournoi » before the final', () => {
+        const { host } = setup(inMode('standard', full), {
+          nextRoundNumber: 8,
+          canGenerateNext: false,
+          unscoredCount: 2,
+        });
+
+        expect(has(host, 'Terminer le tournoi')).toBe(false);
+        expect(find(host, 'Lancer la finale')?.disabled).toBe(true);
+      });
+
+      it('shows no launch button in the draft, whatever the plan', () => {
+        const { host } = setup(
+          tournament(8, {
+            configuration: { maxTeamCapacity: 16, competitionMode: 'standard' },
+            plan: full,
+          } as unknown as Partial<TournamentDto>),
+          { nextRoundNumber: 1 },
+        );
+
+        expect(launchButton(host)).toBeUndefined();
+        expect(host.textContent).toContain('Étape 1 sur 4 — Préparer');
+      });
+    });
+  });
+
   describe('finish (last round done)', () => {
     it('offers « Terminer le tournoi » as the main action and no next round', () => {
       const { fixture, host } = setup(active(), {
