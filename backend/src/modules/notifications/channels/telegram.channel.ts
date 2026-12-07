@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { TelegramConfig } from 'src/config/telegram.config';
-import { NotificationChannel } from '../notification-channel';
+import { ChannelSendError, NotificationChannel } from '../notification-channel';
 
 const TELEGRAM_API_URL = 'https://api.telegram.org';
 const REQUEST_TIMEOUT_MS = 5000;
@@ -10,6 +10,13 @@ const ELLIPSIS = '…';
 
 interface TelegramErrorBody {
     description?: string;
+    /** Sent with a 429: the seconds to wait before the next call. */
+    parameters?: { retry_after?: number };
+}
+
+interface TelegramFailure {
+    description: string;
+    retryAfterMs?: number;
 }
 
 /**
@@ -50,13 +57,18 @@ export class TelegramChannel implements NotificationChannel {
                 signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
             });
         } catch (error) {
-            throw new Error(`Telegram unreachable: ${redact(describe(error), botToken)}`);
+            throw new ChannelSendError(
+                `Telegram unreachable: ${redact(describe(error), botToken)}`,
+                true,
+            );
         }
 
         if (!response.ok) {
-            const description = await readDescription(response);
-            throw new Error(
+            const { description, retryAfterMs } = await readFailure(response);
+            throw new ChannelSendError(
                 redact(`Telegram answered ${response.status}: ${description}`, botToken),
+                isTemporary(response.status),
+                retryAfterMs,
             );
         }
     }
@@ -67,12 +79,21 @@ function truncate(text: string): string {
     return text.slice(0, TELEGRAM_MAX_TEXT_LENGTH - ELLIPSIS.length) + ELLIPSIS;
 }
 
-async function readDescription(response: Response): Promise<string> {
+/** Too many requests, or Telegram itself failing: trying again later can work. */
+function isTemporary(status: number): boolean {
+    return status === 429 || status >= 500;
+}
+
+async function readFailure(response: Response): Promise<TelegramFailure> {
     try {
         const body = (await response.json()) as TelegramErrorBody;
-        return body.description ?? response.statusText;
+        const seconds = body.parameters?.retry_after;
+        return {
+            description: body.description ?? response.statusText,
+            retryAfterMs: typeof seconds === 'number' ? seconds * 1000 : undefined,
+        };
     } catch {
-        return response.statusText;
+        return { description: response.statusText };
     }
 }
 
