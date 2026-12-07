@@ -5,6 +5,7 @@ import { toPlayerMatchView } from '../pages/player-team-match-page/player-team-m
 import { toTournamentLeaderboard } from './leaderboard.util';
 import { toTournamentAdminMatchGroups } from './match-groups.util';
 import { toTournamentRoundHistories } from './rounds-history.util';
+import { toTournamentLiveMatches } from './spectator.util';
 
 const rosters = new Map([
   ['a', ['Ana']],
@@ -66,5 +67,13 @@ describe('player names in the tournament views', () => {
     );
     expect(view.myPlayers).toEqual(['Bob']);
     expect(view.opponentPlayers).toEqual(['Ana']);
+  });
+});
+
+describe('player names on the spectator board', () => {
+  it('are attached to the live matches by team', () => {
+    const [live, rest] = toTournamentLiveMatches([match, bye], rosters);
+    expect(live).toMatchObject({ playersA: ['Ana'], playersB: ['Bob'] });
+    expect(rest.playersB).toBeUndefined();
   });
 });

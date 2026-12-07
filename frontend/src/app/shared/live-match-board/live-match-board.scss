@@ -41,6 +41,25 @@
         .score {
           font-size: 1.6rem;
         }
+
+        // Big screen: the players share the line of the name, the tile keeps its height.
+        .identity {
+          flex-direction: row;
+          align-items: baseline;
+          gap: 0.6rem;
+
+          &.with-players .name {
+            flex: 0 0 auto;
+            max-width: 60%;
+          }
+
+          app-team-players {
+            --team-players-lines: 1;
+
+            flex: 1 1 0;
+            font-size: 0.9rem;
+          }
+        }
       }
     }
   }
@@ -137,6 +156,13 @@
       justify-content: space-between;
       gap: 0.75rem;
       font-size: 1.05rem;
+
+      .identity {
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+        min-width: 0;
+      }
 
       .name {
         min-width: 0;

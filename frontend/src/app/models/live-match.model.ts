@@ -15,6 +15,9 @@ export interface LiveMatchView {
   groupLabel: Nullable<string>;
   teamA: string;
   teamB: Nullable<string>;
+  /** Player names under each team; absent when they are not shown. */
+  playersA?: string[];
+  playersB?: string[];
   scoreA: number;
   scoreB: number;
   /** When the match started and ended, for its timer; null while not started. */
