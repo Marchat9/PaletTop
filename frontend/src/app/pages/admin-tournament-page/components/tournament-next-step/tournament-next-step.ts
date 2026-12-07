@@ -23,12 +23,24 @@ export const MIN_TEAMS_TO_START = 2;
 export const PDF_NOTE =
   "Les PDF ne contiennent que les matchs déjà joués. Les matchs pas encore saisis n'y figurent pas.";
 
-/** « Lancer … » button of the knockout rounds, by the label the plan gives them. */
 const KNOCKOUT_LAUNCH_LABELS: Record<string, string> = {
   'Quarts de finale': 'Lancer les quarts de finale',
   'Demi-finales': 'Lancer les demi-finales',
   Finale: 'Lancer la finale',
 };
+
+/** « Lancer … » button of a round of the plan, from the label the plan gives it; null if unnamed. */
+function plannedLaunchLabel(planLabel: string): Nullable<string> {
+  const qualification = planLabel.match(/^Phase qualificative (\d+)\//);
+  if (qualification) {
+    return `Lancer la qualification ${qualification[1]}`;
+  }
+  const elimination = planLabel.match(/^Élimination (\d+)$/);
+  if (elimination) {
+    return `Lancer les éliminations ${elimination[1]}`;
+  }
+  return KNOCKOUT_LAUNCH_LABELS[planLabel] ?? null;
+}
 
 /**
  * The « Prochaine étape » card of the tournament admin: one big action for the current step
@@ -124,16 +136,18 @@ export class TournamentNextStep {
     if (!next) {
       return 'Lancer le round suivant';
     }
-    const planned = this.tournament()?.plan?.rounds.find((round) => round.number === next);
-    const qualification = planned?.label.match(/^Phase qualificative (\d+)\//);
-    if (qualification) {
-      return `Lancer la qualification ${qualification[1]}`;
+    const tournament = this.tournament();
+    switch (tournament?.configuration.competitionMode) {
+      case 'standard': {
+        // The structured tournament names its rounds after the phase of its plan.
+        const planned = tournament.plan?.rounds.find((round) => round.number === next);
+        return (planned && plannedLaunchLabel(planned.label)) || `Lancer le round ${next}`;
+      }
+      case 'up_down':
+      case 'championship':
+      default:
+        return `Lancer le round ${next}`;
     }
-    const elimination = planned?.label.match(/^Élimination (\d+)$/);
-    if (elimination) {
-      return `Lancer les éliminations ${elimination[1]}`;
-    }
-    return (planned && KNOCKOUT_LAUNCH_LABELS[planned.label]) || `Lancer le round ${next}`;
   });
   public readonly playTitle = computed(() => {
     const round = this.currentRound();

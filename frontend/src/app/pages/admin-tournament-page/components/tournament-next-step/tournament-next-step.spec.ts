@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+﻿import { TestBed } from '@angular/core/testing';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
 import { TournamentNextStep } from './tournament-next-step';
@@ -301,7 +301,7 @@ describe('TournamentNextStep', () => {
     };
     const structured = () =>
       active({
-        configuration: { maxTeamCapacity: 16, competitionMode: 'structured' },
+        configuration: { maxTeamCapacity: 16, competitionMode: 'standard' },
         plan,
       } as unknown as Partial<TournamentDto>);
 
@@ -318,7 +318,7 @@ describe('TournamentNextStep', () => {
 
     it('names the button of a numbered elimination round after it', () => {
       const withElimination = active({
-        configuration: { maxTeamCapacity: 16, competitionMode: 'structured' },
+        configuration: { maxTeamCapacity: 16, competitionMode: 'standard' },
         plan: {
           totalRounds: 3,
           rounds: [
