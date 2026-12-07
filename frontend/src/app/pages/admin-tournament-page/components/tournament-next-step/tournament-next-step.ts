@@ -23,6 +23,25 @@ export const MIN_TEAMS_TO_START = 2;
 export const PDF_NOTE =
   "Les PDF ne contiennent que les matchs déjà joués. Les matchs pas encore saisis n'y figurent pas.";
 
+const KNOCKOUT_LAUNCH_LABELS: Record<string, string> = {
+  'Quarts de finale': 'Lancer les quarts de finale',
+  'Demi-finales': 'Lancer les demi-finales',
+  Finale: 'Lancer la finale',
+};
+
+/** « Lancer … » button of a round of the plan, from the label the plan gives it; null if unnamed. */
+function plannedLaunchLabel(planLabel: string): Nullable<string> {
+  const qualification = planLabel.match(/^Phase qualificative (\d+)\//);
+  if (qualification) {
+    return `Lancer la qualification ${qualification[1]}`;
+  }
+  const elimination = planLabel.match(/^Élimination (\d+)$/);
+  if (elimination) {
+    return `Lancer les éliminations ${elimination[1]}`;
+  }
+  return KNOCKOUT_LAUNCH_LABELS[planLabel] ?? null;
+}
+
 /**
  * The « Prochaine étape » card of the tournament admin: one big action for the current step
  * (prepare, play the rounds, finish, over) and the other possible actions underneath. It only
@@ -114,7 +133,21 @@ export class TournamentNextStep {
   });
   public readonly nextRoundLabel = computed(() => {
     const next = this.nextRoundNumber();
-    return next ? `Lancer le round ${next}` : 'Lancer le round suivant';
+    if (!next) {
+      return 'Lancer le round suivant';
+    }
+    const tournament = this.tournament();
+    switch (tournament?.configuration.competitionMode) {
+      case 'standard': {
+        // The structured tournament names its rounds after the phase of its plan.
+        const planned = tournament.plan?.rounds.find((round) => round.number === next);
+        return (planned && plannedLaunchLabel(planned.label)) || `Lancer le round ${next}`;
+      }
+      case 'up_down':
+      case 'championship':
+      default:
+        return `Lancer le round ${next}`;
+    }
   });
   public readonly playTitle = computed(() => {
     const round = this.currentRound();
@@ -140,22 +173,46 @@ export class TournamentNextStep {
       missing > 1
         ? `${missing} matchs à saisir ou à valider`
         : `${missing} match à saisir ou à valider`;
+    if (this.lastRoundInProgress()) {
+      return `Il reste ${matches}. Quand tout est saisi et validé, vous pourrez terminer le tournoi.`;
+    }
     return this.finishOfferedWithRound()
       ? `Il reste ${matches}. Quand tout est saisi et validé, vous pourrez lancer le round suivant ou terminer le tournoi.`
       : `Il reste ${matches}. Quand tout est saisi et validé, ce bouton devient doré.`;
+  });
+
+  /** Number of rounds of the tournament: the plan's for a structured one, the admin's for an up-down; null when open-ended. */
+  private readonly roundLimit = computed<Nullable<number>>(() => {
+    const tournament = this.tournament();
+    if (tournament?.plan?.totalRounds) {
+      return tournament.plan.totalRounds;
+    }
+    const configuration = tournament?.configuration;
+    if (configuration?.competitionMode !== 'up_down') {
+      return null;
+    }
+    return (configuration.competitionConfiguration as UpDownTournamentConfig).numberOfRound || null;
   });
 
   /**
    * Up-down without a round limit: the tournament ends when the admin decides, so « Terminer le
    * tournoi » is always a possible choice next to the next round (greyed until it can be pressed).
    */
-  public readonly finishOfferedWithRound = computed(() => {
-    const configuration = this.tournament()?.configuration;
-    return (
+  public readonly finishOfferedWithRound = computed(
+    () =>
       this.step() === 'play' &&
-      configuration?.competitionMode === 'up_down' &&
-      !(configuration.competitionConfiguration as UpDownTournamentConfig).numberOfRound
-    );
+      this.tournament()?.configuration.competitionMode === 'up_down' &&
+      !this.roundLimit(),
+  );
+
+  /**
+   * The last round of a limited up-down is being played: there is no next round to launch, only
+   * « Terminer le tournoi », greyed until every score is entered.
+   */
+  public readonly lastRoundInProgress = computed(() => {
+    const limit = this.roundLimit();
+    const round = this.currentRound();
+    return this.step() === 'play' && !!limit && !!round && round >= limit;
   });
 
   public readonly prepareSay = computed(

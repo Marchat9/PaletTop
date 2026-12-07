@@ -83,15 +83,27 @@
       [othersNote]="pdfNote"
     >
       <div main class="main-action">
-        <app-button
-          [title]="nextRoundLabel()"
-          icon="skip_next"
-          class="block"
-          [large]="true"
-          [loading]="nextLoading()"
-          [disabled]="!canGenerateNext()"
-          (clicked)="nextRound.emit()"
-        />
+        @if (lastRoundInProgress()) {
+          <app-button
+            title="Terminer le tournoi"
+            icon="flag"
+            class="block"
+            [large]="true"
+            [loading]="completeLoading()"
+            [disabled]="!canFinish()"
+            (clicked)="finishTournament.emit()"
+          />
+        } @else {
+          <app-button
+            [title]="nextRoundLabel()"
+            icon="skip_next"
+            class="block"
+            [large]="true"
+            [loading]="nextLoading()"
+            [disabled]="!canGenerateNext()"
+            (clicked)="nextRound.emit()"
+          />
+        }
         @if (finishOfferedWithRound()) {
           <app-button
             title="Terminer le tournoi"
