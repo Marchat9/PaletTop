@@ -45,7 +45,8 @@ function qualifyingSummary(rounds: TeamRound[], teamId: string): string {
   let wins = 0;
   let losses = 0;
   for (const { session, match } of rounds) {
-    if (session.status !== SessionStatus.CLOSED) continue;
+    // A validated match counts right away: the line above it already says it is finished.
+    if (session.status !== SessionStatus.CLOSED && !isPlayed(match)) continue;
     if (match.isBye) {
       wins += match.byeWin ? 1 : 0;
       continue;
