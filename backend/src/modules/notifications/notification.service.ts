@@ -75,6 +75,7 @@ export class NotificationService implements OnModuleDestroy {
         }
         this.pending.clear();
         this.bursts.clear();
+        for (const channel of this.channels) channel.close?.();
     }
 
     private hasEnabledChannel(): boolean {

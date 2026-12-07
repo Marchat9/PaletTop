@@ -261,6 +261,23 @@ describe('NotificationService', () => {
             );
         });
 
+        it('closes the channels when the module is destroyed', () => {
+            const close = vi.fn();
+            const channel: NotificationChannel = {
+                name: 'test',
+                isEnabled: () => true,
+                send: vi.fn().mockResolvedValue(undefined),
+                close,
+            };
+            const service = new NotificationService(
+                { get: vi.fn() } as unknown as AppSettingsService,
+                [channel],
+                DEFAULT_NOTIFICATION_POLICIES,
+            );
+            service.onModuleDestroy();
+            expect(close).toHaveBeenCalledTimes(1);
+        });
+
         it('drops what is still waiting when the module is destroyed', async () => {
             const { service, send } = build();
             service.publish(login('1.1.1.1', 'failed'));
