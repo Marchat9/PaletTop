@@ -8,8 +8,12 @@ export class AddMatchesSessionTimestamps1795100000000 implements MigrationInterf
     name = 'AddMatchesSessionTimestamps1795100000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
-        await queryRunner.query(`ALTER TABLE "matches_session" ADD "openedAt" TIMESTAMP WITH TIME ZONE`);
-        await queryRunner.query(`ALTER TABLE "matches_session" ADD "closedAt" TIMESTAMP WITH TIME ZONE`);
+        await queryRunner.query(
+            `ALTER TABLE "matches_session" ADD "openedAt" TIMESTAMP WITH TIME ZONE`,
+        );
+        await queryRunner.query(
+            `ALTER TABLE "matches_session" ADD "closedAt" TIMESTAMP WITH TIME ZONE`,
+        );
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
