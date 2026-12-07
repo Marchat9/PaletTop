@@ -1,16 +1,21 @@
 import { Global, Module } from '@nestjs/common';
+import { readTelegramConfig } from 'src/config/telegram.config';
+import { TelegramChannel } from './channels/telegram.channel';
 import { NOTIFICATION_CHANNELS, NotificationChannel } from './notification-channel';
 import { DEFAULT_NOTIFICATION_POLICIES, NOTIFICATION_POLICIES } from './notification-policy';
 import { NotificationService } from './notification.service';
 
-const NO_CHANNELS: NotificationChannel[] = [];
-
-/** Global: any service can publish a notification. Channels are added to the provider below. */
+/** Global: any service can publish a notification. To add a channel, list it in the factory. */
 @Global()
 @Module({
     providers: [
         NotificationService,
-        { provide: NOTIFICATION_CHANNELS, useValue: NO_CHANNELS },
+        {
+            provide: NOTIFICATION_CHANNELS,
+            useFactory: (): NotificationChannel[] => [
+                new TelegramChannel(readTelegramConfig(process.env)),
+            ],
+        },
         { provide: NOTIFICATION_POLICIES, useValue: DEFAULT_NOTIFICATION_POLICIES },
     ],
     exports: [NotificationService],
