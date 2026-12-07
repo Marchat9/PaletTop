@@ -22,6 +22,7 @@ import {
     sanitizeTournament,
 } from 'src/modules/tournaments/utils/tournament.utils';
 import { generateNumericCode } from 'src/utils/numeric-code.util';
+import { nextTeamNumber } from '../utils/team-name.utils';
 import { AddMultipleTeamsToTournamentDto } from '../dto/add-team-to-tournament.dto';
 import { CreateTournamentDto } from '../dto/create-tournament.dto';
 import { UpdateTournamentConfigurationDto } from '../dto/update-tournament-configuration.dto';
@@ -262,13 +263,15 @@ export class TournamentsService {
 
         // Teams
         const existingTeamCodes: string[] = tournament.teams.map((team: Team) => team.code);
-        const existingTeamCount = tournament.teams.length;
+        let teamNumber = nextTeamNumber(
+            [...tournament.teams, ...dto.teams].flatMap((team) => team.name ?? []),
+        );
 
-        const filledTeams: Team[] = dto.teams.map((teamDto, index) => {
+        const filledTeams: Team[] = dto.teams.map((teamDto) => {
             const code = generateNumericCode(existingTeamCodes, this.nbNumberInCode);
 
             const team = this.teamRepo.create({
-                name: teamDto.name || `Équipe ${existingTeamCount + index + 1}`,
+                name: teamDto.name || `Équipe ${teamNumber++}`,
                 club: teamDto.club || undefined,
                 code,
                 tournament,

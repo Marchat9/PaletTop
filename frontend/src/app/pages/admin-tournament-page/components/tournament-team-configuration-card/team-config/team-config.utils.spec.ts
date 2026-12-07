@@ -38,7 +38,7 @@ describe('findCreatedTeam', () => {
   });
 
   it('predicts the backend auto-name when no name was submitted', () => {
-    const teams = [team('a'), team('x', 'Other'), team('b', 'Équipe 2')];
+    const teams = [team('a', 'Équipe 3'), team('x', 'Other'), team('b', 'Équipe 4')];
     expect(findCreatedTeam(previous, teams, undefined)?.id).toBe('b');
   });
 

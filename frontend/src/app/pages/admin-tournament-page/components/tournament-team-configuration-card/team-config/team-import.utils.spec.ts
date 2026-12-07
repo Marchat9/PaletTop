@@ -44,7 +44,7 @@ describe('team import helpers', () => {
   it('classifies error rows as ignored and warning rows as warning', () => {
     const views = classifyImportRows(
       [row(2), row(3, { warnings: ['w'] }), row(4, { errors: ['e'], players: [] })],
-      0,
+      [],
     );
     const byIndex = new Map(views.map((v) => [v.row.rowIndex, v.status]));
     expect(byIndex.get(2)).toBe('ready');
@@ -61,13 +61,13 @@ describe('team import helpers', () => {
         row(5),
         row(6, { errors: ['e'] }),
       ],
-      0,
+      [],
     );
     expect(views.map((v) => v.row.rowIndex)).toEqual([4, 6, 3, 2, 5]);
   });
 
   it('numbers auto names over importable rows only', () => {
-    const views = classifyImportRows([row(2), row(3, { errors: ['e'] }), row(4)], 10);
+    const views = classifyImportRows([row(2), row(3, { errors: ['e'] }), row(4)], ['Équipe 10']);
     const names = views.map((v) => [v.row.rowIndex, v.displayName]);
     expect(names).toContainEqual([2, 'Équipe 11']);
     expect(names).toContainEqual([4, 'Équipe 12']);
@@ -75,15 +75,25 @@ describe('team import helpers', () => {
     expect(views[0].displayName).toBe('Ligne 3');
   });
 
+  it('numbers auto names after the highest existing or imported number', () => {
+    const views = classifyImportRows(
+      [row(2), row(3, { name: 'Équipe 7' }), row(4), row(5, { name: 'Équipe 20', errors: ['e'] })],
+      ['Équipe 1', 'Équipe 3'],
+    );
+    const names = views.map((v) => [v.row.rowIndex, v.displayName]);
+    expect(names).toContainEqual([2, 'Équipe 8']);
+    expect(names).toContainEqual([4, 'Équipe 9']);
+  });
+
   it('uses the provided team name when present', () => {
-    const [view] = classifyImportRows([row(2, { name: 'Les As' })], 0);
+    const [view] = classifyImportRows([row(2, { name: 'Les As' })], []);
     expect(view.displayName).toBe('Les As');
   });
 
   it('filters and counts rows', () => {
     const views = classifyImportRows(
       [row(2), row(3, { warnings: ['w'] }), row(4, { errors: ['e'] })],
-      0,
+      [],
     );
     expect(filterImportRows(views, 'all')).toHaveLength(3);
     expect(filterImportRows(views, 'warning').map((v) => v.row.rowIndex)).toEqual([3]);

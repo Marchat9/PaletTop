@@ -1,3 +1,4 @@
+import { nextTeamNumber } from '../../../../../utils/team-name.util';
 import { Nullable } from 'src/app/models/nullable.model';
 import { TounamentTeamDto } from 'src/app/store/tournament/tournament.models';
 
@@ -78,7 +79,8 @@ export function findCreatedTeam(
       newTeams.filter((team) => team.name.trim() === name),
     );
   }
-  const autoName = `Équipe ${previousIds.size + 1}`;
+  const previousNames = teams.filter((team) => previousIds.has(team.id)).map((team) => team.name);
+  const autoName = `Équipe ${nextTeamNumber(previousNames)}`;
   return (
     newTeams.find((team) => team.name.trim() === autoName) ??
     (newTeams.length === 1 ? newTeams[0] : null)

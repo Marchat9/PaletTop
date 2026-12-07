@@ -1,3 +1,4 @@
+import { nextTeamNumber } from '../../../../../../utils/team-name.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -75,8 +76,10 @@ export class TeamForm {
       : [],
   );
 
-  public readonly existingTeamCount = computed(() => this.tournament()?.teams?.length ?? 0);
-  public readonly suggestedTeamName = computed(() => `Équipe ${this.existingTeamCount() + 1}`);
+  public readonly suggestedTeamName = computed(() => {
+    const names = (this.tournament()?.teams ?? []).map((team) => team.name);
+    return `Équipe ${nextTeamNumber(names)}`;
+  });
   public readonly canSubmit = computed(
     () =>
       this.teamPlayers().every((player) => !!player.name.trim()) &&

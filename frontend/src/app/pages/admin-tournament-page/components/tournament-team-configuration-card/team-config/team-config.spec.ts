@@ -96,7 +96,7 @@ describe('TeamConfig', () => {
       TeamImportWizard,
       expect.objectContaining({
         // A structured tournament only targets its 16 teams: the import goes up to 256.
-        data: { existingTeamCount: 0, maxTeamCapacity: 256 },
+        data: { existingTeamNames: [], maxTeamCapacity: 256 },
         panelClass: 'team-import-wizard-panel',
         backdropClass: 'dialog-backdrop-light',
       }),

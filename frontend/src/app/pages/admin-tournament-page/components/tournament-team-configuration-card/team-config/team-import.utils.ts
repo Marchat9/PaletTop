@@ -1,4 +1,5 @@
 import { environment } from '@environment';
+import { nextTeamNumber } from '../../../../../utils/team-name.util';
 import { registrationCapacity } from '../../../../../utils/team-capacity.util';
 import { Nullable } from '../../../../../models/nullable.model';
 import { TeamConfigCreateTeamPayload } from '../../../../../models/team-config.model';
@@ -43,10 +44,13 @@ function statusOf(row: ParsedTeamRow): ImportRowStatus {
 
 export function classifyImportRows(
   rows: ParsedTeamRow[],
-  existingTeamCount: number,
+  existingTeamNames: string[],
 ): ImportRowView[] {
-  // Auto names are numbered over importable rows only, in file order.
-  let importableSeen = 0;
+  // Same numbering as the server: unnamed importable rows, in file order, after every name in use.
+  const importedNames = rows.flatMap((row) =>
+    statusOf(row) === 'ignored' ? [] : (row.name ?? []),
+  );
+  let teamNumber = nextTeamNumber([...existingTeamNames, ...importedNames]);
   const views = rows.map((row): ImportRowView => {
     const status = statusOf(row);
     let displayName: string;
@@ -55,10 +59,7 @@ export function classifyImportRows(
     } else if (status === 'ignored') {
       displayName = `Ligne ${row.rowIndex}`;
     } else {
-      displayName = `Équipe ${existingTeamCount + importableSeen + 1}`;
-    }
-    if (status !== 'ignored') {
-      importableSeen++;
+      displayName = `Équipe ${teamNumber++}`;
     }
     return { row, status, displayName };
   });
