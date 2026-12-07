@@ -52,6 +52,12 @@ export interface PlayerValidationCopy {
   placeholder: string;
 }
 
+/** Texts shown once the match is validated and nothing is left to do for the player. */
+export interface PlayerValidatedCopy {
+  title: string;
+  message: string;
+}
+
 /** One line of the player's match history. */
 export interface PlayerMatchResult {
   id: string;
