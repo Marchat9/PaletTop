@@ -25,6 +25,7 @@ import { resyncRequested } from 'src/app/store/realtime/realtime.actions';
 import {
   connectTournamentAdministrator,
   updateTournamentAdministratorConfigurationSuccess,
+  updateTournamentDisplay,
 } from 'src/app/store/tournament/tournament.admin.actions';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
 import {
@@ -41,6 +42,7 @@ import {
   selectSimulatedPlan,
   selectSimulationError,
 } from 'src/app/store/tournament-plan/tournament-plan.selectors';
+import { convertToTournamentConfigurationDetailsDto } from 'src/app/utils/tournament-configuration.utils';
 import { AdminTournamentConfigurationPage } from './admin-tournament-configuration-page';
 
 function buildTournament(status = TournamentStatus.DRAFT): TournamentDto {
@@ -374,5 +376,48 @@ describe('AdminTournamentConfigurationPage', { timeout: 15_000 }, () => {
 
       expect(fixture.componentInstance.hasUnsavedChanges()).toBe(false);
     });
+  });
+});
+
+describe('AdminTournamentConfigurationPage show players', () => {
+  const switchOf = (fixture: { nativeElement: unknown }) =>
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
+      '.display-card input[role="switch"]',
+    );
+
+  it('keeps it changeable once the tournament has started', () => {
+    const { fixture, store } = setup({ status: TournamentStatus.ACTIVE });
+    fixture.detectChanges();
+    const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+    const toggle = switchOf(fixture)!;
+    expect(toggle.closest('[inert]')).toBeNull();
+    expect(toggle.checked).toBe(true);
+    toggle.click();
+
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      updateTournamentDisplay({ code: 'ABCD', password: 'secret', showPlayers: false }),
+    );
+  });
+
+  it('leaves it in the form while the tournament is a draft', () => {
+    const { fixture } = setup();
+    fixture.detectChanges();
+
+    expect(switchOf(fixture)).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Afficher les joueurs');
+  });
+});
+
+describe('AdminTournamentConfigurationPage show players in the form', () => {
+  it('is on by default and sent with the configuration', () => {
+    const { fixture } = setup();
+    fixture.detectChanges();
+    const form = fixture.componentInstance['form']!;
+
+    expect(form.controls.rules.controls.showPlayers.value).toBe(true);
+    expect(convertToTournamentConfigurationDetailsDto(form).showPlayers).toBe(true);
+    form.controls.rules.controls.showPlayers.setValue(false);
+    expect(convertToTournamentConfigurationDetailsDto(form).showPlayers).toBe(false);
   });
 });

@@ -186,6 +186,9 @@ export class TournamentConfiguration implements OnInit {
             nonNullable: true,
           },
         ),
+        showPlayers: new FormControl(tournament?.configuration?.showPlayers ?? true, {
+          nonNullable: true,
+        }),
       }),
 
       modeParameter: new FormGroup({

@@ -1,3 +1,4 @@
+import { TeamRosterDto } from 'src/app/models/team-roster.model';
 import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
@@ -27,6 +28,7 @@ import {
   wsHistoryUpdated,
   wsMatchUpdated,
   wsRankingUpdated,
+  wsRostersUpdated,
   wsSessionUpdated,
   wsTeamsUpdated,
   wsTournamentUpdated,
@@ -202,6 +204,9 @@ export class RealtimeEffects {
       this.wsService
         .on<{ teams: SpectatorTeamDto[] }>('teams:updated')
         .pipe(map(({ teams }) => wsTeamsUpdated({ teams }))),
+      this.wsService
+        .on<{ rosters: TeamRosterDto[] }>('rosters:updated')
+        .pipe(map(({ rosters }) => wsRostersUpdated({ rosters }))),
     );
   }
 }

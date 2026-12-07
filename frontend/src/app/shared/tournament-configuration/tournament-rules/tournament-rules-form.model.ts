@@ -7,4 +7,5 @@ export type TournamentRulesForm = FormGroup<{
   rematch: FormControl<boolean>;
   matchAgainstFullSameClub: FormControl<boolean>;
   matchAgainstPartialSameClub: FormControl<boolean>;
+  showPlayers: FormControl<boolean>;
 }>;

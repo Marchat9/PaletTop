@@ -17,6 +17,9 @@ import {
   updateTournamentAdministratorConfiguration,
   updateTournamentAdministratorConfigurationFailure,
   updateTournamentAdministratorConfigurationSuccess,
+  updateTournamentDisplay,
+  updateTournamentDisplayFailure,
+  updateTournamentDisplaySuccess,
   removeTournamentAdministratorTeam,
   removeTournamentAdministratorTeamFailure,
   removeTournamentAdministratorTeamSuccess,
@@ -65,6 +68,15 @@ export const initialTournamentState: TournamentState = {
   },
   lastRequestedCode: null,
 };
+
+function withShowPlayers(state: TournamentState, showPlayers: boolean): TournamentState {
+  const data = state.tournament.data;
+  if (!data) {
+    return state;
+  }
+  const configuration = { ...data.configuration, showPlayers };
+  return { ...state, tournament: { ...state.tournament, data: { ...data, configuration } } };
+}
 
 export const tournamentReducer = createReducer(
   initialTournamentState,
@@ -214,6 +226,15 @@ export const tournamentReducer = createReducer(
   })),
 
   // Update tournament configuration as admin
+  // Applied at once so the switch follows the finger, and put back if the server refuses.
+  on(updateTournamentDisplay, (state, { showPlayers }) => withShowPlayers(state, showPlayers)),
+  on(updateTournamentDisplayFailure, (state, { showPlayers }) =>
+    withShowPlayers(state, !showPlayers),
+  ),
+  on(updateTournamentDisplaySuccess, (state, { tournament }) => ({
+    ...state,
+    tournament: { ...state.tournament, data: tournament },
+  })),
   on(updateTournamentAdministratorConfiguration, (state) => ({
     ...state,
     adminRequest: {

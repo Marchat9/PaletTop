@@ -10,6 +10,8 @@ export interface TournamentConfigurationDetailsDto {
   matchAgainstFullSameClub: boolean;
   matchAgainstPartialSameClub: boolean;
   competitionMode: CompetitionMode;
+  /** Player names under their team name. Missing means shown. */
+  showPlayers?: boolean;
 
   competitionConfiguration: SpecificTournamentConfig;
 }

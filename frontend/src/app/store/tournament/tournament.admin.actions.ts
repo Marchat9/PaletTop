@@ -53,6 +53,21 @@ export const updateTournamentAdministratorTeamFailure = createAction(
 );
 // -------------------------------------------------------
 
+// --------- Tournament Administrator display settings ---------
+export const updateTournamentDisplay = createAction(
+  '[Tournament] Update Tournament Display',
+  props<{ code: string; password: string; showPlayers: boolean }>(),
+);
+export const updateTournamentDisplaySuccess = createAction(
+  '[Tournament] Update Tournament Display Success',
+  props<{ tournament: TournamentDto }>(),
+);
+export const updateTournamentDisplayFailure = createAction(
+  '[Tournament] Update Tournament Display Failure',
+  props<{ showPlayers: boolean }>(),
+);
+// -------------------------------------------------------
+
 // --------- Tournament Administrator Update a single team ---------
 export const updateTournamentAdministratorSingleTeam = createAction(
   '[Tournament] Update Tournament Administrator Single Team',

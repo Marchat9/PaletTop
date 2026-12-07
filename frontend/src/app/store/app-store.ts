@@ -86,6 +86,10 @@ import { TournamentPlanState } from './tournament-plan/tournament-plan.reducer';
 import { tournamentPlanReducer } from './tournament-plan/tournament-plan.reducer';
 import { tournamentPlanFeatureKey } from './tournament-plan/tournament-plan.selectors';
 
+import { RosterEffects } from './roster/roster.effects';
+import { RosterState, rosterReducer } from './roster/roster.reducer';
+import { rosterFeatureKey } from './roster/roster.selectors';
+
 export interface AppState {
   [appConfigFeatureKey]: AppConfigState;
   [tournamentFeatureKey]: TournamentState;
@@ -108,6 +112,7 @@ export interface AppState {
   [tournamentClubFeatureKey]: TournamentClubState;
   [appSettingsFeatureKey]: AppSettingsState;
   [tournamentPlanFeatureKey]: TournamentPlanState;
+  [rosterFeatureKey]: RosterState;
 }
 
 export const reducers: ActionReducerMap<AppState> = {
@@ -132,6 +137,7 @@ export const reducers: ActionReducerMap<AppState> = {
   [tournamentClubFeatureKey]: tournamentClubReducer,
   [appSettingsFeatureKey]: appSettingsReducer,
   [tournamentPlanFeatureKey]: tournamentPlanReducer,
+  [rosterFeatureKey]: rosterReducer,
 };
 
 export const effects = [
@@ -157,4 +163,5 @@ export const effects = [
   TournamentClubEffects,
   AppSettingsEffects,
   TournamentPlanEffects,
+  RosterEffects,
 ];

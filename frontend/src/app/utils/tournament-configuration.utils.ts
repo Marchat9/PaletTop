@@ -44,6 +44,7 @@ export function convertToTournamentConfigurationDetailsDto(
     matchAgainstFullSameClub: rulesControls.matchAgainstFullSameClub.value,
     matchAgainstPartialSameClub: rulesControls.matchAgainstPartialSameClub.value,
     competitionMode: modeParameterControls.competitionMode.value,
+    showPlayers: rulesControls.showPlayers.value,
 
     competitionConfiguration: extractCompetitionConfiguration(
       tournamentForm.controls.modeParameter,
