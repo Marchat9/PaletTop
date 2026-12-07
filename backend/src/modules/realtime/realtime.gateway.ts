@@ -212,6 +212,11 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         this.server.to(`tournament:${code}`).emit('teams:updated', { teams });
     }
 
+    /** Player names per team, empty when the tournament hides them. Sent only when they change. */
+    emitRostersUpdated(code: string, rosters: unknown[]): void {
+        this.server.to(`tournament:${code}`).emit('rosters:updated', { rosters });
+    }
+
     emitRankingUpdated(code: string, ranking: unknown[]): void {
         this.server.to(`tournament:${code}`).emit('ranking:updated', ranking);
     }

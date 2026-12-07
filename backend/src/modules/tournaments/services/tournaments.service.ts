@@ -41,6 +41,10 @@ import { PlayerClubRepository } from '../repositories/player-club.repository';
 import { LockedTournamentTeams, TeamRepository } from '../repositories/team.repository';
 import { TournamentRepository } from '../repositories/tournament.repository';
 import { TournamentAuthService } from './tournament-auth.service';
+import { UpdateDisplayDto } from '../dto/update-display.dto';
+import { toTournamentMetaDto } from '../responses/admin-tournament.dto';
+import { TeamRosterDto, toTeamRosters } from '../responses/team-roster.dto';
+import { TournamentStatusInfo } from '../responses/tournament-status.dto';
 import { AdminPasswordService } from 'src/modules/admin-password/admin-password.service';
 
 @Injectable()
@@ -130,6 +134,7 @@ export class TournamentsService {
             rematch: !!config.rematch,
             matchAgainstFullSameClub: !!config.matchAgainstFullSameClub,
             matchAgainstPartialSameClub: !!config.matchAgainstPartialSameClub,
+            showPlayers: config.showPlayers ?? true,
             competitionMode: config.competitionMode,
             competitionConfiguration: extractCompetitionConfiguration(config),
         };
@@ -167,9 +172,48 @@ export class TournamentsService {
         return toSpectatorTournamentDto(tournament, status?.phaseName || '');
     }
 
+    async findTeamRosters(code: string): Promise<TeamRosterDto[]> {
+        const tournament = await this.tournamentRepo.findWithRelations(
+            { code },
+            { withTeams: true },
+        );
+        if (!tournament) {
+            this.logger.warn(`Tournament not found with code: ${code}`);
+            throw new NotFoundException('Tournoi introuvable');
+        }
+        return toTeamRosters(tournament);
+    }
+
+    /** Allowed at any status: it only changes what the screens show. */
+    async updateDisplay(
+        code: string,
+        dto: UpdateDisplayDto,
+    ): Promise<{ tournament: Tournament; status: TournamentStatusInfo | null }> {
+        // Authenticated without the teams: saving them too would run their hooks again.
+        const stored = await this.tournamentAuthService.findWithAdminAuth({ code }, dto.password);
+        stored.configuration.showPlayers = dto.showPlayers;
+        await this.tournamentRepo.save(stored);
+        this.logger.log(`Tournament ${code} players ${dto.showPlayers ? 'shown' : 'hidden'}`);
+
+        const tournament = await this.tournamentRepo.findWithRelations(
+            { code },
+            { withTeams: true, withMatches: true },
+        );
+        if (!tournament) {
+            throw new NotFoundException('Tournoi introuvable');
+        }
+        const strategy = this.strategyFactory.create(tournament.configuration.competitionMode);
+        const status = await this.sessionService.buildTournamentStatus(strategy, tournament);
+
+        this.gateway.emitRostersUpdated(code, toTeamRosters(tournament));
+        // With the status: without it the spectator screen would lose the phase name.
+        this.gateway.emitTournamentUpdated(code, toTournamentMetaDto(tournament, status));
+        return { tournament: sanitizeTournament(tournament), status };
+    }
+
     /**
-     * Sends the registered teams to the tournament room after a team change: the spectator waiting
-     * screen lists them. A failure is only logged, the team change itself went through.
+     * Sends the registered teams and their players to the tournament room after a team change. A
+     * failure is only logged, the team change itself went through.
      */
     async broadcastTeamNames(tournamentCode: string): Promise<void> {
         try {
@@ -179,6 +223,7 @@ export class TournamentsService {
             );
             if (!tournament) return;
             this.gateway.emitTeamsUpdated(tournamentCode, sortTeams(tournament.teams ?? []));
+            this.gateway.emitRostersUpdated(tournamentCode, toTeamRosters(tournament));
         } catch (error) {
             this.logger.error(`Teams broadcast failed for tournament ${tournamentCode}`, error);
         }

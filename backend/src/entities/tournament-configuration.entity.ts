@@ -3,6 +3,10 @@ import { Column } from 'typeorm';
 import { TournamentCompetitionConfiguration } from './tournament-competition-configuration.entity';
 
 export class TournamentConfiguration {
+    /** Player names shown under their team name, on every tournament screen. */
+    @Column({ default: true })
+    showPlayers!: boolean;
+
     @Column()
     maxTeamCapacity!: number;
 
