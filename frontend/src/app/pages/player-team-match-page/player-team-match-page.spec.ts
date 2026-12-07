@@ -34,10 +34,12 @@ import {
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
 import { By } from '@angular/platform-browser';
 import { PlayerTeamDto } from 'src/app/models/team.model';
+import { PlayerMatchDto } from 'src/app/models/player-match.model';
 import { MatchesSessionDto, SessionStatus } from 'src/app/models/matches-session.model';
 import { Button } from 'src/app/shared/button/button';
 import { PlayerParcours } from 'src/app/shared/player-parcours/player-parcours';
 import { PlayerTeamMatchPageComponent } from './player-team-match-page';
+import { selectTeamRosters } from 'src/app/store/roster/roster.selectors';
 
 function buildTournament(): TournamentDto {
   return {
@@ -267,5 +269,52 @@ describe('PlayerTeamMatchPageComponent', () => {
 
       expect(routerMock.navigate).toHaveBeenCalledWith(['/spectateur', 'ABCD']);
     });
+  });
+});
+
+describe('PlayerTeamMatchPageComponent player names', () => {
+  const match = {
+    id: 'm1',
+    status: 'ONGOING',
+    isBye: false,
+    scoreA: 4,
+    scoreB: 2,
+    plateNumber: 1,
+    teamA: { id: 'team-1', name: 'Fer et Fier' },
+    teamB: { id: 'team-2', name: 'Les Rois' },
+    session: { sessionNumber: 1 },
+    group: null,
+    poolNumber: null,
+    startedAt: null,
+    finishedAt: null,
+    duration: null,
+  } as unknown as PlayerMatchDto;
+
+  function render(rosters: Map<string, string[]>): string {
+    const sessions = [
+      {
+        id: 's1',
+        sessionNumber: 1,
+        status: SessionStatus.OPEN,
+        isDrawnRound: false,
+        matches: [match],
+      },
+    ] as unknown as MatchesSessionDto[];
+    const { fixture, store } = setup(false, 'ABCD', { team: buildTeam(), sessions });
+    store.overrideSelector(selectCurrentMatch, match);
+    store.overrideSelector(selectTeamRosters, rosters);
+    store.refreshState();
+    fixture.detectChanges();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('app-player-match-card');
+    expect(card?.textContent).toContain('Les Rois');
+    return card?.textContent ?? '';
+  }
+
+  it('shows the players of the opponent on the current match', () => {
+    expect(render(new Map([['team-2', ['Bob Petit']]]))).toContain('Bob Petit');
+  });
+
+  it('shows none when the tournament hides them', () => {
+    expect(render(new Map())).not.toContain('Bob Petit');
   });
 });
