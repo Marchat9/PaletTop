@@ -23,6 +23,13 @@ export const MIN_TEAMS_TO_START = 2;
 export const PDF_NOTE =
   "Les PDF ne contiennent que les matchs déjà joués. Les matchs pas encore saisis n'y figurent pas.";
 
+/** « Lancer … » button of the knockout rounds, by the label the plan gives them. */
+const KNOCKOUT_LAUNCH_LABELS: Record<string, string> = {
+  'Quarts de finale': 'Lancer les quarts de finale',
+  'Demi-finales': 'Lancer les demi-finales',
+  Finale: 'Lancer la finale',
+};
+
 /**
  * The « Prochaine étape » card of the tournament admin: one big action for the current step
  * (prepare, play the rounds, finish, over) and the other possible actions underneath. It only
@@ -114,7 +121,11 @@ export class TournamentNextStep {
   });
   public readonly nextRoundLabel = computed(() => {
     const next = this.nextRoundNumber();
-    return next ? `Lancer le round ${next}` : 'Lancer le round suivant';
+    if (!next) {
+      return 'Lancer le round suivant';
+    }
+    const planned = this.tournament()?.plan?.rounds.find((round) => round.number === next);
+    return (planned && KNOCKOUT_LAUNCH_LABELS[planned.label]) || `Lancer le round ${next}`;
   });
   public readonly playTitle = computed(() => {
     const round = this.currentRound();
@@ -148,9 +159,13 @@ export class TournamentNextStep {
       : `Il reste ${matches}. Quand tout est saisi et validé, ce bouton devient doré.`;
   });
 
-  /** Up-down round limit set by the admin, or null (no limit, or another mode). */
+  /** Number of rounds of the tournament: the plan's for a structured one, the admin's for an up-down; null when open-ended. */
   private readonly roundLimit = computed<Nullable<number>>(() => {
-    const configuration = this.tournament()?.configuration;
+    const tournament = this.tournament();
+    if (tournament?.plan?.totalRounds) {
+      return tournament.plan.totalRounds;
+    }
+    const configuration = tournament?.configuration;
     if (configuration?.competitionMode !== 'up_down') {
       return null;
     }

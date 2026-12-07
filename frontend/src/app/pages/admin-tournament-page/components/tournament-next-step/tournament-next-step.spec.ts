@@ -288,6 +288,47 @@ describe('TournamentNextStep', () => {
     });
   });
 
+  describe('play in a structured tournament', () => {
+    const plan = {
+      totalRounds: 5,
+      rounds: [
+        { number: 1, kind: 'qualifying', label: 'Phase qualificative 1/2' },
+        { number: 2, kind: 'qualifying', label: 'Phase qualificative 2/2' },
+        { number: 3, kind: 'elimination', label: 'Quarts de finale' },
+        { number: 4, kind: 'elimination', label: 'Demi-finales' },
+        { number: 5, kind: 'elimination', label: 'Finale' },
+      ],
+    };
+    const structured = () =>
+      active({
+        configuration: { maxTeamCapacity: 16, competitionMode: 'structured' },
+        plan,
+      } as unknown as Partial<TournamentDto>);
+
+    it.each([
+      [2, 'Lancer le round 2'],
+      [3, 'Lancer les quarts de finale'],
+      [4, 'Lancer les demi-finales'],
+      [5, 'Lancer la finale'],
+    ])('names the button of the round %i after its phase', (nextRoundNumber, label) => {
+      const { host } = setup(structured(), { nextRoundNumber, canGenerateNext: true });
+
+      expect(has(host, label)).toBe(true);
+    });
+
+    it('offers no next round while the final is played, only « Terminer le tournoi »', () => {
+      const { host } = setup(structured(), {
+        nextRoundNumber: 6,
+        canGenerateNext: false,
+        canFinish: false,
+        unscoredCount: 1,
+      });
+
+      expect(has(host, 'Lancer')).toBe(false);
+      expect(find(host, 'Terminer le tournoi')?.disabled).toBe(true);
+    });
+  });
+
   describe('finish (last round done)', () => {
     it('offers « Terminer le tournoi » as the main action and no next round', () => {
       const { fixture, host } = setup(active(), {
