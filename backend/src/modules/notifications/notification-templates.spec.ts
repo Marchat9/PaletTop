@@ -68,10 +68,48 @@ describe('renderNotification', () => {
             next: 6,
             ip: '1.2.3.4',
         });
-        expect(text).toContain('modifié : max_consolation_count');
-        expect(text).toContain('Avant : 4');
-        expect(text).toContain('Après : 6');
-        expect(text).toContain('1.2.3.4');
+        expect(text).toBe(
+            ['⚙️ Réglage modifié : max_consolation_count', ' • 4 → 6', 'IP : 1.2.3.4'].join('\n'),
+        );
+    });
+
+    it('lists only the keys of a setting that changed, one per line and without JSON', () => {
+        const text = renderNotification({
+            type: NotificationEventType.APP_SETTING_CHANGED,
+            key: 'notifications',
+            action: 'update',
+            previous: {
+                tournament_created: true,
+                backend_started: true,
+                cleanup: { enabled: true },
+            },
+            next: { tournament_created: false, backend_started: true, cleanup: { enabled: false } },
+        });
+        expect(text).toBe(
+            [
+                '⚙️ Réglage modifié : notifications',
+                ' • tournament_created : true → false',
+                ' • cleanup.enabled : true → false',
+            ].join('\n'),
+        );
+    });
+
+    it('writes a list as words and says when nothing changed', () => {
+        const base = {
+            type: NotificationEventType.APP_SETTING_CHANGED as const,
+            key: 'score_calculations_by_mode',
+            action: 'reset' as const,
+        };
+        expect(
+            renderNotification({
+                ...base,
+                previous: { standard: ['a'] },
+                next: { standard: ['a', 'b'] },
+            }),
+        ).toContain(' • standard : a → a, b');
+        expect(renderNotification({ ...base, previous: { x: 1 }, next: { x: 1 } })).toContain(
+            'aucun changement',
+        );
     });
 
     it('keeps the log sum-up of a cleanup as the title, then what was deleted', () => {

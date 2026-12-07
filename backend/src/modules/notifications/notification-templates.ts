@@ -21,7 +21,8 @@ const ENTITY_LABELS: Record<AdminEntity, string> = {
     training: "club d'entraînement",
 };
 
-const MAX_VALUE_LENGTH = 500;
+const MAX_VALUE_LENGTH = 200;
+const MAX_CHANGED_LINES = 20;
 
 // ========= Formatting =========
 
@@ -53,8 +54,47 @@ function plural(count: number, one: string, many: string): string {
 }
 
 function shorten(value: unknown): string {
-    const json = JSON.stringify(value) ?? 'undefined';
-    return json.length > MAX_VALUE_LENGTH ? `${json.slice(0, MAX_VALUE_LENGTH)}…` : json;
+    const text = describeValue(value);
+    return text.length > MAX_VALUE_LENGTH ? `${text.slice(0, MAX_VALUE_LENGTH)}…` : text;
+}
+
+/** A value as a person reads it: no JSON, a list as « a, b ». */
+function describeValue(value: unknown): string {
+    if (value === null || value === undefined) return 'aucune';
+    if (Array.isArray(value)) return value.length ? value.map(describeValue).join(', ') : 'vide';
+    if (typeof value === 'object') return JSON.stringify(value);
+    return String(value);
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Every leaf of a setting value by its path (« cron.enabled »); a flat value is its own leaf. */
+function flatten(value: unknown, path = ''): Map<string, unknown> {
+    if (!isPlainObject(value)) return new Map([[path, value]]);
+    const leaves = new Map<string, unknown>();
+    for (const [key, child] of Object.entries(value)) {
+        for (const [childPath, leaf] of flatten(child, path ? `${path}.${key}` : key)) {
+            leaves.set(childPath, leaf);
+        }
+    }
+    return leaves;
+}
+
+/** One line per leaf that changed: « • path : before → after ». */
+function changedLines(previous: unknown, next: unknown): string[] {
+    const before = flatten(previous);
+    const after = flatten(next);
+    const paths = new Set([...before.keys(), ...after.keys()]);
+    const lines: string[] = [];
+    for (const path of paths) {
+        const from = describeValue(before.get(path));
+        const to = describeValue(after.get(path));
+        if (from === to) continue;
+        lines.push(` • ${path ? `${path} : ` : ''}${shorten(from)} → ${shorten(to)}`);
+    }
+    return lines;
 }
 
 // ========= Templates =========
@@ -102,10 +142,13 @@ function renderCleanup(event: CleanupDeletedEvent): string {
 
 function renderSettingChanged(event: AppSettingChangedEvent): string {
     const action = event.action === 'reset' ? 'réinitialisé' : 'modifié';
+    const lines = changedLines(event.previous, event.next);
+    const shown = lines.slice(0, MAX_CHANGED_LINES);
+    const hidden = lines.length - shown.length;
     return [
         `⚙️ Réglage ${action} : ${event.key}`,
-        `Avant : ${shorten(event.previous)}`,
-        `Après : ${shorten(event.next)}`,
+        ...(shown.length ? shown : [' • aucun changement']),
+        ...(hidden > 0 ? [` … et ${hidden} autre(s)`] : []),
         ...(event.ip ? [`IP : ${event.ip}`] : []),
     ].join('\n');
 }
