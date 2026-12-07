@@ -94,12 +94,10 @@ function renderLogin(event: SuperAdminLoginEvent): string {
     }
 }
 
+/** The lines are the job's own log: a sum-up first, then what was deleted and why. */
 function renderCleanup(event: CleanupDeletedEvent): string {
-    const title =
-        event.scope === 'tournaments'
-            ? '🧹 Nettoyage automatique des tournois'
-            : "🧹 Nettoyage des sessions d'entraînement vides";
-    return [title, ...event.lines].join('\n');
+    const [summary, ...details] = event.lines;
+    return [`🧹 ${summary}`, ...details].join('\n');
 }
 
 function renderSettingChanged(event: AppSettingChangedEvent): string {

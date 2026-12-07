@@ -74,6 +74,17 @@ describe('renderNotification', () => {
         expect(text).toContain('1.2.3.4');
     });
 
+    it('keeps the log sum-up of a cleanup as the title, then what was deleted', () => {
+        const text = renderNotification({
+            type: NotificationEventType.CLEANUP_DELETED,
+            scope: 'tournaments',
+            lines: ['Nettoyage des tournois : 1 tournoi(s) supprimé(s)', '  Terminé · Open (OPEN)'],
+        });
+        expect(text).toBe(
+            '🧹 Nettoyage des tournois : 1 tournoi(s) supprimé(s)\n  Terminé · Open (OPEN)',
+        );
+    });
+
     it('lists the names of what the super-admin deleted', () => {
         const text = renderNotification({
             type: NotificationEventType.ENTITY_DELETED,

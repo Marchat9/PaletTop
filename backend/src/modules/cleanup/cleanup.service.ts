@@ -1,3 +1,5 @@
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { Subscription } from 'rxjs';
@@ -26,6 +28,7 @@ export class CleanupService implements OnModuleInit, OnModuleDestroy {
         private readonly appSettingsService: AppSettingsService,
         private readonly schedulerRegistry: SchedulerRegistry,
         private readonly tournamentRepo: TournamentRepository,
+        private readonly notifications: NotificationService,
     ) {}
 
     async onModuleInit(): Promise<void> {
@@ -96,8 +99,16 @@ export class CleanupService implements OnModuleInit, OnModuleDestroy {
             });
         }
 
-        for (const line of tournamentCleanupLogLines(groups)) {
+        const lines = tournamentCleanupLogLines(groups);
+        for (const line of lines) {
             this.logger.log(line);
+        }
+        if (groups.some((group) => group.tournaments.length)) {
+            this.notifications.publish({
+                type: NotificationEventType.CLEANUP_DELETED,
+                scope: 'tournaments',
+                lines,
+            });
         }
     }
 

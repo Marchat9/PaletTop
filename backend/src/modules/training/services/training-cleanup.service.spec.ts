@@ -1,3 +1,4 @@
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
 import { describe, expect, it, vi } from 'vitest';
 import { TrainingSession } from 'src/entities/training-session.entity';
 import { TrainingCleanupService } from './training-cleanup.service';
@@ -22,13 +23,16 @@ function makeService(empty: Partial<TrainingSession>[], enabled = true) {
             return { unsubscribe: vi.fn() };
         }),
     };
+    const publish = vi.fn();
     const service = new TrainingCleanupService(
         appSettingsService as never,
         schedulerRegistry as never,
         sessionRepo as never,
+        { publish } as never,
     );
     return {
         service,
+        publish,
         sessionRepo,
         schedulerRegistry,
         emitChange: (value: unknown) => watcher?.(value),
@@ -46,6 +50,23 @@ describe('TrainingCleanupService', () => {
 
         expect(sessionRepo.findClosedWithoutParticipantOrRound).toHaveBeenCalledWith(7);
         expect(sessionRepo.deleteMany).toHaveBeenCalledWith(['s1', 's2']);
+    });
+
+    it('tells the super-admin about the sessions it deleted, and only then', async () => {
+        const deleted = makeService([
+            { id: 's1', code: '123456', date: new Date('2026-11-12T19:00:00Z') },
+        ]);
+        await deleted.service.runCleanup();
+        expect(deleted.publish).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: NotificationEventType.CLEANUP_DELETED,
+                scope: 'training_sessions',
+            }),
+        );
+
+        const nothing = makeService([]);
+        await nothing.service.runCleanup();
+        expect(nothing.publish).not.toHaveBeenCalled();
     });
 
     it('deletes nothing when there is no such session', async () => {
