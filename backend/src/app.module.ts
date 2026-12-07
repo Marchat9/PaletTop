@@ -18,6 +18,7 @@ import { SuperAdminModule } from './modules/super-admin/super-admin.module';
 import { HealthModule } from './modules/health/health.module';
 import { TrainingModule } from './modules/training/training.module';
 import { AdminPasswordModule } from './modules/admin-password/admin-password.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 
 @Module({
     imports: [
@@ -43,6 +44,7 @@ import { AdminPasswordModule } from './modules/admin-password/admin-password.mod
             },
         ]),
         AppSettingsModule,
+        NotificationsModule,
         TournamentsModule,
         RealtimeModule,
         CleanupModule,

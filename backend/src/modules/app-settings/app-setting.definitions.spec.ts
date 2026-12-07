@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AppSettingKey, AppSettingScope } from 'src/enum/app-setting.enum';
+import { defaultNotificationSwitches } from 'src/modules/notifications/notification-event.types';
 import {
     APP_SETTING_DEFINITIONS,
     isValidCronExpression,
@@ -8,6 +9,7 @@ import {
     validateCleanupConfig,
     validateLevelHistoryDepth,
     validateMaxConsolationCount,
+    validateNotificationSwitches,
     validateRecommendedOptions,
     validateScoreCalculationsByMode,
     validateTrainingAutoCloseConfig,
@@ -237,5 +239,33 @@ describe('recommended options', () => {
             validateRecommendedOptions({ scoreCalculation: null, pairingMode: null }),
         ).toHaveLength(1);
         expect(validateRecommendedOptions('dutch')).not.toEqual([]);
+    });
+});
+
+describe('notification switches', () => {
+    it('are all on by default and valid', () => {
+        const defaults = defaultNotificationSwitches();
+        expect(Object.values(defaults).every((on) => on)).toBe(true);
+        expect(validateNotificationSwitches(defaults)).toEqual([]);
+    });
+
+    it('rejects a non-boolean, an unknown key or a missing one', () => {
+        const valid = defaultNotificationSwitches();
+        expect(validateNotificationSwitches({ ...valid, tournament_created: 'yes' })).toHaveLength(
+            1,
+        );
+        expect(validateNotificationSwitches({ ...valid, extra: true })).toHaveLength(1);
+        const { tournament_started: _removed, ...incomplete } = valid;
+        expect(validateNotificationSwitches(incomplete)).toHaveLength(1);
+        expect(validateNotificationSwitches(null)).not.toEqual([]);
+    });
+
+    it('cannot switch the app setting change notification off', () => {
+        expect(
+            validateNotificationSwitches({
+                ...defaultNotificationSwitches(),
+                app_setting_changed: false,
+            }),
+        ).toHaveLength(1);
     });
 });
