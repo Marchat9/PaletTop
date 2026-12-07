@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { initializeTransactionalContext, StorageDriver } from 'typeorm-transactional';
 import { AppModule } from './app.module';
+import { notifyStartupFailure } from './modules/notifications/startup-failure.notifier';
 import { corsOrigin } from './utils/cors-origin.util';
 
 async function bootstrap(): Promise<void> {
@@ -11,6 +12,9 @@ async function bootstrap(): Promise<void> {
 
     const app = await NestFactory.create<NestExpressApplication>(AppModule, {
         cors: { origin: corsOrigin() },
+        // Nest would otherwise exit by itself when the init fails (a migration, the database):
+        // the catch below, which tells the super-admin, would never run.
+        abortOnError: false,
     });
 
     app.useBodyParser('json', { limit: '2mb' });
@@ -26,7 +30,9 @@ async function bootstrap(): Promise<void> {
     await app.listen(process.env.PORT ? Number(process.env.PORT) : 3000);
 }
 
-bootstrap().catch((error: unknown) => {
+bootstrap().catch(async (error: unknown) => {
     console.error('Bootstrap error', error);
+    // Awaited before exiting, or the message would never leave.
+    await notifyStartupFailure(error);
     process.exit(1);
 });

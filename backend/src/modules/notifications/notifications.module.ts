@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { readTelegramConfig } from 'src/config/telegram.config';
+import { BackendStartedNotifier } from './backend-started.notifier';
 import { TelegramChannel } from './channels/telegram.channel';
 import { NOTIFICATION_CHANNELS, NotificationChannel } from './notification-channel';
 import { DEFAULT_NOTIFICATION_POLICIES, NOTIFICATION_POLICIES } from './notification-policy';
@@ -10,6 +11,7 @@ import { NotificationService } from './notification.service';
 @Module({
     providers: [
         NotificationService,
+        BackendStartedNotifier,
         {
             provide: NOTIFICATION_CHANNELS,
             useFactory: (): NotificationChannel[] => [

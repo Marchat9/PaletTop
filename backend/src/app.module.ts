@@ -4,7 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { addTransactionalDataSource } from 'typeorm-transactional';
+import { addTransactionalDataSource, deleteDataSourceByName } from 'typeorm-transactional';
 import { DataSource } from 'typeorm';
 import { HttpThrottlerGuard } from './utils/http-throttler.guard';
 import { getTypeOrmConfig } from './database/typeorm.config';
@@ -29,9 +29,14 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
         AdminPasswordModule,
         TypeOrmModule.forRootAsync({
             useFactory: getTypeOrmConfig,
-            // Registers the data source so @Transactional() methods share one transaction.
-            dataSourceFactory: async (options) =>
-                addTransactionalDataSource(new DataSource(options!)),
+            // Registers the data source so @Transactional() methods share one transaction. Nest calls
+            // the factory again to retry a failed connection or migration: the previous attempt's
+            // registration is dropped first, or the retry would fail with « already added » and
+            // hide the real error.
+            dataSourceFactory: async (options) => {
+                deleteDataSourceByName('default');
+                return addTransactionalDataSource(new DataSource(options!));
+            },
         }),
         ScheduleModule.forRoot(),
         // Only a floor against automated hammering (e.g. guessing 4-digit participant codes): the
