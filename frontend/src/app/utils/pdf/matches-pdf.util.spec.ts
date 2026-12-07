@@ -95,3 +95,40 @@ describe('buildMatchesPdf', () => {
     expect(matchesPdfFileName(TOURNAMENT)).toBe('matchs-open-de-vannes.pdf');
   });
 });
+
+describe('matches PDF player names', () => {
+  const document = (showPlayers: boolean) => {
+    const tournament = {
+      name: 'Open',
+      code: 'OPEN',
+      configuration: { showPlayers },
+      teams: [
+        { id: 'a', name: 'Les As', players: [{ name: 'Ana' }, { name: 'Abel' }] },
+        { id: 'b', name: 'Les Rois', players: [{ name: 'Bob' }] },
+      ],
+    } as never;
+    const match = {
+      isBye: false,
+      scoreA: 13,
+      scoreB: 7,
+      plateNumber: 1,
+      teamA: { id: 'a', name: 'Les As' },
+      teamB: { id: 'b', name: 'Les Rois' },
+    } as never;
+    const bye = { isBye: true, teamA: { id: 'b', name: 'Les Rois' } } as never;
+    const rounds = [
+      { sessionNumber: 1, label: 'Partie 1', groups: [{ label: null, matches: [match, bye] }] },
+    ];
+    return JSON.stringify(buildMatchesPdf(tournament, rounds, 'https://palettop.fr').content);
+  };
+
+  it('prints them under each team, byes included', () => {
+    expect(document(true)).toContain('Ana · Abel');
+    expect(document(true).match(/\\nBob/g)).toHaveLength(2);
+  });
+
+  it('prints none when the tournament hides them', () => {
+    expect(document(false)).not.toContain('Ana');
+    expect(document(false)).not.toContain('Bob');
+  });
+});

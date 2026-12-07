@@ -1,3 +1,5 @@
+import { TeamRosters } from 'src/app/models/team-roster.model';
+import { rostersOfTournament } from 'src/app/utils/team-roster.util';
 import type {
   Content,
   CustomTableLayout,
@@ -16,6 +18,7 @@ import {
   PDF_STYLES,
   PDF_TABLE_LAYOUT,
   pdfFileSlug,
+  pdfTeamCell,
 } from './tournament-pdf.util';
 
 // Capacities in single-line rows (9pt text): the first page also holds the tournament header.
@@ -25,6 +28,8 @@ export const RANKING_PAGE_ROWS = 40;
 /** A wrapped name adds a line of text, not a whole row (paddings and borders are shared). */
 const EXTRA_LINE_WEIGHT = 0.65;
 const COLUMN_GAP = 12;
+/** Player names are printed smaller than the team name: a few more characters fit on a line. */
+const PLAYER_CHARS_RATIO = 1.1;
 
 interface RankingPdfStat {
   label: string;
@@ -71,9 +76,16 @@ function rankingPdfMode(scoreCalculation: ScoreCalculation | undefined): Ranking
   }
 }
 
-function rowWeight(entry: GlobalRankingEntry, nameCharsPerLine: number): number {
+function rowWeight(
+  entry: GlobalRankingEntry,
+  nameCharsPerLine: number,
+  rosters: TeamRosters,
+): number {
   const name = teamDisplayName({ number: entry.teamNumber, name: entry.teamName });
-  const lines = Math.max(1, Math.ceil(name.length / nameCharsPerLine));
+  const players = rosters.get(entry.teamId)?.join(' · ') ?? '';
+  const lines =
+    Math.max(1, Math.ceil(name.length / nameCharsPerLine)) +
+    Math.ceil(players.length / (nameCharsPerLine * PLAYER_CHARS_RATIO));
   return 1 + (lines - 1) * EXTRA_LINE_WEIGHT;
 }
 
@@ -84,8 +96,9 @@ function rowWeight(entry: GlobalRankingEntry, nameCharsPerLine: number): number 
 export function paginateRanking(
   entries: GlobalRankingEntry[],
   nameCharsPerLine: number,
+  rosters: TeamRosters = new Map(),
 ): GlobalRankingEntry[][][] {
-  const weights = entries.map((entry) => rowWeight(entry, nameCharsPerLine));
+  const weights = entries.map((entry) => rowWeight(entry, nameCharsPerLine, rosters));
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   if (total <= RANKING_FIRST_PAGE_ROWS) {
     return [[entries]];
@@ -128,6 +141,7 @@ function rankingTable(
   entries: GlobalRankingEntry[],
   mode: RankingPdfMode,
   compact: boolean,
+  rosters: TeamRosters,
 ): Content {
   const header: TableCell[] = [
     { text: '#', style: 'tableHeader' },
@@ -140,10 +154,11 @@ function rankingTable(
   ];
   const rows: TableCell[][] = entries.map((entry) => [
     { text: `${entry.rank}`, bold: entry.rank <= 3 },
-    {
-      text: teamDisplayName({ number: entry.teamNumber, name: entry.teamName }),
-      bold: entry.rank <= 3,
-    },
+    pdfTeamCell(
+      teamDisplayName({ number: entry.teamNumber, name: entry.teamName }),
+      rosters.get(entry.teamId),
+      { bold: entry.rank <= 3 },
+    ),
     ...mode.stats.map((stat) => ({ text: stat.value(entry), alignment: 'right' as const })),
   ]);
 
@@ -170,16 +185,17 @@ export function buildRankingPdf(
   appUrl: string,
 ): TDocumentDefinitions {
   const mode = rankingPdfMode(tournament.configuration.scoreCalculation);
-  const pages = paginateRanking(ranking, mode.nameCharsPerLine);
+  const rosters = rostersOfTournament(tournament);
+  const pages = paginateRanking(ranking, mode.nameCharsPerLine, rosters);
   const singleColumn = pages.length === 1 && pages[0].length === 1;
 
   const body: Content[] = singleColumn
-    ? [rankingTable(ranking, mode, false)]
+    ? [rankingTable(ranking, mode, false, rosters)]
     : pages.map((columns, index) => ({
         columnGap: COLUMN_GAP,
         pageBreak: index > 0 ? 'before' : undefined,
         columns: [0, 1].map((side) =>
-          columns[side] ? rankingTable(columns[side], mode, true) : { text: '' },
+          columns[side] ? rankingTable(columns[side], mode, true, rosters) : { text: '' },
         ),
       }));
 

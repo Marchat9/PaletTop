@@ -12,9 +12,9 @@ export function rostersOfTournament(tournament: Nullable<TournamentDto>): TeamRo
     return new Map();
   }
   return toTeamRosters(
-    tournament.teams.map((team) => ({
+    (tournament.teams ?? []).map((team) => ({
       teamId: team.id,
-      players: team.players.map((player) => player.name),
+      players: (team.players ?? []).map((player) => player.name),
     })),
   );
 }
