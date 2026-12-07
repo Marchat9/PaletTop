@@ -145,3 +145,45 @@ describe('buildRankingPdf', () => {
     );
   });
 });
+
+describe('ranking PDF player names', () => {
+  const team = (id: string, count: number) => ({
+    id,
+    name: id,
+    players: Array.from({ length: count }, (_, i) => ({ id: `${id}-${i}`, name: `Joueur ${i}` })),
+  });
+
+  function withTeams(showPlayers: boolean): TournamentDto {
+    const base = tournament('victory_goal_average');
+    return {
+      ...base,
+      configuration: { ...base.configuration, showPlayers },
+      teams: [team('team-1', 2)],
+    };
+  }
+
+  it('prints them under the team name', () => {
+    const document = buildRankingPdf(withTeams(true), entries(1), APP_URL);
+    expect(JSON.stringify(document.content)).toContain('Joueur 0 · Joueur 1');
+  });
+
+  it('prints none when the tournament hides them', () => {
+    const document = buildRankingPdf(withTeams(false), entries(1), APP_URL);
+    expect(JSON.stringify(document.content)).not.toContain('Joueur 0');
+  });
+
+  it('takes the lines of big teams into account to fill the pages', () => {
+    const ranking = entries(80);
+    const rosters = new Map(
+      ranking.map((entry) => [entry.teamId, team(entry.teamId, 12).players.map((p) => p.name)]),
+    );
+    const pages = paginateRanking(ranking, 18, rosters);
+
+    expect(pages.length).toBeGreaterThan(paginateRanking(ranking, 18).length);
+    // A 12-player team takes at least five rows of height.
+    pages
+      .flat()
+      .forEach((column) => expect(column.length * 5).toBeLessThanOrEqual(RANKING_PAGE_ROWS));
+    expect(pages.flat(2)).toEqual(ranking);
+  });
+});
