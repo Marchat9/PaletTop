@@ -1,3 +1,4 @@
+import { TeamPlayers } from 'src/app/shared/team-players/team-players';
 import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -34,6 +35,7 @@ const EMPTY_TABLE: LeaderboardTable = { nameLabel: '', columns: [], rows: [], le
 @Component({
   selector: 'app-leaderboard',
   imports: [
+    TeamPlayers,
     CardCollapsible,
     Icon,
     InlineNotice,
@@ -91,6 +93,7 @@ export class Leaderboard {
   protected readonly rowRem = LEADERBOARD_ROW_REM;
   protected readonly headRem = LEADERBOARD_HEAD_REM;
 
+  readonly hasPlayers = computed(() => this.table().rows.some((row) => !!row.players?.length));
   protected readonly hasRows = computed(() => this.table().rows.length > 0);
 
   protected readonly podium = computed<PodiumStepView[]>(() => {

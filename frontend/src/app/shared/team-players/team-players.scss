@@ -1,0 +1,21 @@
+:host {
+  display: block;
+  min-width: 0;
+  color: var(--color-on-surface-variant);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.line {
+  display: block;
+}
+
+.inline {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--team-players-lines, 2);
+  line-clamp: var(--team-players-lines, 2);
+  overflow: hidden;
+}

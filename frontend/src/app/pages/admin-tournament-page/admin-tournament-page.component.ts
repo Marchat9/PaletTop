@@ -1,3 +1,4 @@
+import { rostersOfTournament } from 'src/app/utils/team-roster.util';
 import { UpDownTournamentConfig } from 'src/app/models/tournament-configuration-detail.model';
 import { LaunchChoice, TournamentPlan } from 'src/app/models/tournament-plan.model';
 import {
@@ -178,10 +179,12 @@ export class AdminTournamentPageComponent implements OnInit {
   public readonly rankingLoading = computed(
     () => !this.ranking() && this.store.selectSignal(selectRankingIsLoading)(),
   );
+  private readonly rosters = computed(() => rostersOfTournament(this.tournament()));
   public readonly rankingTable = computed(() =>
     toTournamentLeaderboard(
       this.ranking() ?? [],
       this.tournament()?.configuration?.scoreCalculation ?? 'victory_goal_average',
+      this.rosters(),
     ),
   );
 
@@ -230,7 +233,7 @@ export class AdminTournamentPageComponent implements OnInit {
     this.isActive() ? (this.currentSession()?.sessionNumber ?? null) : null,
   );
   public readonly currentRoundGroups = computed(() =>
-    toTournamentAdminMatchGroups(this.currentSession()?.matches ?? []),
+    toTournamentAdminMatchGroups(this.currentSession()?.matches ?? [], this.rosters()),
   );
   /** The plan of a structured tournament as the server froze it: never recomputed here. */
   public readonly parcoursPlan = computed(() => this.tournament()?.plan ?? null);
@@ -289,6 +292,7 @@ export class AdminTournamentPageComponent implements OnInit {
       tournament?.configuration?.competitionMode ?? 'standard',
       this.canEditRoundsHistory(),
       tournament?.configuration?.competitionConfiguration as UpDownTournamentConfig | undefined,
+      this.rosters(),
     );
   });
 

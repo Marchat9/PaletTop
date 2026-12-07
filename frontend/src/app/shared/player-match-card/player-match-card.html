@@ -11,11 +11,17 @@
         {{ resultLabel() }}
       </p>
       <div class="result">
-        <span class="result__team result__team--my">{{ currentMatch.myLabel }}</span>
+        <span class="result__team result__team--my">
+          {{ currentMatch.myLabel }}
+          <app-team-players [players]="currentMatch.myPlayers" [stacked]="true" />
+        </span>
         <span class="result__score">
           {{ currentMatch.myScore }} – {{ currentMatch.opponentScore }}
         </span>
-        <span class="result__team">{{ currentMatch.opponentLabel }}</span>
+        <span class="result__team">
+          {{ currentMatch.opponentLabel }}
+          <app-team-players [players]="currentMatch.opponentPlayers" [stacked]="true" />
+        </span>
       </div>
       <div class="wait" role="status">
         <app-icon name="hourglass_top" />
@@ -47,6 +53,7 @@
         <div class="match-card__teams">
           <div class="team-block team-block--my">
             <span class="team-block__name">{{ currentMatch.myLabel }}</span>
+            <app-team-players [players]="currentMatch.myPlayers" [stacked]="true" />
             <span class="team-block__you me-badge">vous</span>
           </div>
 
@@ -70,6 +77,7 @@
 
           <div class="team-block team-block--opponent">
             <span class="team-block__name">{{ currentMatch.opponentLabel }}</span>
+            <app-team-players [players]="currentMatch.opponentPlayers" [stacked]="true" />
             <span class="team-block__you">adversaire</span>
           </div>
         </div>

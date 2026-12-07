@@ -201,3 +201,29 @@ describe('AdminMatchRow', () => {
     expect(root.querySelector('.bye-badge')?.textContent?.trim()).toBe('Au repos ce round');
   });
 });
+
+describe('AdminMatchRow player names', () => {
+  it('shows them under each team', () => {
+    const fixture = TestBed.createComponent(AdminMatchRow);
+    fixture.componentRef.setInput('match', {
+      id: 'm1',
+      status: 'ONGOING',
+      isBye: false,
+      plateNumber: 1,
+      teamA: 'Les As',
+      teamB: 'Les Rois',
+      playersA: ['Ana'],
+      playersB: ['Bob'],
+      scoreA: 0,
+      scoreB: 0,
+      startedAt: null,
+      finishedAt: null,
+    });
+    fixture.componentRef.setInput('pointsPerGame', 13);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    expect(root.querySelector('.team-a')?.textContent).toContain('Ana');
+    expect(root.querySelector('.team-b')?.textContent).toContain('Bob');
+  });
+});

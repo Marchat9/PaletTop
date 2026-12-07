@@ -1,3 +1,4 @@
+import { TeamPlayers } from 'src/app/shared/team-players/team-players';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -38,6 +39,7 @@ const DEFAULT_VALIDATION_TEXTS: PlayerValidationTexts = {
 @Component({
   selector: 'app-player-match-card',
   imports: [
+    TeamPlayers,
     Button,
     ScoreNumber,
     InputText,

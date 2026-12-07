@@ -7,7 +7,10 @@
   </div>
 
   <div class="team-line">
-    <span class="team">{{ match.teamA }}</span>
+    <span class="team">
+      {{ match.teamA }}
+      <app-team-players [players]="match.playersA" />
+    </span>
     <app-score-stepper
       size="large"
       [value]="draftScoreA()"
@@ -18,7 +21,10 @@
   </div>
 
   <div class="team-line">
-    <span class="team">{{ match.teamB }}</span>
+    <span class="team">
+      {{ match.teamB }}
+      <app-team-players [players]="match.playersB" />
+    </span>
     <app-score-stepper
       size="large"
       [value]="draftScoreB()"

@@ -1,3 +1,4 @@
+import { TeamRosters } from 'src/app/models/team-roster.model';
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
 import { teamDisplayName } from 'src/app/utils/team-label.util';
 import {
@@ -149,6 +150,7 @@ function tournamentLayout(scoreCalculation: ScoreCalculation): TournamentLayout 
 export function toTournamentLeaderboard(
   ranking: GlobalRankingEntry[],
   scoreCalculation: ScoreCalculation,
+  rosters: TeamRosters = new Map(),
 ): LeaderboardTable {
   const layout = tournamentLayout(scoreCalculation);
   return {
@@ -161,6 +163,7 @@ export function toTournamentLeaderboard(
         id: entry.teamId,
         rank: entry.rank,
         name: teamDisplayName({ number: entry.teamNumber, name: entry.teamName }),
+        players: rosters.get(entry.teamId),
         cells: layout.cells(entry),
         summary: layout.summary(entry),
         section: entry.sectionLabel ?? null,

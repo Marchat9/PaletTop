@@ -259,3 +259,24 @@ describe('PlayerMatchCard', () => {
     expect(element(fixture).querySelector('.match-card-empty--celebration')).not.toBeNull();
   });
 });
+
+describe('PlayerMatchCard player names', () => {
+  const match = (overrides: Partial<PlayerMatchView> = {}) =>
+    buildMatch({
+      myPlayers: ['Ana', 'Abel'],
+      opponentPlayers: ['Bob', 'Brice'],
+      ...overrides,
+    });
+
+  it('lists them under both teams', () => {
+    const text = element(setup(match())).textContent ?? '';
+    ['Ana', 'Abel', 'Bob', 'Brice'].forEach((name) => expect(text).toContain(name));
+  });
+
+  it('keeps them on the folded result', () => {
+    const fixture = setup(match({ status: 'VALIDATED' }), {
+      validatedCopy: { title: 'Attente', message: 'Rien à faire.' },
+    });
+    expect(element(fixture).querySelector('.result')?.textContent).toContain('Brice');
+  });
+});

@@ -1,3 +1,4 @@
+import { TeamRosters } from 'src/app/models/team-roster.model';
 import { AdminMatchGroup, AdminMatchView } from 'src/app/models/admin-match.model';
 import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { MatchPoolGroup, SessionMatchDto } from 'src/app/models/matches-session.model';
@@ -36,7 +37,10 @@ export function computeMatchGroups(matches: SessionMatchDto[]): MatchPoolGroup[]
   return isSinglePool ? [{ ...groups[0], label: null }] : groups;
 }
 
-export function toAdminMatchView(match: SessionMatchDto): AdminMatchView {
+export function toAdminMatchView(
+  match: SessionMatchDto,
+  rosters: TeamRosters = new Map(),
+): AdminMatchView {
   return {
     id: match.id,
     status: match.status,
@@ -45,6 +49,8 @@ export function toAdminMatchView(match: SessionMatchDto): AdminMatchView {
     plateNumber: match.plateNumber,
     teamA: teamDisplayName(match.teamA),
     teamB: match.teamB ? teamDisplayName(match.teamB) : null,
+    playersA: rosters.get(match.teamA.id),
+    playersB: match.teamB ? rosters.get(match.teamB.id) : undefined,
     scoreA: match.scoreA,
     scoreB: match.scoreB,
     targetScore: match.targetScore ?? null,
@@ -54,10 +60,13 @@ export function toAdminMatchView(match: SessionMatchDto): AdminMatchView {
 }
 
 /** Matches of a tournament round, by pool or bracket. */
-export function toTournamentAdminMatchGroups(matches: SessionMatchDto[]): AdminMatchGroup[] {
+export function toTournamentAdminMatchGroups(
+  matches: SessionMatchDto[],
+  rosters: TeamRosters = new Map(),
+): AdminMatchGroup[] {
   return computeMatchGroups(matches).map((group) => ({
     label: group.label,
-    matches: group.matches.map(toAdminMatchView),
+    matches: group.matches.map((match) => toAdminMatchView(match, rosters)),
   }));
 }
 
