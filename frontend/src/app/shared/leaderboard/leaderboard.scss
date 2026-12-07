@@ -273,5 +273,11 @@
     .rank-label-short {
       display: inline;
     }
+
+    // With player names, the name column takes all the width the numbers leave.
+    &.has-players .col-name {
+      width: 100%;
+      max-width: 0;
+    }
   }
 }

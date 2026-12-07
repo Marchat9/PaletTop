@@ -1,6 +1,9 @@
 @if (match().isBye) {
   <div class="match-row is-bye">
-    <span class="team">{{ match().teamA }}</span>
+    <span class="team">
+      {{ match().teamA }}
+      <app-team-players [players]="match().playersA" />
+    </span>
     <span class="bye-badge">{{ byeLabel() }}</span>
   </div>
 } @else if (editing()) {
@@ -16,7 +19,10 @@
         ><span class="plate-number">{{ match().plateNumber }}</span></span
       >
     }
-    <span class="team team-a">{{ match().teamA }}</span>
+    <span class="team team-a">
+      {{ match().teamA }}
+      <app-team-players [players]="match().playersA" />
+    </span>
     <app-score-stepper
       class="score-a"
       [value]="draftScoreA()"
@@ -32,7 +38,10 @@
       [teamName]="match().teamB ?? ''"
       (valueChange)="draftScoreB.set($event)"
     />
-    <span class="team team-b">{{ match().teamB }}</span>
+    <span class="team team-b">
+      {{ match().teamB }}
+      <app-team-players [players]="match().playersB" />
+    </span>
     <div class="edit-actions">
       <button
         type="button"
@@ -77,7 +86,10 @@
       ><span class="plate-number">{{ match().plateNumber }}</span></span
     >
   }
-  <span class="team team-a" [class.winner]="isWinnerA()">{{ match().teamA }}</span>
+  <span class="team team-a" [class.winner]="isWinnerA()">
+    {{ match().teamA }}
+    <app-team-players [players]="match().playersA" />
+  </span>
   @if (liveDot(); as dot) {
     <span class="live-dot" [class]="dot.className" [title]="dot.label"></span>
   }
@@ -88,7 +100,10 @@
   <span class="score score-b" [class.winner]="isWinnerB()" [appAnimateOnChange]="scoreKey()">{{
     match().scoreB
   }}</span>
-  <span class="team team-b" [class.winner]="isWinnerB()">{{ match().teamB }}</span>
+  <span class="team team-b" [class.winner]="isWinnerB()">
+    {{ match().teamB }}
+    <app-team-players [players]="match().playersB" />
+  </span>
   @if (showLiveStatus()) {
     <span class="match-meta">
       <app-status-pill [tone]="statusTone()">

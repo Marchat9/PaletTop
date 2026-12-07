@@ -1,0 +1,9 @@
+@if (names().length > 0) {
+  @if (stacked()) {
+    @for (line of lines(); track $index) {
+      <span class="line">{{ line }}</span>
+    }
+  } @else {
+    <span class="inline" [title]="label()">{{ label() }}</span>
+  }
+}

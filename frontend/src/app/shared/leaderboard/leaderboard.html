@@ -47,7 +47,7 @@
       (fitCountChange)="onFitCount($event)"
     >
       @for (rows of tables(); track $index) {
-        <table class="rank-table">
+        <table class="rank-table" [class.has-players]="hasPlayers()">
           <thead>
             <tr>
               <th class="col-rank" scope="col">
@@ -81,6 +81,7 @@
                   <td class="col-rank">{{ item.row.rankLabel }}</td>
                   <td class="col-name">
                     <span class="max-two-lines">{{ item.row.name }}</span>
+                    <app-team-players [players]="item.row.players" />
                   </td>
                   @for (cell of item.row.cells; track $index) {
                     <td

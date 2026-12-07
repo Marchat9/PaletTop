@@ -24,6 +24,8 @@ export interface LeaderboardRow {
   /** Rank as displayed: « 1= » when shared. */
   rankLabel: string;
   name: string;
+  /** Player names under the team name; absent when they are not shown. */
+  players?: string[];
   /** One cell per column, in the order of the columns. */
   cells: LeaderboardCell[];
   /** The same statistics on a single line, for the podium (« 3 V · 39 · +21 »). */

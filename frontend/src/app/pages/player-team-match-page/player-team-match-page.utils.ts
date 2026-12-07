@@ -1,3 +1,4 @@
+import { TeamRosters } from 'src/app/models/team-roster.model';
 import { MatchHistoryDto, PlayerMatchDto } from 'src/app/models/player-match.model';
 import {
   PlayerMatchResult,
@@ -39,8 +40,13 @@ export function matchTitleOf(status: PlayerMatchStatus): string {
  * Projects the tournament match into the shared view: the player's team becomes "my side", and the
  * plate number acts as the subtitle - except when exempt, where the round places it better.
  */
-export function toPlayerMatchView(match: PlayerMatchDto, teamId: string): PlayerMatchView {
+export function toPlayerMatchView(
+  match: PlayerMatchDto,
+  teamId: string,
+  rosters: TeamRosters = new Map(),
+): PlayerMatchView {
   const iAmTeamA = match.teamA.id === teamId;
+  const opponentId = iAmTeamA ? match.teamB?.id : match.teamA.id;
 
   return {
     id: match.id,
@@ -49,6 +55,8 @@ export function toPlayerMatchView(match: PlayerMatchDto, teamId: string): Player
     byeWin: !!match.byeWin,
     myLabel: iAmTeamA ? teamDisplayName(match.teamA) : teamLabelOrDash(match.teamB),
     opponentLabel: iAmTeamA ? teamLabelOrDash(match.teamB) : teamDisplayName(match.teamA),
+    myPlayers: rosters.get(teamId),
+    opponentPlayers: opponentId ? rosters.get(opponentId) : undefined,
     myScore: iAmTeamA ? match.scoreA : match.scoreB,
     opponentScore: iAmTeamA ? match.scoreB : match.scoreA,
     iAmTeamA,

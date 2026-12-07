@@ -1,3 +1,4 @@
+import { TeamPlayers } from 'src/app/shared/team-players/team-players';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { AdminMatchView } from 'src/app/models/admin-match.model';
@@ -17,7 +18,7 @@ export interface MatchScoreSheetData {
  */
 @Component({
   selector: 'app-match-score-sheet',
-  imports: [Button, ScoreStepper, SwipeToDismissDirective],
+  imports: [TeamPlayers, Button, ScoreStepper, SwipeToDismissDirective],
   templateUrl: './match-score-sheet.html',
   styleUrl: './match-score-sheet.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
