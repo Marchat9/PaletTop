@@ -1,7 +1,7 @@
 import { ExecutionContext, Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { Request } from 'express';
-import { resolveClientIp } from './client-ip.util';
+import { getClientIp } from './client-ip.util';
 
 /**
  * The rate limit is about HTTP requests (guessing participant codes, hammering an endpoint).
@@ -21,6 +21,6 @@ export class HttpThrottlerGuard extends ThrottlerGuard {
     // the players of a tournament would share one quota. The real client IP is used instead,
     // resolved the same way as for the super admin lockout.
     protected getTracker(req: Request): Promise<string> {
-        return Promise.resolve(resolveClientIp(req.headers['cf-connecting-ip'], req.ip));
+        return Promise.resolve(getClientIp(req));
     }
 }

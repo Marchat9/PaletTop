@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
-import { resolveClientIp } from 'src/utils/client-ip.util';
+import { getClientIp } from 'src/utils/client-ip.util';
 import { SuperAdminService } from './super-admin.service';
 
 @Injectable()
@@ -15,7 +15,7 @@ export class SuperAdminAuthGuard implements CanActivate {
             throw new UnauthorizedException('Mot de passe invalide');
         }
 
-        const ip = resolveClientIp(request.headers['cf-connecting-ip'], request.ip);
+        const ip = getClientIp(request);
         await this.superAdminService.login(password, ip);
         return true;
     }
