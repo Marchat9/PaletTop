@@ -7,6 +7,7 @@ import {
   computeImportCapacity,
   countImportRows,
   filterImportRows,
+  flagTakenNames,
   pickImportFile,
   toImportPayload,
 } from './team-import.utils';
@@ -42,10 +43,11 @@ function row(rowIndex: number, overrides: Partial<ParsedTeamRow> = {}): ParsedTe
 
 describe('team import helpers', () => {
   it('classifies error rows as ignored and warning rows as warning', () => {
-    const views = classifyImportRows(
-      [row(2), row(3, { warnings: ['w'] }), row(4, { errors: ['e'], players: [] })],
-      [],
-    );
+    const views = classifyImportRows([
+      row(2),
+      row(3, { warnings: ['w'] }),
+      row(4, { errors: ['e'], players: [] }),
+    ]);
     const byIndex = new Map(views.map((v) => [v.row.rowIndex, v.status]));
     expect(byIndex.get(2)).toBe('ready');
     expect(byIndex.get(3)).toBe('warning');
@@ -53,48 +55,60 @@ describe('team import helpers', () => {
   });
 
   it('sorts ignored first, then warnings, then ready rows by rowIndex', () => {
-    const views = classifyImportRows(
-      [
-        row(2),
-        row(3, { warnings: ['w'] }),
-        row(4, { errors: ['e'] }),
-        row(5),
-        row(6, { errors: ['e'] }),
-      ],
-      [],
-    );
+    const views = classifyImportRows([
+      row(2),
+      row(3, { warnings: ['w'] }),
+      row(4, { errors: ['e'] }),
+      row(5),
+      row(6, { errors: ['e'] }),
+    ]);
     expect(views.map((v) => v.row.rowIndex)).toEqual([4, 6, 3, 2, 5]);
   });
 
-  it('numbers auto names over importable rows only', () => {
-    const views = classifyImportRows([row(2), row(3, { errors: ['e'] }), row(4)], ['Équipe 10']);
+  it('announces an automatic name for the unnamed importable rows', () => {
+    const views = classifyImportRows([row(2), row(3, { errors: ['e'] })]);
     const names = views.map((v) => [v.row.rowIndex, v.displayName]);
-    expect(names).toContainEqual([2, 'Équipe 11']);
-    expect(names).toContainEqual([4, 'Équipe 12']);
-    expect(views[0].status).toBe('ignored');
-    expect(views[0].displayName).toBe('Ligne 3');
+    expect(names).toContainEqual([2, 'Nom automatique']);
+    expect(names).toContainEqual([3, 'Ligne 3']);
   });
 
-  it('numbers auto names after the highest existing or imported number', () => {
-    const views = classifyImportRows(
-      [row(2), row(3, { name: 'Équipe 7' }), row(4), row(5, { name: 'Équipe 20', errors: ['e'] })],
-      ['Équipe 1', 'Équipe 3'],
+  it('puts in error a name an existing team has', () => {
+    const [checked] = flagTakenNames([row(2, { name: 'les as ' })], ['Les As']);
+    expect(checked.errors).toEqual(['Une équipe porte déjà ce nom.']);
+  });
+
+  it('puts in error the later rows repeating a name of the file', () => {
+    const rows = flagTakenNames(
+      [row(2, { name: 'Les As' }), row(3), row(4, { name: 'LES AS' }), row(5)],
+      [],
     );
-    const names = views.map((v) => [v.row.rowIndex, v.displayName]);
-    expect(names).toContainEqual([2, 'Équipe 8']);
-    expect(names).toContainEqual([4, 'Équipe 9']);
+    expect(rows.map((r) => r.errors)).toEqual([
+      [],
+      [],
+      ['Ce nom figure déjà plus haut dans le fichier.'],
+      [],
+    ]);
+  });
+
+  it('does not let an ignored row take a name', () => {
+    const rows = flagTakenNames(
+      [row(2, { name: 'Les As', errors: ['e'] }), row(3, { name: 'Les As' })],
+      [],
+    );
+    expect(rows[1].errors).toEqual([]);
   });
 
   it('uses the provided team name when present', () => {
-    const [view] = classifyImportRows([row(2, { name: 'Les As' })], []);
+    const [view] = classifyImportRows([row(2, { name: 'Les As' })]);
     expect(view.displayName).toBe('Les As');
   });
 
   it('filters and counts rows', () => {
-    const views = classifyImportRows(
-      [row(2), row(3, { warnings: ['w'] }), row(4, { errors: ['e'] })],
-      [],
-    );
+    const views = classifyImportRows([
+      row(2),
+      row(3, { warnings: ['w'] }),
+      row(4, { errors: ['e'] }),
+    ]);
     expect(filterImportRows(views, 'all')).toHaveLength(3);
     expect(filterImportRows(views, 'warning').map((v) => v.row.rowIndex)).toEqual([3]);
     expect(countImportRows(views)).toEqual({

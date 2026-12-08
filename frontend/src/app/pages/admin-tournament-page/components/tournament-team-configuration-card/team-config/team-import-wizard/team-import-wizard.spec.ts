@@ -82,6 +82,19 @@ describe('TeamImportWizard', () => {
     });
   });
 
+  it('leaves out the rows whose name is already taken', { timeout: 60_000 }, async () => {
+    const { wizard, close, select } = render({
+      existingTeamNames: ['Les As'],
+      maxTeamCapacity: 16,
+    });
+    await select(csv('les as,Jean,', 'Les Rois,Marie,'));
+    wizard.onImport();
+    expect(close).toHaveBeenCalledWith({
+      teams: [{ name: 'Les Rois', players: [{ name: 'Marie', club: undefined }] }],
+      ignoredRows: 1,
+    });
+  });
+
   it('does not close on import when blocked by the capacity', { timeout: 60_000 }, async () => {
     const { wizard, close, select } = render({ existingTeamNames: ['Les As'], maxTeamCapacity: 1 });
     await select(csv('A,Jean,'));

@@ -1,11 +1,10 @@
-const AUTO_TEAM_NAME = /^Équipe (\d+)$/;
+export const TEAM_NAME_TAKEN = 'Une équipe porte déjà ce nom.';
 
-/** Number for the next automatic team name: after the highest one in use, never reused. */
-export function nextTeamNumber(names: string[]): number {
-  return (
-    names.reduce((highest, name) => {
-      const match = AUTO_TEAM_NAME.exec(name.trim());
-      return match ? Math.max(highest, Number(match[1])) : highest;
-    }, 0) + 1
-  );
+/**
+ * Same comparison as the server: neither the case nor the surrounding spaces tell two names apart.
+ * A blank name is never taken: the server chooses one.
+ */
+export function isTeamNameTaken(name: string, usedNames: string[]): boolean {
+  const key = name.trim().toLowerCase();
+  return !!key && usedNames.some((used) => used.trim().toLowerCase() === key);
 }

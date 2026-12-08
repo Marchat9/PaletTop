@@ -1,5 +1,5 @@
 import { environment } from '@environment';
-import { nextTeamNumber } from '../../../../../utils/team-name.util';
+import { isTeamNameTaken, TEAM_NAME_TAKEN } from '../../../../../utils/team-name.util';
 import { registrationCapacity } from '../../../../../utils/team-capacity.util';
 import { Nullable } from '../../../../../models/nullable.model';
 import { TeamConfigCreateTeamPayload } from '../../../../../models/team-config.model';
@@ -42,26 +42,35 @@ function statusOf(row: ParsedTeamRow): ImportRowStatus {
   return row.warnings.length > 0 ? 'warning' : 'ready';
 }
 
-export function classifyImportRows(
+/**
+ * Puts in error the rows whose name the server would refuse: already used by a team of the
+ * tournament, or by an earlier importable row of the file.
+ */
+export function flagTakenNames(
   rows: ParsedTeamRow[],
   existingTeamNames: string[],
-): ImportRowView[] {
-  // Same numbering as the server: unnamed importable rows, in file order, after every name in use.
-  const importedNames = rows.flatMap((row) =>
-    statusOf(row) === 'ignored' ? [] : (row.name ?? []),
-  );
-  let teamNumber = nextTeamNumber([...existingTeamNames, ...importedNames]);
+): ParsedTeamRow[] {
+  const fileNames: string[] = [];
+  return rows.map((row) => {
+    if (!row.name || row.errors.length > 0) {
+      return row;
+    }
+    if (isTeamNameTaken(row.name, existingTeamNames)) {
+      return { ...row, errors: [TEAM_NAME_TAKEN] };
+    }
+    if (isTeamNameTaken(row.name, fileNames)) {
+      return { ...row, errors: ['Ce nom figure déjà plus haut dans le fichier.'] };
+    }
+    fileNames.push(row.name);
+    return row;
+  });
+}
+
+export function classifyImportRows(rows: ParsedTeamRow[]): ImportRowView[] {
   const views = rows.map((row): ImportRowView => {
     const status = statusOf(row);
-    let displayName: string;
-    if (row.name) {
-      displayName = row.name;
-    } else if (status === 'ignored') {
-      displayName = `Ligne ${row.rowIndex}`;
-    } else {
-      displayName = `Équipe ${teamNumber++}`;
-    }
-    return { row, status, displayName };
+    const unnamed = status === 'ignored' ? `Ligne ${row.rowIndex}` : 'Nom automatique';
+    return { row, status, displayName: row.name || unnamed };
   });
 
   return views.sort(

@@ -40,13 +40,51 @@ function render(tournament: TournamentDto | null = null) {
 }
 
 describe('TeamForm validation', () => {
-  it('suggests a name after the highest automatic number', () => {
-    const teams = [
-      { id: 'a', name: 'Équipe 1', players: [] },
-      { id: 'c', name: 'Équipe 3', players: [] },
-    ];
-    const { component } = render({ configuration: {}, teams } as unknown as TournamentDto);
-    expect(component.suggestedTeamName()).toBe('Équipe 4');
+  const withTeams = () =>
+    ({
+      configuration: {},
+      teams: [{ id: 'a', name: 'Les As', players: [] }],
+    }) as unknown as TournamentDto;
+
+  it('leaves the name to the server when the field is empty', () => {
+    const { fixture, component, emitted, root, submitButton } = render(withTeams());
+    const nameInput = root.querySelector(`#${component.formId}-team-name`) as HTMLInputElement;
+    expect(nameInput.placeholder).toBe('Laisser vide pour un nom automatique');
+
+    component.updatePlayerName(0, 'Alice');
+    fixture.detectChanges();
+    submitButton().click();
+
+    expect(emitted.map((event) => event.payload)).toEqual([
+      { name: undefined, club: undefined, players: [{ name: 'Alice', club: undefined }] },
+    ]);
+  });
+
+  it('keeps the form and says so when another team has the name', () => {
+    const { fixture, component, emitted, errorText, submitButton } = render(withTeams());
+    component.updateTeamName(' les as ');
+    component.updatePlayerName(0, 'Alice');
+    fixture.detectChanges();
+    submitButton().click();
+    fixture.detectChanges();
+
+    expect(emitted).toEqual([]);
+    expect(errorText(`${component.formId}-name-error`)).toBe('Une équipe porte déjà ce nom.');
+    expect(component.teamPlayers()[0].name).toBe('Alice');
+  });
+
+  it('lets the edited team keep its own name', () => {
+    const { fixture, component, emitted, submitButton } = render(withTeams());
+    fixture.componentRef.setInput('editingTeam', {
+      teamId: 'a',
+      name: 'Les As',
+      players: [{ name: 'Alice', club: '' }],
+    });
+    fixture.detectChanges();
+    submitButton().click();
+
+    expect(component.nameError()).toBeNull();
+    expect(emitted.length).toBe(1);
   });
 
   it('shows no error before blur or submit', () => {

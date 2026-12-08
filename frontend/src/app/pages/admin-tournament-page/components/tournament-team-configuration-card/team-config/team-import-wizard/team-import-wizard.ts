@@ -18,6 +18,7 @@ import {
   computeImportCapacity,
   countImportRows,
   filterImportRows,
+  flagTakenNames,
   ImportRowFilter,
   toImportPayload,
 } from '../team-import.utils';
@@ -81,9 +82,10 @@ export class TeamImportWizard {
   public readonly isParsing = signal(false);
   public readonly templateError = signal<Nullable<string>>(null);
 
-  public readonly views = computed(() =>
-    classifyImportRows(this.parsedRows(), this.data.existingTeamNames),
+  private readonly checkedRows = computed(() =>
+    flagTakenNames(this.parsedRows(), this.data.existingTeamNames),
   );
+  public readonly views = computed(() => classifyImportRows(this.checkedRows()));
   public readonly counts = computed(() => countImportRows(this.views()));
   public readonly capacity = computed(() =>
     computeImportCapacity(
@@ -188,7 +190,7 @@ export class TeamImportWizard {
       return;
     }
     this.dialogRef.close({
-      teams: toImportPayload(this.parsedRows()),
+      teams: toImportPayload(this.checkedRows()),
       ignoredRows: this.counts().ignored,
     });
   }

@@ -1,17 +1,13 @@
-import { nextTeamNumber } from './team-name.util';
+import { isTeamNameTaken } from './team-name.util';
 
-describe('nextTeamNumber', () => {
-  it('starts at 1 when no team has an automatic name', () => {
-    expect(nextTeamNumber([])).toBe(1);
-    expect(nextTeamNumber(['Les Fondus'])).toBe(1);
+describe('isTeamNameTaken', () => {
+  it('ignores the case and the surrounding spaces, like the server', () => {
+    expect(isTeamNameTaken('  les as ', ['Les As'])).toBe(true);
+    expect(isTeamNameTaken('ÉQUIPE 2', ['Équipe 2 '])).toBe(true);
   });
 
-  it('follows the highest automatic number, even after a deletion', () => {
-    expect(nextTeamNumber(['Équipe 1', 'Équipe 2', 'Équipe 4'])).toBe(5);
-    expect(nextTeamNumber(['Équipe 10', 'Équipe 2'])).toBe(11);
-  });
-
-  it('ignores names that only look like automatic ones', () => {
-    expect(nextTeamNumber(['Équipe 3 bis', 'équipe 9'])).toBe(1);
+  it('accepts another name, and a blank one the server will name', () => {
+    expect(isTeamNameTaken('Les Rois', ['Les As'])).toBe(false);
+    expect(isTeamNameTaken('   ', ['Les As', ''])).toBe(false);
   });
 });

@@ -37,16 +37,11 @@ describe('findCreatedTeam', () => {
     expect(findCreatedTeam(previous, [team('a'), team('x', 'Other')], 'Bravo')).toBeNull();
   });
 
-  it('predicts the backend auto-name when no name was submitted', () => {
-    const teams = [team('a', 'Équipe 3'), team('x', 'Other'), team('b', 'Équipe 4')];
-    expect(findCreatedTeam(previous, teams, undefined)?.id).toBe('b');
-  });
-
-  it('falls back to the single new team when no name was submitted', () => {
+  it('takes the single new team when no name was submitted', () => {
     expect(findCreatedTeam(previous, [team('a'), team('b', 'Renamed')], '')?.id).toBe('b');
   });
 
-  it('returns null without a name when several unmatched teams appeared', () => {
+  it('returns null without a name when several teams appeared', () => {
     expect(findCreatedTeam(previous, [team('a'), team('b'), team('c')], undefined)).toBeNull();
   });
 });
