@@ -47,7 +47,10 @@ function setup(stored: Partial<Tournament> = {}) {
         ...stored,
     } as unknown as Tournament;
 
+    // What the database holds, which the tournament read before the lock may not reflect.
+    const storedTeams: object[] = [...((stored.teams as object[] | undefined) ?? [])];
     const tournamentRepo = {
+        findForAdmin: vi.fn(async () => ({ ...tournament, teams: [...storedTeams] })),
         create: vi.fn((data: object) => data),
         save: vi.fn(async (data: object) => data),
         findByCode: vi.fn(async () => null),
@@ -55,6 +58,16 @@ function setup(stored: Partial<Tournament> = {}) {
     const teamRepo = {
         create: vi.fn((data: object) => data),
         save: vi.fn(async (teams: object[]) => teams),
+        runWithTournamentLocked: vi.fn(
+            async (_id: string, work: (locked: object) => Promise<unknown>) =>
+                work({
+                    teams: [...storedTeams],
+                    save: async (added: object[]) => {
+                        storedTeams.push(...added);
+                        return added;
+                    },
+                }),
+        ),
     };
     const playerClubRepo = { findOrCreateMany: vi.fn(async () => new Map()) };
     const authService = { findWithAdminAuth: vi.fn(async () => tournament) };
@@ -92,11 +105,11 @@ function setup(stored: Partial<Tournament> = {}) {
         adminPassword as never,
         { publish } as never,
     );
-    return { service, tournament, tournamentRepo };
+    return { service, tournament, tournamentRepo, teamRepo, storedTeams };
 }
 
 function teams(count: number) {
-    return Array.from({ length: count }, (_, i) => ({ name: `Team ${i}`, players: [] }));
+    return Array.from({ length: count }, (_, i) => ({ name: `New ${i}`, players: [] }));
 }
 
 function registered(count: number) {
@@ -138,6 +151,37 @@ describe('TournamentsService.addTeams capacity', () => {
         ).rejects.toThrow(
             'Capacité maximale atteinte : 8 équipes pour ce tournoi (8 déjà inscrites).',
         );
+    });
+});
+
+describe('TournamentsService.addTeams concurrency', () => {
+    const add = { password: 'pw', teams: [{ players: [] }] } as never;
+
+    it('never saves the tournament again, which would detach the teams added meanwhile', async () => {
+        const { service, tournamentRepo, teamRepo } = setup();
+
+        await service.addTeams('OPEN', add);
+
+        expect(teamRepo.runWithTournamentLocked).toHaveBeenCalledWith('T1', expect.any(Function));
+        expect(tournamentRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('names and answers from the teams stored when the lock is taken', async () => {
+        const { service, storedTeams } = setup();
+        storedTeams.push({ id: 'other', code: '1234', name: 'Équipe 4' });
+
+        const saved = await service.addTeams('OPEN', add);
+
+        expect(saved.teams.map((team) => team.name)).toEqual(['Équipe 4', 'Équipe 5']);
+    });
+
+    it('counts the capacity from the teams stored when the lock is taken', async () => {
+        const { service, storedTeams } = setup({
+            configuration: configuration(CompetitionMode.UP_DOWN, {}, 1) as never,
+        });
+        storedTeams.push({ id: 'other', code: '1234', name: 'Équipe 1' });
+
+        await expect(service.addTeams('OPEN', add)).rejects.toThrow('Capacité maximale atteinte');
     });
 });
 

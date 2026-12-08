@@ -237,17 +237,7 @@ export class TournamentsService {
             );
         }
 
-        // The capacity is also checked by the form, but the API must not rely on it. A soft
-        // capacity (structured mode) is only a target: the absolute maximum applies instead.
         const strategy = this.strategyFactory.create(tournament.configuration.competitionMode);
-        const capacity = strategy.isTeamCapacityHard()
-            ? tournament.configuration.maxTeamCapacity
-            : MAX_TEAM_CAPACITY;
-        if (tournament.teams.length + dto.teams.length > capacity) {
-            throw new BadRequestException(
-                `Capacité maximale atteinte : ${capacity} équipes pour ce tournoi (${tournament.teams.length} déjà inscrites).`,
-            );
-        }
 
         // Clubs
         const allClubNames: string[] = [
@@ -261,39 +251,62 @@ export class TournamentsService {
         ];
         const resolvedClubs = await this.playerClubRepo.findOrCreateMany(allClubNames);
 
-        // Teams
-        const existingTeamCodes: string[] = tournament.teams.map((team: Team) => team.code);
-        let teamNumber = nextTeamNumber(
-            [...tournament.teams, ...dto.teams].flatMap((team) => team.name ?? []),
-        );
+        // Everything that depends on the other teams (capacity, names, codes) is decided under
+        // the lock, from the teams stored at that moment.
+        await this.teamRepo.runWithTournamentLocked(tournament.id, async (locked) => {
+            // The capacity is also checked by the form, but the API must not rely on it. A soft
+            // capacity (structured mode) is only a target: the absolute maximum applies instead.
+            const capacity = strategy.isTeamCapacityHard()
+                ? tournament.configuration.maxTeamCapacity
+                : MAX_TEAM_CAPACITY;
+            if (locked.teams.length + dto.teams.length > capacity) {
+                throw new BadRequestException(
+                    `Capacité maximale atteinte : ${capacity} équipes pour ce tournoi (${locked.teams.length} déjà inscrites).`,
+                );
+            }
 
-        const filledTeams: Team[] = dto.teams.map((teamDto) => {
-            const code = generateNumericCode(existingTeamCodes, this.nbNumberInCode);
+            const existingTeamCodes: string[] = locked.teams.map((team: Team) => team.code);
+            let teamNumber = nextTeamNumber(
+                [...locked.teams, ...dto.teams].flatMap((team) => team.name ?? []),
+            );
 
-            const team = this.teamRepo.create({
-                name: teamDto.name || `Équipe ${teamNumber++}`,
-                club: teamDto.club || undefined,
-                code,
-                tournament,
-                players: teamDto.players.map((playerDto) => {
-                    return Object.assign(new Player(), {
-                        name: playerDto.name,
-                        club: playerDto.club ? resolvedClubs.get(playerDto.club.trim()) : undefined,
-                        tournament,
-                    });
-                }),
+            const filledTeams: Team[] = dto.teams.map((teamDto) => {
+                const code = generateNumericCode(existingTeamCodes, this.nbNumberInCode);
+
+                const team = this.teamRepo.create({
+                    name: teamDto.name || `Équipe ${teamNumber++}`,
+                    club: teamDto.club || undefined,
+                    code,
+                    tournament,
+                    players: teamDto.players.map((playerDto) => {
+                        return Object.assign(new Player(), {
+                            name: playerDto.name,
+                            club: playerDto.club
+                                ? resolvedClubs.get(playerDto.club.trim())
+                                : undefined,
+                            tournament,
+                        });
+                    }),
+                });
+
+                existingTeamCodes.push(code);
+                return team;
             });
 
-            existingTeamCodes.push(code);
-            return team;
+            await locked.save(filledTeams);
         });
+        this.logger.log(`${dto.teams.length} team(s) added to tournament ${tournamentCode}`);
 
-        const savedTeams = await this.teamRepo.save(filledTeams);
-        tournament.teams.push(...savedTeams);
-
-        const saved = await this.tournamentRepo.save(tournament);
-        this.logger.log(`${savedTeams.length} team(s) added to tournament ${tournamentCode}`);
-        return sanitizeTournament(saved);
+        // Read back rather than re-saved: saving the tournament with the teams read earlier
+        // would detach those added in the meantime.
+        const updated = await this.tournamentRepo.findForAdmin(
+            { id: tournament.id },
+            { withTeams: true, withMatches: true },
+        );
+        if (!updated) {
+            throw new NotFoundException('Tournoi introuvable.');
+        }
+        return sanitizeTournament(updated);
     }
 
     async updateTournamentConfiguration(
