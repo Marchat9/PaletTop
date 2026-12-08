@@ -1,4 +1,3 @@
-import { nextTeamNumber } from '../../../../../utils/team-name.util';
 import { Nullable } from 'src/app/models/nullable.model';
 import { TounamentTeamDto } from 'src/app/store/tournament/tournament.models';
 
@@ -65,7 +64,7 @@ export function findNewTeam(
 
 // The server-confirmed team for a creation submitted when `previousIds` was captured. Matched by
 // the submitted name so a concurrently added team is not mistaken for it; a creation without a
-// name is matched by the backend auto-name (`Équipe <n>`), or by being the only new team.
+// name, which the server chooses, is only recognised when it is the one new team.
 export function findCreatedTeam(
   previousIds: ReadonlySet<string>,
   teams: TounamentTeamDto[],
@@ -79,10 +78,5 @@ export function findCreatedTeam(
       newTeams.filter((team) => team.name.trim() === name),
     );
   }
-  const previousNames = teams.filter((team) => previousIds.has(team.id)).map((team) => team.name);
-  const autoName = `Équipe ${nextTeamNumber(previousNames)}`;
-  return (
-    newTeams.find((team) => team.name.trim() === autoName) ??
-    (newTeams.length === 1 ? newTeams[0] : null)
-  );
+  return newTeams.length === 1 ? newTeams[0] : null;
 }

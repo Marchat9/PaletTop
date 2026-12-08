@@ -1,4 +1,4 @@
-import { nextTeamNumber } from '../../../../../../utils/team-name.util';
+import { isTeamNameTaken, TEAM_NAME_TAKEN } from '../../../../../../utils/team-name.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -76,12 +76,16 @@ export class TeamForm {
       : [],
   );
 
-  public readonly suggestedTeamName = computed(() => {
-    const names = (this.tournament()?.teams ?? []).map((team) => team.name);
-    return `Équipe ${nextTeamNumber(names)}`;
+  public readonly nameError = computed<Nullable<string>>(() => {
+    const editedId = this.editingTeam()?.teamId;
+    const otherNames = (this.tournament()?.teams ?? [])
+      .filter((team) => team.id !== editedId)
+      .map((team) => team.name);
+    return isTeamNameTaken(this.teamName(), otherNames) ? TEAM_NAME_TAKEN : null;
   });
   public readonly canSubmit = computed(
     () =>
+      !this.nameError() &&
       this.teamPlayers().every((player) => !!player.name.trim()) &&
       (!this.isChampionship() || (this.isChampionship() && !!this.teamClub())),
   );
@@ -108,6 +112,7 @@ export class TeamForm {
     ),
   );
   public readonly clubErrorId = `${this.formId}-club-error`;
+  public readonly nameErrorId = `${this.formId}-name-error`;
 
   // ======= Actions =======
   public markPlayerTouched(index: number): void {
@@ -179,7 +184,7 @@ export class TeamForm {
     this.submitted.emit({
       type: TeamConfigEventType.CREATE_TEAM,
       payload: {
-        name: this.teamName().trim() || this.suggestedTeamName(),
+        name: this.teamName().trim() || undefined,
         club: this.teamClub().trim() || undefined,
         players,
       },

@@ -4,10 +4,15 @@
     id="{{ formId }}-team-name"
     icon="groups"
     [value]="teamName()"
-    [placeholder]="suggestedTeamName()"
+    placeholder="Laisser vide pour un nom automatique"
     [maxLength]="50"
+    [invalid]="!!nameError()"
+    [describedBy]="nameError() ? nameErrorId : null"
     (valueChange)="updateTeamName($event)"
   />
+  @if (nameError(); as error) {
+    <p class="field-error" [id]="nameErrorId">{{ error }}</p>
+  }
   @if (isChampionship()) {
     <label for="{{ formId }}-team-club">Club de l'équipe</label>
     <app-input-select
