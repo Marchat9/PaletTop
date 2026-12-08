@@ -1,8 +1,5 @@
 const AUTO_TEAM_NAME = /^Équipe (\d+)$/i;
 
-/** Unique index on the team name within its tournament, on `lower(trim(name))`. */
-export const TEAM_NAME_UNIQUE_INDEX = 'UQ_team_tournament_name';
-
 /** Two names are the same team name when their keys are equal. */
 function teamNameKey(name: string): string {
     return name.trim().toLowerCase();
