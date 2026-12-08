@@ -13,6 +13,10 @@ describe('nextTeamNumber', () => {
     });
 
     it('ignores names that only look like automatic ones', () => {
-        expect(nextTeamNumber(['Équipe 3 bis', 'équipe 9'])).toBe(1);
+        expect(nextTeamNumber(['Équipe 3 bis'])).toBe(1);
+    });
+
+    it('ignores the case, like the unique index on team names', () => {
+        expect(nextTeamNumber(['équipe 9', 'ÉQUIPE 4'])).toBe(10);
     });
 });

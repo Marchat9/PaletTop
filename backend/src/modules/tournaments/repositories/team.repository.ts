@@ -48,6 +48,13 @@ export class TeamRepository {
         return this.repo.create(data);
     }
 
+    findNamesByTournament(tournamentId: string): Promise<Team[]> {
+        return this.repo.find({
+            where: { tournament: { id: tournamentId } },
+            select: { id: true, name: true },
+        });
+    }
+
     findById(id: string): Promise<Team | null> {
         return this.repo.findOne({
             where: { id },
