@@ -99,6 +99,7 @@ describe('computeFrozenStandings', () => {
         return {
             teamId,
             rank,
+            teamNumber: rank,
             teamName: teamId,
             wins: 0,
             pointsFor: 0,

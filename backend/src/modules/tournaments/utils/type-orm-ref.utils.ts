@@ -4,7 +4,7 @@ import { TournamentPool } from 'src/entities/tournament-pool.entity';
 import { Tournament } from 'src/entities/tournament.entity';
 
 export function toTeamRef(team: Team): Team {
-    return { id: team.id, name: team.name, code: team.code } as Team;
+    return { id: team.id, name: team.name, number: team.number, code: team.code } as Team;
 }
 
 export function toPoolRef(pool: TournamentPool): TournamentPool {

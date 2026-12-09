@@ -29,6 +29,7 @@ function entry(teamId: string, rank: number): GlobalRankingEntry {
     return {
         teamId,
         rank,
+        teamNumber: rank,
         teamName: teamId,
         wins: 0,
         pointsFor: 0,

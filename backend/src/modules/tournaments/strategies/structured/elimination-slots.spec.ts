@@ -26,13 +26,15 @@ const plan = computeStructuredPlan({
 
 const teams = Array.from(
     { length: 12 },
-    (_, i) => ({ id: `team-${i}`, name: `Team ${i}`, players: [] }) as unknown as Team,
+    (_, i) =>
+        ({ id: `team-${i}`, name: `Team ${i}`, number: i + 1, players: [] }) as unknown as Team,
 );
 
 /** Ranking of the qualifiers: team-0 is first. */
 const qualifyingRanking: GlobalRankingEntry[] = teams.map((team, index) => ({
     rank: index + 1,
     teamId: team.id,
+    teamNumber: team.number,
     teamName: team.name,
     wins: 0,
     pointsFor: 0,

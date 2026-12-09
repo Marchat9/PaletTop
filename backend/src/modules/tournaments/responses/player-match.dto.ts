@@ -1,5 +1,6 @@
 import { TournamentMatch } from 'src/entities/tounament-match.entity';
 import { MatchStatus } from 'src/enum/status.enum';
+import { TeamRefDto, toTeamRefDto } from './team-ref.dto';
 
 export interface PlayerMatchDto {
     id: string;
@@ -12,8 +13,8 @@ export interface PlayerMatchDto {
     /** Points to win this match when they differ from the tournament's `pointsPerGame`. */
     targetScore: number | null;
     plateNumber: number | null;
-    teamA: { id: string; name: string };
-    teamB: { id: string; name: string } | null;
+    teamA: TeamRefDto;
+    teamB: TeamRefDto | null;
     startedAt: string | null;
     finishedAt: string | null;
     duration: number | null;
@@ -30,8 +31,8 @@ export function toPlayerMatchDto(match: TournamentMatch): PlayerMatchDto {
         scoreB: match.scoreB,
         targetScore: match.targetScore ?? null,
         plateNumber: match.plateNumber,
-        teamA: { id: match.teamA.id, name: match.teamA.name },
-        teamB: match.teamB ? { id: match.teamB.id, name: match.teamB.name } : null,
+        teamA: toTeamRefDto(match.teamA),
+        teamB: match.teamB ? toTeamRefDto(match.teamB) : null,
         startedAt: match.startedAt?.toISOString() ?? null,
         finishedAt: match.finishedAt?.toISOString() ?? null,
         duration: match.duration,
