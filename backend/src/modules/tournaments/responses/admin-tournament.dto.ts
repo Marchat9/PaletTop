@@ -7,7 +7,10 @@ import { TournamentPlan } from '../strategies/structured/plan/plan.types';
 
 export interface TeamDto {
     id: string;
-    name: string;
+    /** Position of the team in its tournament. */
+    number: number;
+    /** Absent when the admin gave none. */
+    name: string | null;
     code?: string;
     club?: string;
     players: { id: string; name: string; club?: string }[];
@@ -34,6 +37,7 @@ export interface AdminTournamentDto extends TournamentMetaDto {
 export function toTeamDto(team: Team): TeamDto {
     return {
         id: team.id,
+        number: team.number,
         name: team.name,
         code: team.code,
         club: team.club,

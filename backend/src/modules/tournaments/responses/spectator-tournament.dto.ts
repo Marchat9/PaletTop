@@ -1,6 +1,8 @@
+import { Team } from 'src/entities/team.entity';
 import { Tournament } from 'src/entities/tournament.entity';
 import { TournamentStatus } from 'src/enum/status.enum';
 import { ScoreCalculation } from 'src/enum/tounament.enum';
+import { TeamRefDto, toTeamRefDto } from './team-ref.dto';
 
 export interface SpectatorTournamentDto {
     id: string;
@@ -10,14 +12,12 @@ export interface SpectatorTournamentDto {
     phaseName: string;
     scoreCalculation: ScoreCalculation;
     /** Registered teams, shown while the tournament has not started yet. */
-    teamNames: string[];
+    teams: TeamRefDto[];
 }
 
-/** Team names in natural order: « Équipe 2 » before « Équipe 11 ». */
-export function sortTeamNames(teams: { name: string }[]): string[] {
-    return teams
-        .map((team) => team.name)
-        .sort((a, b) => a.localeCompare(b, 'fr', { numeric: true, sensitivity: 'base' }));
+/** The teams by number. */
+export function sortTeams(teams: Pick<Team, 'id' | 'number' | 'name'>[]): TeamRefDto[] {
+    return teams.map(toTeamRefDto).sort((a, b) => a.number - b.number);
 }
 
 export function toSpectatorTournamentDto(
@@ -31,6 +31,6 @@ export function toSpectatorTournamentDto(
         status: tournament.status,
         phaseName,
         scoreCalculation: tournament.configuration.scoreCalculation,
-        teamNames: sortTeamNames(tournament.teams ?? []),
+        teams: sortTeams(tournament.teams ?? []),
     };
 }

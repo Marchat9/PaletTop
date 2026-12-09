@@ -26,20 +26,24 @@ describe('toSpectatorTournamentDto', () => {
             status: TournamentStatus.ACTIVE,
             phaseName: 'phaseName',
             scoreCalculation: ScoreCalculation.VICTORY_POINTS_SCORED,
-            teamNames: [],
+            teams: [],
         });
     });
 
-    it('lists the registered teams in natural order (Équipe 2 before Équipe 11)', () => {
+    it('lists the registered teams by number, with the name when they have one', () => {
         const tournament = {
             configuration: { scoreCalculation: ScoreCalculation.VICTORY_POINTS_SCORED },
-            teams: [{ name: 'Équipe 11' }, { name: 'Les Fondus' }, { name: 'Équipe 2' }],
+            teams: [
+                { id: 'c', number: 11, name: null },
+                { id: 'a', number: 2, name: 'Les Fondus' },
+                { id: 'b', number: 3, name: null },
+            ],
         } as Tournament;
 
-        expect(toSpectatorTournamentDto(tournament, '').teamNames).toEqual([
-            'Équipe 2',
-            'Équipe 11',
-            'Les Fondus',
+        expect(toSpectatorTournamentDto(tournament, '').teams).toEqual([
+            { id: 'a', number: 2, name: 'Les Fondus' },
+            { id: 'b', number: 3, name: null },
+            { id: 'c', number: 11, name: null },
         ]);
     });
 });

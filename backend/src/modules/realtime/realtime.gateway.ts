@@ -13,6 +13,7 @@ import { Tournament } from 'src/entities/tournament.entity';
 import { Repository } from 'typeorm';
 import { TournamentAuthService } from '../tournaments/services/tournament-auth.service';
 import { corsOrigin } from 'src/utils/cors-origin.util';
+import { TeamRefDto } from '../tournaments/responses/team-ref.dto';
 
 interface JoinTournamentPayload {
     tournamentCode: string;
@@ -206,9 +207,9 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         this.server.to(`tournament:${code}:team:${teamCode}`).emit('history:updated', history);
     }
 
-    /** Registered teams changed: names only (never their codes), for the spectator waiting screen. */
-    emitTeamsUpdated(code: string, teamNames: string[]): void {
-        this.server.to(`tournament:${code}`).emit('teams:updated', { teamNames });
+    /** Registered teams changed: numbers and names only (never their codes), for the waiting screen. */
+    emitTeamsUpdated(code: string, teams: TeamRefDto[]): void {
+        this.server.to(`tournament:${code}`).emit('teams:updated', { teams });
     }
 
     emitRankingUpdated(code: string, ranking: unknown[]): void {

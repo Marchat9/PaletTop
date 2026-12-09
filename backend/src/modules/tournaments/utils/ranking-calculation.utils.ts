@@ -7,7 +7,8 @@ import { computeTournamentScorePoints } from './score-calculation.utils';
 /** Everything a team's rank can depend on, whatever the score calculation. */
 export interface TeamRankingStats {
     teamId: string;
-    teamName: string;
+    teamNumber: number;
+    teamName: string | null;
     wins: number;
     pointsFor: number;
     pointsAgainst: number;
@@ -100,6 +101,7 @@ export function computeTeamStats(
             team.id,
             {
                 teamId: team.id,
+                teamNumber: team.number,
                 teamName: team.name,
                 wins: 0,
                 pointsFor: 0,

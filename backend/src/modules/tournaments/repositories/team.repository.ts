@@ -51,7 +51,7 @@ export class TeamRepository {
     findNamesByTournament(tournamentId: string): Promise<Team[]> {
         return this.repo.find({
             where: { tournament: { id: tournamentId } },
-            select: { id: true, name: true },
+            select: { id: true, name: true, number: true },
         });
     }
 

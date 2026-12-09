@@ -17,6 +17,7 @@ export function computeRanking(
 
     return rankTeams(teams, finished, scoreCalculation, tournamentId).map((entry) => ({
         teamId: entry.teamId,
+        teamNumber: entry.teamNumber,
         teamName: entry.teamName,
         wins: entry.wins,
         pointsFor: entry.pointsFor,

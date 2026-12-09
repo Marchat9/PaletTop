@@ -94,6 +94,7 @@ export abstract class TournamentStrategy {
         ).map((entry) => ({
             rank: entry.rank,
             teamId: entry.teamId,
+            teamNumber: entry.teamNumber,
             teamName: entry.teamName,
             wins: entry.wins,
             pointsFor: entry.pointsFor,

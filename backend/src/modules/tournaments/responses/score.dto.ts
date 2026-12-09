@@ -15,7 +15,8 @@ export interface RawScoreUpdateResult {
 
 export interface PoolRankingEntry {
     teamId: string;
-    teamName: string;
+    teamNumber: number;
+    teamName: string | null;
     wins: number;
     pointsFor: number;
     pointsAgainst: number;

@@ -1,6 +1,7 @@
 import { MatchesSession } from 'src/entities/matches-session.entity';
 import { TournamentMatch } from 'src/entities/tounament-match.entity';
 import { groupLabel, groupOrderOrNull } from '../strategies/structured/plan/group-keys';
+import { TeamRefDto, toTeamRefDto } from './team-ref.dto';
 
 export interface MatchGroupDto {
     order: number;
@@ -23,8 +24,8 @@ export interface SessionMatchResponseDto {
     sessionNumber: number | null;
     poolNumber: number | null;
     // No team code: it is the team's credential, and this DTO is public (spectators).
-    teamA: { id: string; name: string };
-    teamB: { id: string; name: string } | null;
+    teamA: TeamRefDto;
+    teamB: TeamRefDto | null;
     group: MatchGroupDto | null;
     startedAt: Date | null;
     finishedAt: Date | null;
@@ -60,8 +61,8 @@ export function toSessionMatchResponseDto(match: TournamentMatch): SessionMatchR
         plateNumber: match.plateNumber ?? null,
         sessionNumber: match.sessionNumber ?? null,
         poolNumber: match.pool?.poolNumber ?? null,
-        teamA: { id: match.teamA.id, name: match.teamA.name },
-        teamB: match.teamB ? { id: match.teamB.id, name: match.teamB.name } : null,
+        teamA: toTeamRefDto(match.teamA),
+        teamB: match.teamB ? toTeamRefDto(match.teamB) : null,
         group: toMatchGroup(match.pool?.name),
         startedAt: match.startedAt ?? null,
         finishedAt: match.finishedAt ?? null,

@@ -99,6 +99,7 @@ describe('buildTeamRows', () => {
             {
                 rank: 1,
                 teamId: 't1',
+                teamNumber: 1,
                 teamName: 'Les Palets',
                 wins: 3,
                 losses: 1,
