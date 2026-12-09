@@ -252,9 +252,9 @@ describe('AdminMatchRow player names', () => {
     const root = fixture.nativeElement as HTMLElement;
 
     const teamA = root.querySelector('.team-a')!;
-    expect(teamA.querySelector('.badge')?.textContent?.trim()).toBe('3');
+    expect(teamA.querySelector('.badge')?.textContent?.trim()).toBe('N°3');
     expect(teamA.textContent).toContain('Ana');
     expect(teamA.textContent).not.toContain('Les As');
-    expect(root.querySelector('.team-b .badge')?.textContent?.trim()).toBe('4');
+    expect(root.querySelector('.team-b .badge')?.textContent?.trim()).toBe('N°4');
   });
 });

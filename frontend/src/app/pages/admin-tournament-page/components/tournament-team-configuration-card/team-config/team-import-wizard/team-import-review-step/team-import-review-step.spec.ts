@@ -11,6 +11,7 @@ function view(
   return {
     status,
     displayName,
+    automaticName: false,
     row: {
       rowIndex,
       name: displayName,

@@ -118,6 +118,11 @@
           &.struck {
             text-decoration: line-through;
           }
+
+          &.automatic {
+            font-style: italic;
+            font-weight: 400;
+          }
         }
 
         .row-count {

@@ -121,9 +121,7 @@ export class TournamentNextStep {
   public readonly canStart = computed(() => !this.startWhy());
 
   public readonly settingsLabel = computed(() =>
-    this.settingsReadOnly()
-      ? 'Consulter les réglages (lecture seule)'
-      : 'Modifier les réglages du tournoi',
+    this.settingsReadOnly() ? 'Consulter les réglages' : 'Modifier les réglages du tournoi',
   );
   public readonly settingsIcon = computed(() => (this.settingsReadOnly() ? 'visibility' : 'tune'));
 

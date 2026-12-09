@@ -14,6 +14,8 @@ export interface ImportRowView {
   row: ParsedTeamRow;
   status: ImportRowStatus;
   displayName: string;
+  /** An importable row without a name: the server gives it one. */
+  automaticName: boolean;
 }
 
 export interface ImportRowCounts {
@@ -69,8 +71,9 @@ export function flagTakenNames(
 export function classifyImportRows(rows: ParsedTeamRow[]): ImportRowView[] {
   const views = rows.map((row): ImportRowView => {
     const status = statusOf(row);
-    const unnamed = status === 'ignored' ? `Ligne ${row.rowIndex}` : 'Sans nom';
-    return { row, status, displayName: row.name || unnamed };
+    const automaticName = !row.name && status !== 'ignored';
+    const unnamed = automaticName ? 'Nom auto-généré' : `Ligne ${row.rowIndex}`;
+    return { row, status, displayName: row.name || unnamed, automaticName };
   });
 
   return views.sort(

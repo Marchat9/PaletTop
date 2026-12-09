@@ -9,7 +9,7 @@ describe('TeamNumberBadge', () => {
     fixture.detectChanges();
 
     const badge = (fixture.nativeElement as HTMLElement).querySelector('.badge')!;
-    expect(badge.textContent?.trim()).toBe('7');
+    expect(badge.textContent?.trim()).toBe('N°7');
     expect(badge.getAttribute('aria-label')).toBe('Équipe 7');
   });
 });
