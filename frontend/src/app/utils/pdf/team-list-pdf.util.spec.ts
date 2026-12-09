@@ -5,12 +5,13 @@ import { buildPdfTeamRows, buildTeamListPdf, teamListPdfFileName } from './team-
 
 const APP_URL = 'https://palettop.fr';
 
-function team(name: string, code: string | null): TounamentTeamDto {
+function team(name: string | null, code: string | null, number = 1): TounamentTeamDto {
   return {
-    id: name,
+    id: `${name}-${number}`,
     code: code ?? undefined,
+    number,
     name,
-    players: [{ name: `${name} A` }, { name: `${name} B` }],
+    players: [{ name: `${name ?? number} A` }, { name: `${name ?? number} B` }],
   } as TounamentTeamDto;
 }
 
@@ -38,13 +39,13 @@ function tournament(teams: TounamentTeamDto[]): TournamentDto {
 }
 
 describe('buildPdfTeamRows', () => {
-  it('sorts teams in natural order: « Equipe 2 » before « Equipe 11 »', () => {
+  it('sorts teams by number and names the ones without name after it', () => {
     const rows = buildPdfTeamRows(
-      tournament([team('Equipe 11', '1111'), team('Equipe 2', '2222'), team('Equipe 1', '0001')]),
+      tournament([team('Les As', '1111', 11), team(null, '2222', 2), team('Les Rois', '0001', 1)]),
       APP_URL,
     );
 
-    expect(rows.map((row) => row.name)).toEqual(['Equipe 1', 'Equipe 2', 'Equipe 11']);
+    expect(rows.map((row) => row.name)).toEqual(['Les Rois', 'Équipe 2', 'Les As']);
   });
 
   it('builds the join link from the tournament and team codes, none without a team code', () => {

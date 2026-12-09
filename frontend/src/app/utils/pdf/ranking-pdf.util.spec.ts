@@ -17,6 +17,7 @@ function entries(count: number, name = (index: number) => `Equipe ${index}`): Gl
   return Array.from({ length: count }, (_, index) => ({
     rank: index + 1,
     teamId: `team-${index + 1}`,
+    teamNumber: index + 1,
     teamName: name(index + 1),
     wins: 3,
     pointsFor: 39,

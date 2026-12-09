@@ -26,8 +26,13 @@ const TOURNAMENT: SpectatorTournamentDto = {
   status: TournamentStatus.ACTIVE,
   phaseName: 'Phase qualificative',
   scoreCalculation: 'victory_points_scored',
-  teamNames: [],
+  teams: [],
 };
+
+const TEAMS = [
+  { id: 'a', number: 1, name: null },
+  { id: 'b', number: 2, name: 'Les As' },
+];
 
 const SESSION: MatchesSessionDto = {
   id: 'session-1',
@@ -42,8 +47,8 @@ const SESSION: MatchesSessionDto = {
       scoreA: 0,
       scoreB: 0,
       plateNumber: 3,
-      teamA: { id: 'team-a', name: 'Équipe A' },
-      teamB: { id: 'team-b', name: 'Équipe B' },
+      teamA: { id: 'team-a', number: 1, name: 'Équipe A' },
+      teamB: { id: 'team-b', number: 1, name: 'Équipe B' },
       poolNumber: 1,
       group: null,
       startedAt: null,
@@ -57,6 +62,7 @@ const RANKING: GlobalRankingEntry[] = [
   {
     rank: 1,
     teamId: 'team-a',
+    teamNumber: 1,
     teamName: 'Équipe A',
     wins: 2,
     pointsFor: 10,
@@ -126,9 +132,9 @@ describe('spectatorReducer', () => {
       loadSpectatorTournamentSuccess({ tournament: TOURNAMENT, sessions: [], ranking: [] }),
     );
 
-    const state = spectatorReducer(loaded, wsTeamsUpdated({ teamNames: ['Équipe 1', 'Équipe 2'] }));
+    const state = spectatorReducer(loaded, wsTeamsUpdated({ teams: TEAMS }));
 
-    expect(state.tournament.data?.teamNames).toEqual(['Équipe 1', 'Équipe 2']);
+    expect(state.tournament.data?.teams).toEqual(TEAMS);
   });
 
   it('refreshes the tournament status on wsTournamentUpdated', () => {
@@ -163,8 +169,8 @@ describe('spectatorReducer', () => {
       scoreA: 5,
       scoreB: 3,
       plateNumber: 3,
-      teamA: { id: 'team-a', name: 'Équipe A' },
-      teamB: { id: 'team-b', name: 'Équipe B' },
+      teamA: { id: 'team-a', number: 1, name: 'Équipe A' },
+      teamB: { id: 'team-b', number: 1, name: 'Équipe B' },
       startedAt: '2026-08-11T10:00:00.000Z',
       finishedAt: null,
       duration: null,

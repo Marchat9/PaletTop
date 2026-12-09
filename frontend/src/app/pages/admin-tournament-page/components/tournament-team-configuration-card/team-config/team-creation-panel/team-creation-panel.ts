@@ -16,6 +16,7 @@ import { Button } from 'src/app/shared/button/button';
 import { Icon } from 'src/app/shared/icon/icon';
 import { SwipeToDismissDirective } from 'src/app/shared/swipe-to-dismiss/swipe-to-dismiss.directive';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { findCreatedTeam, type TeamEditFormValue } from '../team-config.utils';
 import { TeamForm } from '../team-form/team-form';
 import { canImportTeams } from '../team-import.utils';
@@ -90,7 +91,7 @@ export class TeamCreationPanel {
     const team = teamId
       ? this.resolvedTournament()?.teams?.find((candidate) => candidate.id === teamId)
       : null;
-    return team ? { name: team.name, code: team.code ?? null } : null;
+    return team ? { name: teamDisplayName(team), code: team.code ?? null } : null;
   });
 
   constructor() {

@@ -48,16 +48,23 @@ describe('TournamentOverviewTabComponent', () => {
   // Same rule as the Teams tab: the team club counts as much as its players' clubs.
   it('counts the team clubs along with the player clubs, without duplicates', () => {
     const teams: TounamentTeamDto[] = [
-      { id: 'a', name: 'A', club: 'Vannes', players: [{ id: 'p1', name: 'Léa', club: 'Rennes' }] },
+      {
+        id: 'a',
+        number: 1,
+        name: 'A',
+        club: 'Vannes',
+        players: [{ id: 'p1', name: 'Léa', club: 'Rennes' }],
+      },
       {
         id: 'b',
+        number: 2,
         name: 'B',
         players: [
           { id: 'p2', name: 'Tom', club: 'Nantes' },
           { id: 'p3', name: 'Zoé', club: 'Rennes' },
         ],
       },
-      { id: 'c', name: 'C', club: 'Nantes', players: [{ id: 'p4', name: 'Max' }] },
+      { id: 'c', number: 1, name: 'C', club: 'Nantes', players: [{ id: 'p4', name: 'Max' }] },
     ];
 
     expect(factValue(overviewOf(teams), 'Clubs représentés')).toBe('3');

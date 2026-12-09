@@ -52,11 +52,11 @@ export const spectatorReducer = createReducer(
         : state.tournament.data,
     },
   })),
-  on(wsTeamsUpdated, (state, { teamNames }) => ({
+  on(wsTeamsUpdated, (state, { teams }) => ({
     ...state,
     tournament: {
       ...state.tournament,
-      data: state.tournament.data ? { ...state.tournament.data, teamNames } : state.tournament.data,
+      data: state.tournament.data ? { ...state.tournament.data, teams } : state.tournament.data,
     },
   })),
   on(wsRankingUpdated, (state, { ranking }) => ({

@@ -50,12 +50,14 @@ export interface SessionMatchDto {
 
 export interface SessionMatchTeamDto {
   id: string;
-  name: string;
+  number: number;
+  name: string | null;
 }
 
 export interface PoolRankingEntry {
   teamId: string;
-  teamName: string;
+  teamNumber: number;
+  teamName: string | null;
   wins: number;
   pointsFor: number;
   pointsAgainst: number;

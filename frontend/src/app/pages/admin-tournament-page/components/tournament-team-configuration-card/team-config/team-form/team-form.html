@@ -4,7 +4,7 @@
     id="{{ formId }}-team-name"
     icon="groups"
     [value]="teamName()"
-    [placeholder]="nameHint()"
+    placeholder="Facultatif"
     [maxLength]="50"
     [invalid]="!!nameError()"
     [describedBy]="nameError() ? nameErrorId : null"

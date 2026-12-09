@@ -30,7 +30,10 @@ export interface TounamentTeamDto {
   id: string;
   code?: string;
   club?: string;
-  name: string;
+  /** Position of the team in its tournament. */
+  number: number;
+  /** Absent when the admin gave none. */
+  name: string | null;
   players: TounamentTeamPlayerDto[];
   matches?: TounamentTeamMatchDto[];
 }

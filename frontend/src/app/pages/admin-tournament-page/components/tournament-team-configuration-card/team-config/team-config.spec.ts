@@ -63,8 +63,15 @@ describe('TeamConfig', () => {
   });
 
   it('shows no empty-state choice once a team exists', () => {
-    const { root } = render(buildTournament([{ id: 'a', name: 'Alpha', players: [] }]));
+    const { root } = render(buildTournament([{ id: 'a', number: 1, name: 'Alpha', players: [] }]));
     expect(root.querySelector('.team-config-empty-state')).toBeNull();
+  });
+
+  it('lists a team without name by its number', () => {
+    const { root } = render(
+      buildTournament([{ id: 'a', number: 7, name: null, code: '1234', players: [] }]),
+    );
+    expect(root.querySelector('.team-row .name')?.textContent?.trim()).toBe('Équipe 7');
   });
 
   it('hides the import choice in championship', () => {
@@ -117,8 +124,8 @@ describe('TeamConfig', () => {
     const { component, open } = render(
       buildTournament(
         [
-          { id: 'a', name: 'Alpha', players: [] },
-          { id: 'b', name: 'Bravo', players: [] },
+          { id: 'a', number: 1, name: 'Alpha', players: [] },
+          { id: 'b', number: 1, name: 'Bravo', players: [] },
         ],
         { maxTeamCapacity: 2, competitionMode: 'up_down' },
       ),
@@ -156,7 +163,9 @@ describe('TeamConfig', () => {
       expect.objectContaining({ code: 'ABCD' }),
     );
 
-    const live = buildTournament([{ id: 'a', code: '1234', name: 'Alpha', players: [] }]);
+    const live = buildTournament([
+      { id: 'a', code: '1234', number: 1, name: 'Alpha', players: [] },
+    ]);
     fixture.componentRef.setInput('tournament', live);
     fixture.detectChanges();
     expect(sheetRef.componentRef.setInput).toHaveBeenLastCalledWith('tournament', live);

@@ -1,4 +1,5 @@
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { Nullable } from 'src/app/models/nullable.model';
 import { SessionMatchDto } from 'src/app/models/matches-session.model';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
@@ -28,7 +29,7 @@ function matchRow(match: SessionMatchDto): TableCell[] {
   if (match.isBye) {
     return [
       { text: '—', alignment: 'center' },
-      match.teamA.name,
+      teamDisplayName(match.teamA),
       { text: 'Exempté', italics: true, alignment: 'center', color: '#666666' },
       '',
     ];
@@ -37,9 +38,9 @@ function matchRow(match: SessionMatchDto): TableCell[] {
   const winnerB = match.scoreB > match.scoreA;
   return [
     { text: `${match.plateNumber ?? ''}`, alignment: 'center' },
-    { text: match.teamA.name, bold: winnerA },
+    { text: teamDisplayName(match.teamA), bold: winnerA },
     { text: `${match.scoreA} – ${match.scoreB}`, bold: true, alignment: 'center' },
-    { text: match.teamB?.name ?? '', bold: winnerB, alignment: 'right' },
+    { text: match.teamB ? teamDisplayName(match.teamB) : '', bold: winnerB, alignment: 'right' },
   ];
 }
 

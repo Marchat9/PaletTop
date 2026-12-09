@@ -29,7 +29,10 @@ const TOURNAMENT = {
   status: TournamentStatus.ACTIVE,
   phaseName: 'Phase qualificative',
   scoreCalculation: 'victory_goal_average',
-  teamNames: ['Équipe 2', 'Équipe 11'],
+  teams: [
+    { id: 'a', number: 2, name: null },
+    { id: 'b', number: 11, name: 'Les Rois' },
+  ],
 };
 
 function match(id: string, status: string) {
@@ -164,7 +167,7 @@ describe('SpectatorPageComponent', () => {
 
       expect(element.textContent).toContain('Tournoi non démarré');
       expect(Array.from(element.querySelectorAll('.chip')).map((chip) => chip.textContent)).toEqual(
-        ['Équipe 2', 'Équipe 11'],
+        ['Équipe 2', 'Les Rois'],
       );
       expect(element.querySelector('app-leaderboard')).toBeNull();
     });

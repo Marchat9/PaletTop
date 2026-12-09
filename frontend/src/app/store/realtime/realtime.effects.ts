@@ -20,6 +20,7 @@ import {
 import { connectTournamentAdministratorSuccess } from 'src/app/store/tournament/tournament.admin.actions';
 import { selectCurrentTournamentAdminInformations } from 'src/app/store/tournament/tournament.selectors';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
+import { SpectatorTeamDto } from 'src/app/store/spectator/spectator.models';
 import {
   resyncPending,
   resyncRequested,
@@ -199,8 +200,8 @@ export class RealtimeEffects {
         .on<GlobalRankingEntry[]>('ranking:updated')
         .pipe(map((ranking) => wsRankingUpdated({ ranking }))),
       this.wsService
-        .on<{ teamNames: string[] }>('teams:updated')
-        .pipe(map(({ teamNames }) => wsTeamsUpdated({ teamNames }))),
+        .on<{ teams: SpectatorTeamDto[] }>('teams:updated')
+        .pipe(map(({ teams }) => wsTeamsUpdated({ teams }))),
     );
   }
 }

@@ -20,8 +20,8 @@ function match(
     scoreA,
     scoreB,
     plateNumber: 49,
-    teamA: { id: 'me', name: 'Fer et Fier' },
-    teamB: { id: 'other', name: 'Les Bigorneaux' },
+    teamA: { id: 'me', number: 1, name: 'Fer et Fier' },
+    teamB: { id: 'other', number: 1, name: 'Les Bigorneaux' },
     poolNumber: null,
     group: group ? { order: 6, name: 'consolante_2', label: group } : null,
     startedAt: null,
@@ -66,8 +66,8 @@ describe('computePlayerParcours', () => {
       [
         session(1, CLOSED, [
           match('m1', 4, 11, null, {
-            teamA: { id: 'other', name: 'Les Bigorneaux' },
-            teamB: { id: 'me', name: 'Fer et Fier' },
+            teamA: { id: 'other', number: 1, name: 'Les Bigorneaux' },
+            teamB: { id: 'me', number: 1, name: 'Fer et Fier' },
           }),
         ]),
       ],

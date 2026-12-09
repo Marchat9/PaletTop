@@ -1,6 +1,6 @@
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
-import { compareNatural } from '../natural-compare.util';
 import {
   buildPdfFooter,
   buildTournamentPdfHeader,
@@ -21,16 +21,16 @@ export interface PdfTeamRow {
   playerUrl: string;
 }
 
-/** Teams in natural name order (« Équipe 2 » before « Équipe 11 »), with their join link. */
+/** Teams by number, with their join link. */
 export function buildPdfTeamRows(tournament: TournamentDto, appUrl: string): PdfTeamRow[] {
-  return (tournament.teams ?? [])
+  return [...(tournament.teams ?? [])]
+    .sort((a, b) => a.number - b.number)
     .map((team) => ({
-      name: team.name,
+      name: teamDisplayName(team),
       code: team.code ?? '',
       playerNames: team.players.map((player) => player.name).join(', '),
       playerUrl: team.code ? `${appUrl}/player/tournament/${tournament.code}/${team.code}` : '',
-    }))
-    .sort((a, b) => compareNatural(a.name, b.name));
+    }));
 }
 
 export function teamListPdfFileName(tournament: TournamentDto): string {

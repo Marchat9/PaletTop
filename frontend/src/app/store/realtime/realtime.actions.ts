@@ -3,6 +3,7 @@ import { MatchesSessionDto } from 'src/app/models/matches-session.model';
 import { MatchHistoryDto, PlayerMatchDto } from 'src/app/models/player-match.model';
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
+import { SpectatorTeamDto } from 'src/app/store/spectator/spectator.models';
 import {
   TrainingClubLeaderboardEntryDto,
   TrainingLeaderboardEntryDto,
@@ -33,7 +34,10 @@ export const wsHistoryUpdated = createAction(
 );
 
 /** Registered teams changed (names only): the spectator waiting screen lists them. */
-export const wsTeamsUpdated = createAction('[WS] Teams Updated', props<{ teamNames: string[] }>());
+export const wsTeamsUpdated = createAction(
+  '[WS] Teams Updated',
+  props<{ teams: SpectatorTeamDto[] }>(),
+);
 
 export const wsRankingUpdated = createAction(
   '[WS] Ranking Updated',

@@ -5,6 +5,12 @@ import { Nullable } from 'src/app/models/nullable.model';
 import { ScoreCalculation } from 'src/app/models/tournament-configuration-detail.model';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 
+export interface SpectatorTeamDto {
+  id: string;
+  number: number;
+  name: string | null;
+}
+
 export interface SpectatorTournamentDto {
   id: string;
   code: string;
@@ -12,8 +18,8 @@ export interface SpectatorTournamentDto {
   status: TournamentStatus;
   phaseName: string;
   scoreCalculation: ScoreCalculation;
-  /** Registered teams, in natural order, shown until the first round starts. */
-  teamNames: string[];
+  /** Registered teams, by number, shown until the first round starts. */
+  teams: SpectatorTeamDto[];
 }
 
 export interface SpectatorState {

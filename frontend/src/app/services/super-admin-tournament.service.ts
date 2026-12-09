@@ -74,7 +74,8 @@ export interface SuperAdminTournamentOverviewDto extends TournamentDto {
 /** One row of the "Teams" tab: the team with its stats from the global ranking. */
 export interface SuperAdminTournamentTeamRowDto {
   id: string;
-  name: string;
+  number: number;
+  name: string | null;
   code: string;
   players: string[];
   clubs: string[];

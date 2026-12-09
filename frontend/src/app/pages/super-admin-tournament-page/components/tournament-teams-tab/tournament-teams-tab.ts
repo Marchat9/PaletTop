@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { SuperAdminTournamentTeamRowDto } from 'src/app/services/super-admin-tournament.service';
 import { Card } from 'src/app/shared/card/card';
 import { InputText } from 'src/app/shared/input-text/input-text';
@@ -21,7 +22,7 @@ const NONE = '—';
 function toView(team: SuperAdminTournamentTeamRowDto): TeamRowView {
   return {
     id: team.id,
-    name: team.name,
+    name: teamDisplayName(team),
     code: team.code,
     players: team.players,
     clubs: team.clubs.length > 0 ? team.clubs.join(' · ') : NONE,
@@ -32,7 +33,7 @@ function toView(team: SuperAdminTournamentTeamRowDto): TeamRowView {
 }
 
 function matchesSearch(team: SuperAdminTournamentTeamRowDto, search: string): boolean {
-  return [team.name, ...team.players, ...team.clubs].some((text) =>
+  return [teamDisplayName(team), ...team.players, ...team.clubs].some((text) =>
     normalizeSearch(text).includes(search),
   );
 }

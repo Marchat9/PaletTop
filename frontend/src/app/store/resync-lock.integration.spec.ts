@@ -94,8 +94,8 @@ function playerMatch(): PlayerMatchDto {
     scoreA: 3,
     scoreB: 4,
     plateNumber: 1,
-    teamA: { id: 'a', name: 'A' },
-    teamB: { id: 'b', name: 'B' },
+    teamA: { id: 'a', number: 1, name: 'A' },
+    teamB: { id: 'b', number: 1, name: 'B' },
     startedAt: null,
     finishedAt: null,
     duration: null,
@@ -125,7 +125,7 @@ function sideAnswer(url: string): object {
     };
   }
   if (url.endsWith('/teams/AB12')) {
-    return { id: 'b', code: 'AB12', name: 'B', players: [] };
+    return { id: 'b', code: 'AB12', number: 1, name: 'B', players: [] };
   }
   // History, leaderboard, ranking, sessions: lists.
   return [];

@@ -1,5 +1,6 @@
 import { Nullable } from 'src/app/models/nullable.model';
 import { TounamentTeamDto } from 'src/app/store/tournament/tournament.models';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 
 export interface TeamPlayerFormValue {
   name: string;
@@ -20,7 +21,7 @@ export function generateDefaultPlayerRow(): TeamPlayerFormValue {
 export function toTeamEditFormValue(team: TounamentTeamDto): TeamEditFormValue {
   return {
     teamId: team.id,
-    name: team.name,
+    name: team.name ?? '',
     club: team.club,
     players: team.players.map((player) => ({ name: player.name, club: player.club ?? '' })),
   };
@@ -41,7 +42,7 @@ export function filterTeams(teams: TounamentTeamDto[], research: string): Tounam
   }
 
   return teams.filter((team) => {
-    const teamText = `${team.name} ${team.code ?? ''}`.trim().toLowerCase();
+    const teamText = `${teamDisplayName(team)} ${team.code ?? ''}`.trim().toLowerCase();
 
     const playersText = team.players
       .map((player) => `${player.name} ${player.club ?? ''}`)
@@ -75,7 +76,7 @@ export function findCreatedTeam(
   if (name) {
     return findNewTeam(
       previousIds,
-      newTeams.filter((team) => team.name.trim() === name),
+      newTeams.filter((team) => team.name?.trim() === name),
     );
   }
   return newTeams.length === 1 ? newTeams[0] : null;

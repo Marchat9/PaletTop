@@ -1,4 +1,5 @@
 import { AdminMatchGroup, AdminMatchView } from 'src/app/models/admin-match.model';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { MatchPoolGroup, SessionMatchDto } from 'src/app/models/matches-session.model';
 import { TrainingMatchDto } from 'src/app/store/training/training.models';
 import { teamLabel } from 'src/app/utils/training-team.util';
@@ -42,8 +43,8 @@ export function toAdminMatchView(match: SessionMatchDto): AdminMatchView {
     isBye: match.isBye,
     byeWin: !!match.byeWin,
     plateNumber: match.plateNumber,
-    teamA: match.teamA.name,
-    teamB: match.teamB?.name ?? null,
+    teamA: teamDisplayName(match.teamA),
+    teamB: match.teamB ? teamDisplayName(match.teamB) : null,
     scoreA: match.scoreA,
     scoreB: match.scoreB,
     targetScore: match.targetScore ?? null,

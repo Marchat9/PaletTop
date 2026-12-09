@@ -4,6 +4,11 @@ import {
   PlayerMatchStatus,
   PlayerMatchView,
 } from 'src/app/models/player-match-view.model';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
+
+function teamLabelOrDash(team: PlayerMatchDto['teamB']): string {
+  return team ? teamDisplayName(team) : '—';
+}
 
 export function historyToResults(history: MatchHistoryDto[]): PlayerMatchResult[] {
   return history.map((entry) => ({
@@ -11,7 +16,11 @@ export function historyToResults(history: MatchHistoryDto[]): PlayerMatchResult[
     label: `Match ${entry.sessionNumber}`,
     status: 'VALIDATED',
     myScore: entry.teamScore,
-    opponentLabel: entry.opponentName,
+    // A bye has no opponent.
+    opponentLabel:
+      entry.opponentNumber === null
+        ? '-'
+        : teamDisplayName({ number: entry.opponentNumber, name: entry.opponentName }),
     opponentScore: entry.opponentScore,
     isBye: entry.outcome === 'bye',
     byeWin: !!entry.byeWin,
@@ -30,8 +39,8 @@ export function toPlayerMatchView(match: PlayerMatchDto, teamId: string): Player
     status: match.status as PlayerMatchStatus,
     isBye: match.isBye,
     byeWin: !!match.byeWin,
-    myLabel: iAmTeamA ? match.teamA.name : (match.teamB?.name ?? '—'),
-    opponentLabel: iAmTeamA ? (match.teamB?.name ?? '—') : match.teamA.name,
+    myLabel: iAmTeamA ? teamDisplayName(match.teamA) : teamLabelOrDash(match.teamB),
+    opponentLabel: iAmTeamA ? teamLabelOrDash(match.teamB) : teamDisplayName(match.teamA),
     myScore: iAmTeamA ? match.scoreA : match.scoreB,
     opponentScore: iAmTeamA ? match.scoreB : match.scoreA,
     iAmTeamA,

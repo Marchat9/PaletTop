@@ -8,6 +8,7 @@ import {
   linkedSignal,
   signal,
 } from '@angular/core';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { Dialog } from '@angular/cdk/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
@@ -171,7 +172,9 @@ export class SpectatorPageComponent {
   public readonly winnerSummary = computed(
     () => this.rankingTable().rows.find((row) => row.rank === 1)?.summary ?? '',
   );
-  public readonly teamNames = computed(() => this.tournament()?.teamNames ?? []);
+  public readonly teamNames = computed(() =>
+    (this.tournament()?.teams ?? []).map((team) => teamDisplayName(team)),
+  );
   public readonly spectatorUrl = signal(typeof window === 'undefined' ? '' : window.location.href);
 
   // ======= Automatic pagination (desktop) =======
