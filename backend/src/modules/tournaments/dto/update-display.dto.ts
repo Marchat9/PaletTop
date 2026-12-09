@@ -1,4 +1,5 @@
-import { IsBoolean, IsNotEmpty, IsString } from 'class-validator';
+import { IsEnum, IsNotEmpty, IsString } from 'class-validator';
+import { TeamDisplay } from 'src/enum/tounament.enum';
 
 /** Display settings, changeable at any time unlike the rest of the configuration. */
 export class UpdateDisplayDto {
@@ -6,6 +7,6 @@ export class UpdateDisplayDto {
     @IsNotEmpty()
     password!: string;
 
-    @IsBoolean()
-    showPlayers!: boolean;
+    @IsEnum(TeamDisplay)
+    teamDisplay!: TeamDisplay;
 }

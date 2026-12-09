@@ -21,16 +21,16 @@ Plates are numbered 1, 2, 3… after each generation; byes get none.
 
 ## Configuration
 
-| Field                       | Description                                                      |
-| --------------------------- | ---------------------------------------------------------------- |
-| `numberOfQualifyingRounds`  | Number of qualifying rounds (single pool, default 4)             |
-| `consolationCount`          | Consolation brackets under the main one (0 = main only)          |
-| `hasChallenges`             | One challenge per bracket, for its first-round losers            |
-| `hasThirdPlaceMatch`        | Third-place match between the main semi-final losers             |
+| Field                       | Description                                                           |
+| --------------------------- | --------------------------------------------------------------------- |
+| `numberOfQualifyingRounds`  | Number of qualifying rounds (single pool, default 4)                  |
+| `consolationCount`          | Consolation brackets under the main one (0 = main only)               |
+| `hasChallenges`             | One challenge per bracket, for its first-round losers                 |
+| `hasThirdPlaceMatch`        | Third-place match between the main semi-final losers                  |
 | `eliminationSeeding`        | `pyramidal` (default, also when missing) or `random`: see Elimination |
-| `finalPointsPerGame`        | Points of every bracket final, 11 to 15 (15 by default): see Finals |
-| `eliminatedAfterQualifying` | Written at launch: the last X teams of the qualifiers stop       |
-| `plan`                      | Written at launch: the frozen plan the elimination rounds follow |
+| `finalPointsPerGame`        | Points of every bracket final, 11 to 15 (15 by default): see Finals   |
+| `eliminatedAfterQualifying` | Written at launch: the last X teams of the qualifiers stop            |
+| `plan`                      | Written at launch: the frozen plan the elimination rounds follow      |
 
 `maxTeamCapacity` is only a target: teams can register above it (`isTeamCapacityHard` is false).
 
@@ -54,13 +54,13 @@ settings (`PlanSettings`).
 
 Index-based, so renaming never breaks anything (`plan/group-keys.ts`):
 
-| Key                                    | Label                       | Display order |
-| -------------------------------------- | --------------------------- | ------------- |
-| `principale`                           | Principale                  | 1             |
-| `third_place_match`                    | Match pour la 3e place      | 2             |
-| `challenge_principale`                 | Challenge principale        | 3             |
-| `consolante_i` (i = 1, 2…)             | Consolante A, B…            | 2i + 2        |
-| `challenge_consolante_i`               | Challenge consolante A, B…  | 2i + 3        |
+| Key                        | Label                      | Display order |
+| -------------------------- | -------------------------- | ------------- |
+| `principale`               | Principale                 | 1             |
+| `third_place_match`        | Match pour la 3e place     | 2             |
+| `challenge_principale`     | Challenge principale       | 3             |
+| `consolante_i` (i = 1, 2…) | Consolante A, B…           | 2i + 2        |
+| `challenge_consolante_i`   | Challenge consolante A, B… | 2i + 3        |
 
 `groupOrder` and `groupLabel` work for any index. The group key is also the name of the virtual
 pool holding the group's matches.

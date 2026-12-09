@@ -58,12 +58,12 @@ A tournament ranks its teams with one `ScoreCalculation` (`src/enum/tounament.en
 among the ones offered for its mode (app setting `score_calculations_by_mode`). The criteria live in
 `../utils/ranking-calculation.utils.ts` (`rankTeams`), which takes the tournament id.
 
-| Calculation (value)                                          | Criteria, in order                                                             |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
-| Victoires & Goal Average (`victory_goal_average`)            | wins, goal average, points scored, gaps, frozen draw                           |
-| Victoires & Meilleure défaite (`victory_best_defeats`)       | wins, worst loss (lower first), goal average, points scored, gaps, frozen draw |
-| Victoires & Points marqués (`victory_points_scored`)         | wins, points scored, points conceded (lower first), gaps, frozen draw          |
-| Points championnat (`tournament_score`)                      | championship points only: ties keep a shared rank                              |
+| Calculation (value)                                    | Criteria, in order                                                             |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| Victoires & Goal Average (`victory_goal_average`)      | wins, goal average, points scored, gaps, frozen draw                           |
+| Victoires & Meilleure défaite (`victory_best_defeats`) | wins, worst loss (lower first), goal average, points scored, gaps, frozen draw |
+| Victoires & Points marqués (`victory_points_scored`)   | wins, points scored, points conceded (lower first), gaps, frozen draw          |
+| Points championnat (`tournament_score`)                | championship points only: ties keep a shared rank                              |
 
 - **Worst loss**: the largest losing margin (11-13 is 2), 0 without any loss.
 - **Gaps**: the gap of every played match, in session order, compared from the last game back. When
