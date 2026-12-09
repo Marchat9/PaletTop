@@ -1,4 +1,5 @@
 import { DatePipe } from '@angular/common';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import {
   MatchesSessionDto,
@@ -96,9 +97,9 @@ function toView(match: SessionMatchDto): MatchRowView {
     id: match.id,
     plate: match.plateNumber ? `${match.plateNumber}` : NONE,
     group: match.group?.label ?? NONE,
-    teamA: match.teamA.name,
+    teamA: teamDisplayName(match.teamA),
     // A bye has no opponent: its label is already shown by the state pill.
-    teamB: match.teamB?.name ?? NONE,
+    teamB: match.teamB ? teamDisplayName(match.teamB) : NONE,
     score: hasScore(match) ? `${match.scoreA} – ${match.scoreB}` : NONE,
     state: stateOf(match),
     startedAt: match.startedAt ?? null,

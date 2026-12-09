@@ -46,10 +46,10 @@ describe('TeamForm validation', () => {
       teams: [{ id: 'a', name: 'Les As', players: [] }],
     }) as unknown as TournamentDto;
 
-  it('leaves the name to the server when the field is empty', () => {
+  it('sends no name when the field is empty', () => {
     const { fixture, component, emitted, root, submitButton } = render(withTeams());
     const nameInput = root.querySelector(`#${component.formId}-team-name`) as HTMLInputElement;
-    expect(nameInput.placeholder).toBe('Automatique si vide');
+    expect(nameInput.placeholder).toBe('Facultatif');
 
     component.updatePlayerName(0, 'Alice');
     fixture.detectChanges();
@@ -87,16 +87,21 @@ describe('TeamForm validation', () => {
     expect(emitted.length).toBe(1);
   });
 
-  it('tells the admin an empty name keeps the current one when editing', () => {
-    const { fixture, component, root } = render(withTeams());
+  it('sends an empty name when an edit removes the name of the team', () => {
+    const { fixture, component, emitted, submitButton } = render(withTeams());
     fixture.componentRef.setInput('editingTeam', {
       teamId: 'a',
       name: 'Les As',
       players: [{ name: 'Alice', club: '' }],
     });
     fixture.detectChanges();
-    const nameInput = root.querySelector(`#${component.formId}-team-name`) as HTMLInputElement;
-    expect(nameInput.placeholder).toBe('Vide : nom inchangé');
+    component.updateTeamName('  ');
+    fixture.detectChanges();
+    submitButton().click();
+
+    expect(emitted.map((event) => event.payload)).toEqual([
+      { teamId: 'a', name: '', club: undefined, players: [{ name: 'Alice', club: undefined }] },
+    ]);
   });
 
   it('shows no error before blur or submit', () => {

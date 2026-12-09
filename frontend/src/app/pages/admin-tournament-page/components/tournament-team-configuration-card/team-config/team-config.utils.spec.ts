@@ -1,9 +1,16 @@
 import { TounamentTeamDto } from 'src/app/store/tournament/tournament.models';
-import { findCreatedTeam, findNewTeam } from './team-config.utils';
+import { findCreatedTeam, findNewTeam, toTeamEditFormValue } from './team-config.utils';
 
 function team(id: string, name = id, code?: string): TounamentTeamDto {
-  return { id, name, code, players: [] };
+  return { id, number: 1, name, code, players: [] };
 }
+
+describe('toTeamEditFormValue', () => {
+  it('turns a missing name into an empty field', () => {
+    const unnamed: TounamentTeamDto = { id: 'a', number: 3, name: null, players: [] };
+    expect(toTeamEditFormValue(unnamed).name).toBe('');
+  });
+});
 
 describe('findNewTeam', () => {
   it('findNewTeam returns the team absent from previous ids', () => {

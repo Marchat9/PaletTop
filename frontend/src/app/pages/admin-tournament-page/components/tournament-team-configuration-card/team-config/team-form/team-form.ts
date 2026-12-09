@@ -46,9 +46,6 @@ export class TeamForm {
   public readonly clubSearchRequested = output<string>();
 
   public readonly isEditMode = computed(() => !!this.editingTeam());
-  public readonly nameHint = computed(() =>
-    this.isEditMode() ? 'Vide : nom inchangé' : 'Automatique si vide',
-  );
 
   public readonly teamName = linkedSignal(() => this.editingTeam()?.name ?? '');
   public readonly teamClub = linkedSignal(() => this.editingTeam()?.club ?? '');
@@ -83,7 +80,7 @@ export class TeamForm {
     const editedId = this.editingTeam()?.teamId;
     const otherNames = (this.tournament()?.teams ?? [])
       .filter((team) => team.id !== editedId)
-      .map((team) => team.name);
+      .flatMap((team) => team.name ?? []);
     return isTeamNameTaken(this.teamName(), otherNames) ? TEAM_NAME_TAKEN : null;
   });
   public readonly canSubmit = computed(
@@ -176,7 +173,8 @@ export class TeamForm {
         type: TeamConfigEventType.UPDATE_TEAM,
         payload: {
           teamId: editingTeam.teamId,
-          name: this.teamName().trim() || undefined,
+          // Empty on purpose: it removes the name of the team.
+          name: this.teamName().trim(),
           club: this.teamClub().trim() || undefined,
           players,
         },

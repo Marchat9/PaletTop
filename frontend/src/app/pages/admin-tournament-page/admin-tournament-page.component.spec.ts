@@ -78,6 +78,7 @@ import { CurrentRoundCard } from 'src/app/shared/current-round-card/current-roun
 function buildTeams(count: number): TounamentTeamDto[] {
   return Array.from({ length: count }, (_, index) => ({
     id: `team-${index}`,
+    number: index + 1,
     name: `Equipe ${index}`,
     players: [],
   }));
@@ -110,6 +111,7 @@ const FINAL_RANKING: GlobalRankingEntry[] = [
   {
     rank: 1,
     teamId: 'team-1',
+    teamNumber: 1,
     teamName: 'Alpha',
     wins: 3,
     pointsFor: 39,
@@ -426,7 +428,7 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
           competitionMode: mode,
           competitionConfiguration: {},
         },
-        teams: [{ id: 't1', name: 'Alpha', code: 'T1', players: [] }],
+        teams: [{ id: 't1', number: 1, name: 'Alpha', code: 'T1', players: [] }],
       }) as unknown as TournamentDto;
     const removeTeam = () => ({
       type: TeamConfigEventType.REMOVE_TEAM,
@@ -466,7 +468,7 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
         isBye,
         scoreA: 0,
         scoreB: 0,
-        teamA: { id: 'a', name: 'A' },
+        teamA: { id: 'a', number: 1, name: 'A' },
         teamB: null,
       }) as unknown as SessionMatchDto;
     const openRound = (sessionNumber: number, matches: SessionMatchDto[]): MatchesSessionDto => ({

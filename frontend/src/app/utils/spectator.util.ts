@@ -1,4 +1,5 @@
 import { LiveMatchView, SpectatorPhase } from 'src/app/models/live-match.model';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { SessionMatchDto } from 'src/app/models/matches-session.model';
 import { Nullable } from 'src/app/models/nullable.model';
 import { SpectatorBadge } from 'src/app/shared/spectator-header/spectator-header.model';
@@ -67,8 +68,8 @@ export function toTournamentLiveMatches(matches: SessionMatchDto[]): LiveMatchVi
       byeWin: !!match.byeWin,
       plateNumber: match.plateNumber,
       groupLabel: group.label,
-      teamA: match.teamA.name,
-      teamB: match.teamB?.name ?? null,
+      teamA: teamDisplayName(match.teamA),
+      teamB: match.teamB ? teamDisplayName(match.teamB) : null,
       scoreA: match.scoreA,
       scoreB: match.scoreB,
       startedAt: match.startedAt,

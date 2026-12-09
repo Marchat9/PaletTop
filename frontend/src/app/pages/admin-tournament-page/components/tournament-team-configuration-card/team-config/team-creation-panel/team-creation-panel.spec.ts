@@ -34,7 +34,13 @@ function buildTournament(
   } as unknown as TournamentDto;
 }
 
-const ALPHA: TounamentTeamDto = { id: 'team-1', code: '1111', name: 'Alpha', players: [] };
+const ALPHA: TounamentTeamDto = {
+  id: 'team-1',
+  code: '1111',
+  number: 1,
+  name: 'Alpha',
+  players: [],
+};
 
 const CREATE_EVENT: TeamConfigEvent = {
   type: TeamConfigEventType.CREATE_TEAM,
@@ -146,7 +152,10 @@ describe('TeamCreationPanel', () => {
 
     fixture.componentRef.setInput(
       'tournament',
-      buildTournament([ALPHA, { id: 'team-2', code: '2222', name: 'Bravo', players: [] }]),
+      buildTournament([
+        ALPHA,
+        { id: 'team-2', code: '2222', number: 1, name: 'Bravo', players: [] },
+      ]),
     );
     fixture.detectChanges();
     expect(fixture.componentInstance.lastCreated()).toEqual({ name: 'Bravo', code: '2222' });
@@ -179,8 +188,8 @@ describe('TeamCreationPanel', () => {
       'tournament',
       buildTournament([
         ALPHA,
-        { id: 'team-x', code: '9999', name: 'Concurrent', players: [] },
-        { id: 'team-2', code: '2222', name: 'Bravo', players: [] },
+        { id: 'team-x', code: '9999', number: 1, name: 'Concurrent', players: [] },
+        { id: 'team-2', code: '2222', number: 1, name: 'Bravo', players: [] },
       ]),
     );
     fixture.detectChanges();
@@ -198,7 +207,10 @@ describe('TeamCreationPanel', () => {
     });
     fixture.componentRef.setInput(
       'tournament',
-      buildTournament([ALPHA, { id: 'team-2', code: '2222', name: 'Équipe 1', players: [] }]),
+      buildTournament([
+        ALPHA,
+        { id: 'team-2', code: '2222', number: 1, name: 'Équipe 1', players: [] },
+      ]),
     );
     fixture.detectChanges();
     expect(fixture.componentInstance.lastCreated()).toEqual({ name: 'Équipe 1', code: '2222' });
@@ -214,8 +226,8 @@ describe('TeamCreationPanel', () => {
       'tournament',
       buildTournament([
         ALPHA,
-        { id: 'team-x', code: '9999', name: 'Concurrent', players: [] },
-        { id: 'team-2', code: '2222', name: 'Équipe 1', players: [] },
+        { id: 'team-x', code: '9999', number: 1, name: 'Concurrent', players: [] },
+        { id: 'team-2', code: '2222', number: 1, name: 'Équipe 1', players: [] },
       ]),
     );
     fixture.detectChanges();
@@ -224,7 +236,7 @@ describe('TeamCreationPanel', () => {
 
   it('a new submit replaces the previous banner', () => {
     const { fixture, root, submitFromForm } = renderSheet({ tournament: buildTournament([ALPHA]) });
-    const bravo = { id: 'team-2', code: '2222', name: 'Bravo', players: [] };
+    const bravo = { id: 'team-2', code: '2222', number: 1, name: 'Bravo', players: [] };
     submitFromForm(CREATE_EVENT);
     fixture.componentRef.setInput('tournament', buildTournament([ALPHA, bravo]));
     fixture.detectChanges();
@@ -239,7 +251,11 @@ describe('TeamCreationPanel', () => {
 
     fixture.componentRef.setInput(
       'tournament',
-      buildTournament([ALPHA, bravo, { id: 'team-3', code: '3333', name: 'Charlie', players: [] }]),
+      buildTournament([
+        ALPHA,
+        bravo,
+        { id: 'team-3', code: '3333', number: 1, name: 'Charlie', players: [] },
+      ]),
     );
     fixture.detectChanges();
     expect(fixture.componentInstance.lastCreated()).toEqual({ name: 'Charlie', code: '3333' });
@@ -253,10 +269,13 @@ describe('TeamCreationPanel', () => {
 
     fixture.componentRef.setInput(
       'tournament',
-      buildTournament([ALPHA, { id: 'team-2', code: '2222', name: 'Bravo', players: [] }], {
-        maxTeamCapacity: 2,
-        competitionMode: 'up_down',
-      }),
+      buildTournament(
+        [ALPHA, { id: 'team-2', code: '2222', number: 1, name: 'Bravo', players: [] }],
+        {
+          maxTeamCapacity: 2,
+          competitionMode: 'up_down',
+        },
+      ),
     );
     fixture.detectChanges();
     expect(root.querySelector('app-team-form')).toBeNull();
@@ -268,7 +287,7 @@ describe('TeamCreationPanel', () => {
   it('keeps the form above the target of a structured tournament', () => {
     const { root } = renderSheet({
       tournament: buildTournament(
-        [ALPHA, { id: 'team-2', code: '2222', name: 'Bravo', players: [] }],
+        [ALPHA, { id: 'team-2', code: '2222', number: 1, name: 'Bravo', players: [] }],
         { maxTeamCapacity: 2 },
       ),
     });

@@ -6,6 +6,7 @@ import { TournamentTeamsTabComponent } from './tournament-teams-tab';
 function team(overrides: Partial<SuperAdminTournamentTeamRowDto>): SuperAdminTournamentTeamRowDto {
   return {
     id: 'team-1',
+    number: 1,
     name: 'Les Palets',
     code: 'AAA',
     players: [],
