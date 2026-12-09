@@ -26,7 +26,7 @@ import { PlanPreviewDto } from '../dto/plan-preview.dto';
 import { StartTournamentDto } from '../dto/start-tournament.dto';
 import { UpdateTournamentConfigurationDto } from '../dto/update-tournament-configuration.dto';
 import { UpdateDisplayDto } from '../dto/update-display.dto';
-import { TeamRosterDto } from '../responses/team-roster.dto';
+import { TeamRostersDto } from '../responses/team-roster.dto';
 import { runGuarded } from 'src/utils/run-guarded.util';
 import { stripMatchTeamCodes } from '../utils/tournament.utils';
 import { AdminTournamentDto, toAdminTournamentDto } from '../responses/admin-tournament.dto';
@@ -144,9 +144,9 @@ export class TournamentsController {
         }
     }
 
-    /** Public, like the spectator view: empty when the tournament hides its players. */
+    /** Public, like the spectator view: no roster when the display mode shows no player. */
     @Get(':code/rosters')
-    async rosters(@Param('code') code: string): Promise<TeamRosterDto[]> {
+    async rosters(@Param('code') code: string): Promise<TeamRostersDto> {
         return runGuarded(this.logger, 'Erreur lors de la récupération des équipes.', () =>
             this.tournamentsService.findTeamRosters(code),
         );
