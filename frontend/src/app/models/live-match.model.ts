@@ -18,6 +18,12 @@ export interface LiveMatchView {
   /** Player names under each team; absent when they are not shown. */
   playersA?: string[];
   playersB?: string[];
+  /** Team numbers for their badge; absent when the display mode shows none. */
+  numberA?: number;
+  numberB?: number;
+  /** The names give way to the players (and number) of the team. */
+  hideNameA?: boolean;
+  hideNameB?: boolean;
   scoreA: number;
   scoreB: number;
   /** When the match started and ended, for its timer; null while not started. */

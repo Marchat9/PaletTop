@@ -27,7 +27,7 @@ export class RosterEffects {
         this.rosterService.getRosters(tournamentCode).pipe(
           // A live update received meanwhile is newer than this answer.
           takeUntil(this.actions$.pipe(ofType(wsRostersUpdated))),
-          map((rosters) => loadRostersSuccess({ tournamentCode, rosters })),
+          map((payload) => loadRostersSuccess({ tournamentCode, payload })),
           catchError(() => of(loadRostersFailure())),
         ),
       ),

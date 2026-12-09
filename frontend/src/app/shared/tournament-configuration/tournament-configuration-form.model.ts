@@ -17,5 +17,5 @@ export type TournamentConfigurationField =
   | 'rematch'
   | 'matchAgainstFullSameClub'
   | 'matchAgainstPartialSameClub'
-  | 'showPlayers'
+  | 'teamDisplay'
   | 'pairingMode';

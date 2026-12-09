@@ -35,7 +35,12 @@
       </div>
       <div class="team">
         <span class="identity" [class.with-players]="match.playersA?.length">
-          <span class="name">{{ match.teamA }}</span>
+          @if (match.numberA; as number) {
+            <app-team-number-badge [number]="number" />
+          }
+          @if (!match.hideNameA) {
+            <span class="name">{{ match.teamA }}</span>
+          }
           <app-team-players [players]="match.playersA" />
         </span>
         @if (!match.isBye) {
@@ -45,7 +50,12 @@
       @if (match.teamB; as teamB) {
         <div class="team">
           <span class="identity" [class.with-players]="match.playersB?.length">
-            <span class="name">{{ teamB }}</span>
+            @if (match.numberB; as number) {
+              <app-team-number-badge [number]="number" />
+            }
+            @if (!match.hideNameB) {
+              <span class="name">{{ teamB }}</span>
+            }
             <app-team-players [players]="match.playersB" />
           </span>
           <strong class="score" [appAnimateOnChange]="match.scoreB">{{ match.scoreB }}</strong>

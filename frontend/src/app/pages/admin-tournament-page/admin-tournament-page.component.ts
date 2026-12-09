@@ -1,4 +1,4 @@
-import { rostersOfTournament } from 'src/app/utils/team-roster.util';
+import { rostersOfTournament, teamDisplayOfTournament } from 'src/app/utils/team-roster.util';
 import { UpDownTournamentConfig } from 'src/app/models/tournament-configuration-detail.model';
 import { LaunchChoice, TournamentPlan } from 'src/app/models/tournament-plan.model';
 import {
@@ -180,11 +180,13 @@ export class AdminTournamentPageComponent implements OnInit {
     () => !this.ranking() && this.store.selectSignal(selectRankingIsLoading)(),
   );
   private readonly rosters = computed(() => rostersOfTournament(this.tournament()));
+  private readonly teamDisplay = computed(() => teamDisplayOfTournament(this.tournament()));
   public readonly rankingTable = computed(() =>
     toTournamentLeaderboard(
       this.ranking() ?? [],
       this.tournament()?.configuration?.scoreCalculation ?? 'victory_goal_average',
       this.rosters(),
+      this.teamDisplay(),
     ),
   );
 
@@ -233,7 +235,11 @@ export class AdminTournamentPageComponent implements OnInit {
     this.isActive() ? (this.currentSession()?.sessionNumber ?? null) : null,
   );
   public readonly currentRoundGroups = computed(() =>
-    toTournamentAdminMatchGroups(this.currentSession()?.matches ?? [], this.rosters()),
+    toTournamentAdminMatchGroups(
+      this.currentSession()?.matches ?? [],
+      this.rosters(),
+      this.teamDisplay(),
+    ),
   );
   /** The plan of a structured tournament as the server froze it: never recomputed here. */
   public readonly parcoursPlan = computed(() => this.tournament()?.plan ?? null);
@@ -293,6 +299,7 @@ export class AdminTournamentPageComponent implements OnInit {
       this.canEditRoundsHistory(),
       tournament?.configuration?.competitionConfiguration as UpDownTournamentConfig | undefined,
       this.rosters(),
+      this.teamDisplay(),
     );
   });
 

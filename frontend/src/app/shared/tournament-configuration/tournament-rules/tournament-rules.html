@@ -63,16 +63,15 @@
       </div>
     </div>
 
-    @if (!hiddenFields().includes('showPlayers')) {
+    @if (!hiddenFields().includes('teamDisplay')) {
       <div class="form-group">
-        <div class="form-multi-input">
-          <label class="form-label">Affichage</label>
-          <app-input-checkbox
-            label="Afficher les joueurs"
-            description="Les noms des joueurs s'affichent sous le nom de leur équipe. Modifiable à tout moment, même pendant le tournoi."
-            [formControl]="group().controls.showPlayers"
-          ></app-input-checkbox>
-        </div>
+        <label class="form-label">Affichage des équipes</label>
+        <span class="display-hint">Modifiable à tout moment, même pendant le tournoi.</span>
+        <app-input-card-radio
+          [columns]="2"
+          [options]="teamDisplayOptions"
+          [formControl]="group().controls.teamDisplay"
+        />
       </div>
     }
   </div>

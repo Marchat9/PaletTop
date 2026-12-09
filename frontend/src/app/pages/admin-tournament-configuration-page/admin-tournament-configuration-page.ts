@@ -22,13 +22,15 @@ import { Store } from '@ngrx/store';
 import { debounceTime, filter, map, tap } from 'rxjs';
 import { openPlanSimulationSheet } from 'src/app/modales/plan-simulation-popup/plan-simulation-popup';
 import { Nullable } from 'src/app/models/nullable.model';
+import { DEFAULT_TEAM_DISPLAY, TeamDisplayMode } from 'src/app/models/team-display.model';
 import { TournamentConfigurationDto } from 'src/app/models/tournament-configuration.model';
 import { BracketPanelState, PlanSimulationState } from 'src/app/models/tournament-plan.model';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 import { AdminPageHeader } from 'src/app/shared/admin-page-header/admin-page-header';
 import { Button } from 'src/app/shared/button/button';
 import { Card } from 'src/app/shared/card/card';
-import { Switch } from 'src/app/shared/switch/switch';
+import { InputCardRadio } from 'src/app/shared/input-card-radio/input-card-radio';
+import { teamDisplayOptions } from 'src/app/shared/tournament-configuration/tournament-create.data';
 import {
   TournamentConfigurationField,
   TournamentConfigurationForm,
@@ -82,7 +84,7 @@ const MODE_SPECIFIC_SECTION_ID = 'tournament-mode-specific';
  */
 @Component({
   selector: 'app-admin-tournament-configuration-page',
-  imports: [AdminPageHeader, Button, Card, ConfigurationFormComponent, Switch],
+  imports: [AdminPageHeader, Button, Card, ConfigurationFormComponent, InputCardRadio],
   templateUrl: './admin-tournament-configuration-page.html',
   styleUrl: './admin-tournament-configuration-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -169,12 +171,13 @@ export class AdminTournamentConfigurationPage implements OnInit {
   public readonly readonlyFields: TournamentConfigurationField[] = environment
     .tournamentConfiguration.admin.readonlyFields as TournamentConfigurationField[];
 
-  // Once started the form is inert: « Afficher les joueurs » moves to a switch of its own.
+  // Once started the form is inert: « Affichage des équipes » moves to a card of its own.
   protected readonly formHiddenFields = computed<TournamentConfigurationField[]>(() =>
-    this.readOnly() ? [...this.hiddenFields, 'showPlayers'] : this.hiddenFields,
+    this.readOnly() ? [...this.hiddenFields, 'teamDisplay'] : this.hiddenFields,
   );
-  protected readonly showPlayers = computed(
-    () => this.tournament()?.configuration.showPlayers ?? true,
+  protected readonly teamDisplayOptions = teamDisplayOptions;
+  protected readonly teamDisplay = computed(
+    () => this.tournament()?.configuration.teamDisplay ?? DEFAULT_TEAM_DISPLAY,
   );
 
   private form: Nullable<TournamentConfigurationForm> = null;
@@ -287,11 +290,12 @@ export class AdminTournamentConfigurationPage implements OnInit {
     );
   }
 
-  public updateShowPlayers(showPlayers: boolean): void {
+  public updateTeamDisplay(teamDisplay: TeamDisplayMode): void {
     const code = this.tournament()?.code;
     const password = this.adminPassword();
     if (code && password) {
-      this.store.dispatch(updateTournamentDisplay({ code, password, showPlayers }));
+      const previous = this.teamDisplay();
+      this.store.dispatch(updateTournamentDisplay({ code, password, teamDisplay, previous }));
     }
   }
 

@@ -1,4 +1,4 @@
-import { TeamRosterDto } from 'src/app/models/team-roster.model';
+import { TeamRostersDto } from 'src/app/models/team-roster.model';
 import { createAction, props } from '@ngrx/store';
 import { MatchesSessionDto } from 'src/app/models/matches-session.model';
 import { MatchHistoryDto, PlayerMatchDto } from 'src/app/models/player-match.model';
@@ -41,10 +41,7 @@ export const wsTeamsUpdated = createAction(
 );
 
 /** Player names by team changed, or the tournament now shows or hides them. */
-export const wsRostersUpdated = createAction(
-  '[WS] Rosters Updated',
-  props<{ rosters: TeamRosterDto[] }>(),
-);
+export const wsRostersUpdated = createAction('[WS] Rosters Updated', props<TeamRostersDto>());
 
 export const wsRankingUpdated = createAction(
   '[WS] Ranking Updated',

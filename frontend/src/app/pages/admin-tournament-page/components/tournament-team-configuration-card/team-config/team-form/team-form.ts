@@ -1,3 +1,4 @@
+import { DEFAULT_TEAM_DISPLAY, showsTeamName } from 'src/app/models/team-display.model';
 import { isTeamNameTaken, TEAM_NAME_TAKEN } from '../../../../../../utils/team-name.util';
 import {
   ChangeDetectionStrategy,
@@ -55,6 +56,12 @@ export class TeamForm {
 
   public readonly isChampionship = computed(
     () => this.tournament()?.configuration.competitionMode === 'championship',
+  );
+  /** A name is useless when the screens show the number and the players, or the players alone. */
+  public readonly showsNameField = computed(
+    () =>
+      this.isChampionship() ||
+      showsTeamName(this.tournament()?.configuration.teamDisplay ?? DEFAULT_TEAM_DISPLAY),
   );
   private readonly championshipConfig = computed(
     () =>

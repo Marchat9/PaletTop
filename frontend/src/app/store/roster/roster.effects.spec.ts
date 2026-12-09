@@ -9,7 +9,12 @@ import { loadTournamentInformation } from '../tournament/tournament.actions';
 import { loadRosters, loadRostersFailure, loadRostersSuccess } from './roster.actions';
 import { RosterEffects } from './roster.effects';
 
-function setup(getRosters = vi.fn(() => of([{ teamId: 'a', players: ['Ana'] }]))) {
+const PAYLOAD = {
+  teamDisplay: 'name_players' as const,
+  rosters: [{ teamId: 'a', players: ['Ana'] }],
+};
+
+function setup(getRosters = vi.fn(() => of(PAYLOAD))) {
   const actions$ = new Subject<Action>();
   TestBed.configureTestingModule({
     providers: [
@@ -41,9 +46,7 @@ describe('RosterEffects', () => {
 
     actions$.next(loadRosters({ tournamentCode: 'ABCD' }));
 
-    expect(await result).toEqual(
-      loadRostersSuccess({ tournamentCode: 'ABCD', rosters: [{ teamId: 'a', players: ['Ana'] }] }),
-    );
+    expect(await result).toEqual(loadRostersSuccess({ tournamentCode: 'ABCD', payload: PAYLOAD }));
   });
 
   it('reports a failure without a message to the user', async () => {

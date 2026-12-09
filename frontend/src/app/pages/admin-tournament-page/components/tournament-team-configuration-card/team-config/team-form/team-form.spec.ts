@@ -39,10 +39,35 @@ function render(tournament: TournamentDto | null = null) {
   };
 }
 
+describe('TeamForm name field', () => {
+  const tournamentWith = (teamDisplay?: string) =>
+    ({ configuration: { teamDisplay }, teams: [] }) as unknown as TournamentDto;
+  const nameInput = (root: HTMLElement, formId: string) =>
+    root.querySelector(`#${formId}-team-name`);
+
+  it.each(['name', 'name_players'])('is offered in the %s mode', (mode) => {
+    const { root, component } = render(tournamentWith(mode));
+    expect(nameInput(root, component.formId)).not.toBeNull();
+  });
+
+  it.each(['number_players', 'players'])('is left out in the %s mode', (mode) => {
+    const { root, component } = render(tournamentWith(mode));
+    expect(nameInput(root, component.formId)).toBeNull();
+  });
+
+  it('stays in a championship, where the club names the team', () => {
+    const { root, component } = render({
+      ...championshipTournament(),
+      configuration: { ...championshipTournament().configuration, teamDisplay: 'players' },
+    } as unknown as TournamentDto);
+    expect(nameInput(root, component.formId)).not.toBeNull();
+  });
+});
+
 describe('TeamForm validation', () => {
   const withTeams = () =>
     ({
-      configuration: {},
+      configuration: { teamDisplay: 'name' },
       teams: [{ id: 'a', name: 'Les As', players: [] }],
     }) as unknown as TournamentDto;
 

@@ -1,5 +1,5 @@
 import { createAction, props } from '@ngrx/store';
-import { TeamRosterDto } from 'src/app/models/team-roster.model';
+import { TeamRostersDto } from 'src/app/models/team-roster.model';
 
 export const loadRosters = createAction(
   '[Roster] Load Rosters',
@@ -7,7 +7,7 @@ export const loadRosters = createAction(
 );
 export const loadRostersSuccess = createAction(
   '[Roster] Load Rosters Success',
-  props<{ tournamentCode: string; rosters: TeamRosterDto[] }>(),
+  props<{ tournamentCode: string; payload: TeamRostersDto }>(),
 );
 /** Silent: the screens simply show the team names alone. */
 export const loadRostersFailure = createAction('[Roster] Load Rosters Failure');

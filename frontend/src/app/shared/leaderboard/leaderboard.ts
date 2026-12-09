@@ -1,3 +1,4 @@
+import { TeamNumberBadge } from 'src/app/shared/team-number-badge/team-number-badge';
 import { TeamPlayers } from 'src/app/shared/team-players/team-players';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -35,6 +36,7 @@ const EMPTY_TABLE: LeaderboardTable = { nameLabel: '', columns: [], rows: [], le
 @Component({
   selector: 'app-leaderboard',
   imports: [
+    TeamNumberBadge,
     TeamPlayers,
     CardCollapsible,
     Icon,

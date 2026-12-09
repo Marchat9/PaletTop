@@ -167,12 +167,12 @@ export class TournamentEffects {
   updateTournamentDisplay$ = createEffect(() =>
     this.actions$.pipe(
       ofType(updateTournamentDisplay),
-      concatMap(({ code, password, showPlayers }) =>
-        this.tournamentService.updateDisplay(code, password, showPlayers).pipe(
+      concatMap(({ code, password, teamDisplay, previous }) =>
+        this.tournamentService.updateDisplay(code, password, teamDisplay).pipe(
           map((tournament) => updateTournamentDisplaySuccess({ tournament })),
           catchError(() =>
             of(
-              updateTournamentDisplayFailure({ showPlayers }),
+              updateTournamentDisplayFailure({ previous }),
               addNotification({
                 notification: {
                   id: newId(),

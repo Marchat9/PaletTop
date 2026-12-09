@@ -12,14 +12,24 @@
       </p>
       <div class="result">
         <span class="result__team result__team--my">
-          {{ currentMatch.myLabel }}
+          @if (currentMatch.myNumber; as number) {
+            <app-team-number-badge [number]="number" />
+          }
+          @if (!currentMatch.hideMyName) {
+            {{ currentMatch.myLabel }}
+          }
           <app-team-players [players]="currentMatch.myPlayers" [stacked]="true" />
         </span>
         <span class="result__score">
           {{ currentMatch.myScore }} – {{ currentMatch.opponentScore }}
         </span>
         <span class="result__team">
-          {{ currentMatch.opponentLabel }}
+          @if (currentMatch.opponentNumber; as number) {
+            <app-team-number-badge [number]="number" />
+          }
+          @if (!currentMatch.hideOpponentName) {
+            {{ currentMatch.opponentLabel }}
+          }
           <app-team-players [players]="currentMatch.opponentPlayers" [stacked]="true" />
         </span>
       </div>
@@ -52,7 +62,12 @@
       <div class="match-card__headers">
         <div class="match-card__teams">
           <div class="team-block team-block--my">
-            <span class="team-block__name">{{ currentMatch.myLabel }}</span>
+            @if (currentMatch.myNumber; as number) {
+              <app-team-number-badge [number]="number" />
+            }
+            @if (!currentMatch.hideMyName) {
+              <span class="team-block__name">{{ currentMatch.myLabel }}</span>
+            }
             <app-team-players [players]="currentMatch.myPlayers" [stacked]="true" />
             <span class="team-block__you me-badge">vous</span>
           </div>
@@ -76,7 +91,12 @@
           </div>
 
           <div class="team-block team-block--opponent">
-            <span class="team-block__name">{{ currentMatch.opponentLabel }}</span>
+            @if (currentMatch.opponentNumber; as number) {
+              <app-team-number-badge [number]="number" />
+            }
+            @if (!currentMatch.hideOpponentName) {
+              <span class="team-block__name">{{ currentMatch.opponentLabel }}</span>
+            }
             <app-team-players [players]="currentMatch.opponentPlayers" [stacked]="true" />
             <span class="team-block__you">adversaire</span>
           </div>

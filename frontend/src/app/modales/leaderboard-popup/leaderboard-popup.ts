@@ -1,4 +1,4 @@
-import { selectTeamRosters } from 'src/app/store/roster/roster.selectors';
+import { selectTeamDisplay, selectTeamRosters } from 'src/app/store/roster/roster.selectors';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
@@ -79,6 +79,7 @@ export class LeaderboardPopup {
   private readonly tournamentLoading = this.store.selectSignal(selectRankingIsLoading);
   private readonly tournamentError = this.store.selectSignal(selectRankingError);
   private readonly rosters = this.store.selectSignal(selectTeamRosters);
+  private readonly teamDisplay = this.store.selectSignal(selectTeamDisplay);
   private readonly sessionEntries = this.store.selectSignal(selectTrainingLeaderboard);
   private readonly clubEntries = this.store.selectSignal(selectTrainingClubLeaderboard);
   private readonly sessionLoading = this.store.selectSignal(selectTrainingLeaderboardIsLoading);
@@ -93,6 +94,7 @@ export class LeaderboardPopup {
           this.tournamentEntries() ?? [],
           this.data.scoreCalculation ?? 'victory_goal_average',
           this.rosters(),
+          this.teamDisplay(),
         );
       case 'club':
         return toClubLeaderboard(this.clubEntries());

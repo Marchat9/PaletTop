@@ -1,3 +1,5 @@
+import { TeamDisplayMode } from './team-display.model';
+
 export type CompetitionMode = 'standard' | 'up_down' | 'championship';
 export type ScoreCalculation =
   'victory_goal_average' | 'victory_best_defeats' | 'victory_points_scored' | 'tournament_score';
@@ -10,8 +12,8 @@ export interface TournamentConfigurationDetailsDto {
   matchAgainstFullSameClub: boolean;
   matchAgainstPartialSameClub: boolean;
   competitionMode: CompetitionMode;
-  /** Player names under their team name. Missing means shown. */
-  showPlayers?: boolean;
+  /** How teams are shown on every screen. Missing means the default mode. */
+  teamDisplay?: TeamDisplayMode;
 
   competitionConfiguration: SpecificTournamentConfig;
 }

@@ -1,3 +1,4 @@
+import { TeamDisplayMode } from 'src/app/models/team-display.model';
 import type { ContentTable, ContentText } from 'pdfmake/interfaces';
 import { SessionMatchDto } from 'src/app/models/matches-session.model';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
@@ -97,14 +98,14 @@ describe('buildMatchesPdf', () => {
 });
 
 describe('matches PDF player names', () => {
-  const document = (showPlayers: boolean) => {
+  const document = (teamDisplay: TeamDisplayMode) => {
     const tournament = {
       name: 'Open',
       code: 'OPEN',
-      configuration: { showPlayers },
+      configuration: { teamDisplay },
       teams: [
-        { id: 'a', name: 'Les As', players: [{ name: 'Ana' }, { name: 'Abel' }] },
-        { id: 'b', name: 'Les Rois', players: [{ name: 'Bob' }] },
+        { id: 'a', number: 1, name: 'Les As', players: [{ name: 'Ana' }, { name: 'Abel' }] },
+        { id: 'b', number: 2, name: 'Les Rois', players: [{ name: 'Bob' }] },
       ],
     } as never;
     const match = {
@@ -112,10 +113,10 @@ describe('matches PDF player names', () => {
       scoreA: 13,
       scoreB: 7,
       plateNumber: 1,
-      teamA: { id: 'a', name: 'Les As' },
-      teamB: { id: 'b', name: 'Les Rois' },
+      teamA: { id: 'a', number: 1, name: 'Les As' },
+      teamB: { id: 'b', number: 2, name: 'Les Rois' },
     } as never;
-    const bye = { isBye: true, teamA: { id: 'b', name: 'Les Rois' } } as never;
+    const bye = { isBye: true, teamA: { id: 'b', number: 2, name: 'Les Rois' } } as never;
     const rounds = [
       { sessionNumber: 1, label: 'Partie 1', groups: [{ label: null, matches: [match, bye] }] },
     ];
@@ -123,12 +124,26 @@ describe('matches PDF player names', () => {
   };
 
   it('prints them under each team, byes included', () => {
-    expect(document(true)).toContain('Ana · Abel');
-    expect(document(true).match(/\\nBob/g)).toHaveLength(2);
+    expect(document('name_players')).toContain('Ana · Abel');
+    expect(document('name_players').match(/\\nBob/g)).toHaveLength(2);
   });
 
-  it('prints none when the tournament hides them', () => {
-    expect(document(false)).not.toContain('Ana');
-    expect(document(false)).not.toContain('Bob');
+  it('prints none when the mode shows the team names alone', () => {
+    expect(document('name')).not.toContain('Ana');
+    expect(document('name')).not.toContain('Bob');
+  });
+
+  it('prints the number and the players instead of the name', () => {
+    const text = document('number_players');
+    expect(text).toContain('N°1');
+    expect(text).toContain('Ana · Abel');
+    expect(text).not.toContain('Les As');
+  });
+
+  it('prints the players alone, without number nor name', () => {
+    const text = document('players');
+    expect(text).toContain('Ana · Abel');
+    expect(text).not.toContain('N°');
+    expect(text).not.toContain('Les As');
   });
 });

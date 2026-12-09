@@ -226,4 +226,35 @@ describe('AdminMatchRow player names', () => {
     expect(root.querySelector('.team-a')?.textContent).toContain('Ana');
     expect(root.querySelector('.team-b')?.textContent).toContain('Bob');
   });
+
+  it('shows the number in a badge and the players instead of the name', () => {
+    const fixture = TestBed.createComponent(AdminMatchRow);
+    fixture.componentRef.setInput('match', {
+      id: 'm1',
+      status: 'ONGOING',
+      isBye: false,
+      plateNumber: 1,
+      teamA: 'Les As',
+      teamB: 'Les Rois',
+      playersA: ['Ana'],
+      playersB: ['Bob'],
+      numberA: 3,
+      numberB: 4,
+      hideNameA: true,
+      hideNameB: true,
+      scoreA: 0,
+      scoreB: 0,
+      startedAt: null,
+      finishedAt: null,
+    });
+    fixture.componentRef.setInput('pointsPerGame', 13);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const teamA = root.querySelector('.team-a')!;
+    expect(teamA.querySelector('.badge')?.textContent?.trim()).toBe('3');
+    expect(teamA.textContent).toContain('Ana');
+    expect(teamA.textContent).not.toContain('Les As');
+    expect(root.querySelector('.team-b .badge')?.textContent?.trim()).toBe('4');
+  });
 });

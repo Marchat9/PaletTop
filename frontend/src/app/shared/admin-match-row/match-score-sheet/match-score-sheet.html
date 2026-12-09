@@ -8,7 +8,12 @@
 
   <div class="team-line">
     <span class="team">
-      {{ match.teamA }}
+      @if (match.numberA; as number) {
+        <app-team-number-badge [number]="number" />
+      }
+      @if (!match.hideNameA) {
+        {{ match.teamA }}
+      }
       <app-team-players [players]="match.playersA" />
     </span>
     <app-score-stepper
@@ -22,7 +27,12 @@
 
   <div class="team-line">
     <span class="team">
-      {{ match.teamB }}
+      @if (match.numberB; as number) {
+        <app-team-number-badge [number]="number" />
+      }
+      @if (!match.hideNameB) {
+        {{ match.teamB }}
+      }
       <app-team-players [players]="match.playersB" />
     </span>
     <app-score-stepper

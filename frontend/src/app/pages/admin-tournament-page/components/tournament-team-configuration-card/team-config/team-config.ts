@@ -21,6 +21,7 @@ import { Button } from 'src/app/shared/button/button';
 import { ButtonIcon } from 'src/app/shared/button-icon/button-icon';
 import { StaggerDirective } from 'src/app/shared/stagger/stagger.directive';
 import { InputText } from 'src/app/shared/input-text/input-text';
+import { TeamNumberBadge } from 'src/app/shared/team-number-badge/team-number-badge';
 import { Icon } from 'src/app/shared/icon/icon';
 import { TounamentTeamDto, TournamentDto } from 'src/app/store/tournament/tournament.models';
 import { TeamAction, TeamActionsMenu } from './team-actions-menu/team-actions-menu';
@@ -50,7 +51,16 @@ const CREATION_HIGHLIGHT_MS = 1500;
 
 @Component({
   selector: 'app-team-config',
-  imports: [Button, ButtonIcon, InputText, Icon, TeamCreationPanel, TeamForm, StaggerDirective],
+  imports: [
+    Button,
+    ButtonIcon,
+    InputText,
+    Icon,
+    TeamCreationPanel,
+    TeamForm,
+    StaggerDirective,
+    TeamNumberBadge,
+  ],
   templateUrl: './team-config.html',
   styleUrl: './team-config.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

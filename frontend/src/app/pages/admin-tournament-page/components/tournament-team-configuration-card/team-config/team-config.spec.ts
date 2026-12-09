@@ -23,6 +23,7 @@ function buildTournament(
       rematch: false,
       matchAgainstFullSameClub: false,
       matchAgainstPartialSameClub: false,
+      teamDisplay: 'name',
       competitionMode: overrides.competitionMode ?? 'standard',
       competitionConfiguration:
         overrides.competitionMode === 'championship' ? { homeClub: 'Home', awayClub: 'Away' } : {},
@@ -67,11 +68,19 @@ describe('TeamConfig', () => {
     expect(root.querySelector('.team-config-empty-state')).toBeNull();
   });
 
-  it('lists a team without name by its number', () => {
+  it('lists every team with its number in a badge, whatever the display mode', () => {
     const { root } = render(
-      buildTournament([{ id: 'a', number: 7, name: null, code: '1234', players: [] }]),
+      buildTournament([
+        { id: 'a', number: 7, name: null, code: '1234', players: [] },
+        { id: 'b', number: 8, name: 'Les As', code: '5678', players: [] },
+      ]),
     );
-    expect(root.querySelector('.team-row .name')?.textContent?.trim()).toBe('Équipe 7');
+    const rows = Array.from(root.querySelectorAll('.team-row .row-toggle'));
+    expect(rows.map((row) => row.querySelector('.badge')?.textContent?.trim())).toEqual(['7', '8']);
+    expect(rows.map((row) => row.querySelector('.name')?.textContent?.trim())).toEqual([
+      'Sans nom',
+      'Les As',
+    ]);
   });
 
   it('hides the import choice in championship', () => {

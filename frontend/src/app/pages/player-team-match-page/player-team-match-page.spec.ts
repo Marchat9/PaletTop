@@ -39,7 +39,8 @@ import { MatchesSessionDto, SessionStatus } from 'src/app/models/matches-session
 import { Button } from 'src/app/shared/button/button';
 import { PlayerParcours } from 'src/app/shared/player-parcours/player-parcours';
 import { PlayerTeamMatchPageComponent } from './player-team-match-page';
-import { selectTeamRosters } from 'src/app/store/roster/roster.selectors';
+import { selectTeamDisplay, selectTeamRosters } from 'src/app/store/roster/roster.selectors';
+import { TeamDisplayMode } from 'src/app/models/team-display.model';
 
 function buildTournament(): TournamentDto {
   return {
@@ -280,8 +281,8 @@ describe('PlayerTeamMatchPageComponent player names', () => {
     scoreA: 4,
     scoreB: 2,
     plateNumber: 1,
-    teamA: { id: 'team-1', name: 'Fer et Fier' },
-    teamB: { id: 'team-2', name: 'Les Rois' },
+    teamA: { id: 'team-1', number: 1, name: 'Fer et Fier' },
+    teamB: { id: 'team-2', number: 2, name: 'Les Rois' },
     session: { sessionNumber: 1 },
     group: null,
     poolNumber: null,
@@ -290,7 +291,7 @@ describe('PlayerTeamMatchPageComponent player names', () => {
     duration: null,
   } as unknown as PlayerMatchDto;
 
-  function render(rosters: Map<string, string[]>): string {
+  function render(rosters: Map<string, string[]>, mode: TeamDisplayMode = 'name_players') {
     const sessions = [
       {
         id: 's1',
@@ -303,18 +304,34 @@ describe('PlayerTeamMatchPageComponent player names', () => {
     const { fixture, store } = setup(false, 'ABCD', { team: buildTeam(), sessions });
     store.overrideSelector(selectCurrentMatch, match);
     store.overrideSelector(selectTeamRosters, rosters);
+    store.overrideSelector(selectTeamDisplay, mode);
     store.refreshState();
     fixture.detectChanges();
-    const card = (fixture.nativeElement as HTMLElement).querySelector('app-player-match-card');
-    expect(card?.textContent).toContain('Les Rois');
-    return card?.textContent ?? '';
+    return (fixture.nativeElement as HTMLElement).querySelector('app-player-match-card')!;
   }
 
   it('shows the players of the opponent on the current match', () => {
-    expect(render(new Map([['team-2', ['Bob Petit']]]))).toContain('Bob Petit');
+    const card = render(new Map([['team-2', ['Bob Petit']]]));
+    expect(card.textContent).toContain('Les Rois');
+    expect(card.textContent).toContain('Bob Petit');
+  });
+
+  it('shows the number and the players instead of the team names in the number mode', () => {
+    const card = render(
+      new Map([
+        ['team-1', ['Alice Durand']],
+        ['team-2', ['Bob Petit']],
+      ]),
+      'number_players',
+    );
+    expect(card.textContent).toContain('Bob Petit');
+    expect(card.textContent).not.toContain('Les Rois');
+    expect(card.querySelectorAll('app-team-number-badge')).toHaveLength(2);
   });
 
   it('shows none when the tournament hides them', () => {
-    expect(render(new Map())).not.toContain('Bob Petit');
+    const card = render(new Map(), 'name');
+    expect(card.textContent).toContain('Les Rois');
+    expect(card.textContent).not.toContain('Bob Petit');
   });
 });

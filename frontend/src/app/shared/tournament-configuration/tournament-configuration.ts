@@ -1,3 +1,4 @@
+import { DEFAULT_TEAM_DISPLAY, TeamDisplayMode } from 'src/app/models/team-display.model';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -186,9 +187,10 @@ export class TournamentConfiguration implements OnInit {
             nonNullable: true,
           },
         ),
-        showPlayers: new FormControl(tournament?.configuration?.showPlayers ?? true, {
-          nonNullable: true,
-        }),
+        teamDisplay: new FormControl<TeamDisplayMode>(
+          tournament?.configuration?.teamDisplay ?? DEFAULT_TEAM_DISPLAY,
+          { nonNullable: true },
+        ),
       }),
 
       modeParameter: new FormGroup({
