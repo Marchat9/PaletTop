@@ -49,7 +49,7 @@ describe('TeamForm validation', () => {
   it('leaves the name to the server when the field is empty', () => {
     const { fixture, component, emitted, root, submitButton } = render(withTeams());
     const nameInput = root.querySelector(`#${component.formId}-team-name`) as HTMLInputElement;
-    expect(nameInput.placeholder).toBe('Laisser vide pour un nom automatique');
+    expect(nameInput.placeholder).toBe('Automatique si vide');
 
     component.updatePlayerName(0, 'Alice');
     fixture.detectChanges();
@@ -85,6 +85,18 @@ describe('TeamForm validation', () => {
 
     expect(component.nameError()).toBeNull();
     expect(emitted.length).toBe(1);
+  });
+
+  it('tells the admin an empty name keeps the current one when editing', () => {
+    const { fixture, component, root } = render(withTeams());
+    fixture.componentRef.setInput('editingTeam', {
+      teamId: 'a',
+      name: 'Les As',
+      players: [{ name: 'Alice', club: '' }],
+    });
+    fixture.detectChanges();
+    const nameInput = root.querySelector(`#${component.formId}-team-name`) as HTMLInputElement;
+    expect(nameInput.placeholder).toBe('Vide : nom inchangé');
   });
 
   it('shows no error before blur or submit', () => {
