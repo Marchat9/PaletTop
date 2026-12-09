@@ -19,8 +19,8 @@ const match = {
   scoreA: 13,
   scoreB: 7,
   plateNumber: 1,
-  teamA: { id: 'a', name: 'Les As' },
-  teamB: { id: 'b', name: 'Les Rois' },
+  teamA: { id: 'a', number: 1, name: 'Les As' },
+  teamB: { id: 'b', number: 2, name: 'Les Rois' },
   poolNumber: null,
   group: null,
   startedAt: null,
@@ -75,5 +75,54 @@ describe('player names on the spectator board', () => {
     const [live, rest] = toTournamentLiveMatches([match, bye], rosters);
     expect(live).toMatchObject({ playersA: ['Ana'], playersB: ['Bob'] });
     expect(rest.playersB).toBeUndefined();
+  });
+});
+
+describe('team display modes in the tournament views', () => {
+  it('give the numbers and hide the names behind the players in the number mode', () => {
+    const [group] = toTournamentAdminMatchGroups([match], rosters, 'number_players');
+    expect(group.matches[0]).toMatchObject({
+      numberA: 1,
+      numberB: 2,
+      hideNameA: true,
+      hideNameB: true,
+      playersA: ['Ana'],
+    });
+    const [live] = toTournamentLiveMatches([match], rosters, 'number_players');
+    expect(live).toMatchObject({ numberA: 1, numberB: 2, hideNameA: true, hideNameB: true });
+  });
+
+  it('keep the names and give no number in the name and players mode', () => {
+    const [group] = toTournamentAdminMatchGroups([match], rosters, 'name_players');
+    expect(group.matches[0].numberA).toBeUndefined();
+    expect(group.matches[0].hideNameA).toBe(false);
+    expect(group.matches[0].playersA).toEqual(['Ana']);
+  });
+
+  it('show the team names alone in the name mode', () => {
+    const [group] = toTournamentAdminMatchGroups([match], new Map(), 'name');
+    expect(group.matches[0]).toMatchObject({ hideNameA: false, hideNameB: false });
+    expect(group.matches[0].numberA).toBeUndefined();
+    expect(group.matches[0].playersA).toBeUndefined();
+  });
+
+  it('apply to the ranking rows and to the sides of the player match', () => {
+    const entry = {
+      teamId: 'a',
+      teamNumber: 1,
+      teamName: 'Les As',
+      rank: 1,
+    } as GlobalRankingEntry;
+    expect(
+      toTournamentLeaderboard([entry], 'victory_goal_average', rosters, 'number_players').rows[0],
+    ).toMatchObject({ number: 1, hideName: true, players: ['Ana'] });
+
+    const view = toPlayerMatchView(
+      { ...match, session: { sessionNumber: 1 } } as unknown as PlayerMatchDto,
+      'b',
+      rosters,
+      'number_players',
+    );
+    expect(view).toMatchObject({ myNumber: 2, opponentNumber: 1, hideMyName: true });
   });
 });

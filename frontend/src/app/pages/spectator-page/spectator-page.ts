@@ -1,4 +1,4 @@
-import { selectTeamRosters } from 'src/app/store/roster/roster.selectors';
+import { selectTeamDisplay, selectTeamRosters } from 'src/app/store/roster/roster.selectors';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -151,14 +151,22 @@ export class SpectatorPageComponent {
 
   // ======= Content =======
   private readonly rosters = this.store.selectSignal(selectTeamRosters);
+  private readonly teamDisplay = this.store.selectSignal(selectTeamDisplay);
   public readonly liveMatches = computed(() =>
-    orderForBoard(toTournamentLiveMatches(this.currentSession()?.matches ?? [], this.rosters())),
+    orderForBoard(
+      toTournamentLiveMatches(
+        this.currentSession()?.matches ?? [],
+        this.rosters(),
+        this.teamDisplay(),
+      ),
+    ),
   );
   public readonly rankingTable = computed(() =>
     toTournamentLeaderboard(
       this.ranking() ?? [],
       this.tournament()?.scoreCalculation ?? 'victory_goal_average',
       this.rosters(),
+      this.teamDisplay(),
     ),
   );
   /** What the ranking tables list (rows and section headings): the pagination counts these. */

@@ -26,6 +26,10 @@ export interface LeaderboardRow {
   name: string;
   /** Player names under the team name; absent when they are not shown. */
   players?: string[];
+  /** Team number for its badge; absent when the display mode shows none. */
+  number?: number;
+  /** The name gives way to the players (and number) of the team. */
+  hideName?: boolean;
   /** One cell per column, in the order of the columns. */
   cells: LeaderboardCell[];
   /** The same statistics on a single line, for the podium (« 3 V · 39 · +21 »). */

@@ -1,7 +1,12 @@
 @if (match().isBye) {
   <div class="match-row is-bye">
     <span class="team">
-      {{ match().teamA }}
+      @if (match().numberA; as number) {
+        <app-team-number-badge [number]="number" />
+      }
+      @if (!match().hideNameA) {
+        {{ match().teamA }}
+      }
       <app-team-players [players]="match().playersA" />
     </span>
     <span class="bye-badge">{{ byeLabel() }}</span>
@@ -20,7 +25,12 @@
       >
     }
     <span class="team team-a">
-      {{ match().teamA }}
+      @if (match().numberA; as number) {
+        <app-team-number-badge [number]="number" />
+      }
+      @if (!match().hideNameA) {
+        {{ match().teamA }}
+      }
       <app-team-players [players]="match().playersA" />
     </span>
     <app-score-stepper
@@ -39,7 +49,12 @@
       (valueChange)="draftScoreB.set($event)"
     />
     <span class="team team-b">
-      {{ match().teamB }}
+      @if (match().numberB; as number) {
+        <app-team-number-badge [number]="number" />
+      }
+      @if (!match().hideNameB) {
+        {{ match().teamB }}
+      }
       <app-team-players [players]="match().playersB" />
     </span>
     <div class="edit-actions">
@@ -87,7 +102,12 @@
     >
   }
   <span class="team team-a" [class.winner]="isWinnerA()">
-    {{ match().teamA }}
+    @if (match().numberA; as number) {
+      <app-team-number-badge [number]="number" />
+    }
+    @if (!match().hideNameA) {
+      {{ match().teamA }}
+    }
     <app-team-players [players]="match().playersA" />
   </span>
   @if (liveDot(); as dot) {
@@ -101,7 +121,12 @@
     match().scoreB
   }}</span>
   <span class="team team-b" [class.winner]="isWinnerB()">
-    {{ match().teamB }}
+    @if (match().numberB; as number) {
+      <app-team-number-badge [number]="number" />
+    }
+    @if (!match().hideNameB) {
+      {{ match().teamB }}
+    }
     <app-team-players [players]="match().playersB" />
   </span>
   @if (showLiveStatus()) {

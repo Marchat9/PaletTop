@@ -1,3 +1,4 @@
+import { TeamNumberBadge } from 'src/app/shared/team-number-badge/team-number-badge';
 import { TeamPlayers } from 'src/app/shared/team-players/team-players';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -18,7 +19,7 @@ export interface MatchScoreSheetData {
  */
 @Component({
   selector: 'app-match-score-sheet',
-  imports: [TeamPlayers, Button, ScoreStepper, SwipeToDismissDirective],
+  imports: [TeamNumberBadge, TeamPlayers, Button, ScoreStepper, SwipeToDismissDirective],
   templateUrl: './match-score-sheet.html',
   styleUrl: './match-score-sheet.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

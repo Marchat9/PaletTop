@@ -1,6 +1,7 @@
+import { DEFAULT_TEAM_DISPLAY, TeamDisplayMode } from 'src/app/models/team-display.model';
 import { TeamRosters } from 'src/app/models/team-roster.model';
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
-import { teamDisplayName } from 'src/app/utils/team-label.util';
+import { teamDisplayName, teamLabelParts } from 'src/app/utils/team-label.util';
 import {
   LeaderboardCell,
   LeaderboardColumn,
@@ -151,6 +152,7 @@ export function toTournamentLeaderboard(
   ranking: GlobalRankingEntry[],
   scoreCalculation: ScoreCalculation,
   rosters: TeamRosters = new Map(),
+  teamDisplay: TeamDisplayMode = DEFAULT_TEAM_DISPLAY,
 ): LeaderboardTable {
   const layout = tournamentLayout(scoreCalculation);
   return {
@@ -159,15 +161,24 @@ export function toTournamentLeaderboard(
     legend: layout.legend,
     notice: ranking.some((entry) => entry.rankedByLastRound) ? FROZEN_LAST_ROUND_NOTICE : null,
     rows: withRankLabels(
-      ranking.map((entry) => ({
-        id: entry.teamId,
-        rank: entry.rank,
-        name: teamDisplayName({ number: entry.teamNumber, name: entry.teamName }),
-        players: rosters.get(entry.teamId),
-        cells: layout.cells(entry),
-        summary: layout.summary(entry),
-        section: entry.sectionLabel ?? null,
-      })),
+      ranking.map((entry) => {
+        const parts = teamLabelParts(
+          { id: entry.teamId, number: entry.teamNumber },
+          teamDisplay,
+          rosters,
+        );
+        return {
+          id: entry.teamId,
+          rank: entry.rank,
+          name: teamDisplayName({ number: entry.teamNumber, name: entry.teamName }),
+          players: parts.players,
+          number: parts.number,
+          hideName: parts.hideName,
+          cells: layout.cells(entry),
+          summary: layout.summary(entry),
+          section: entry.sectionLabel ?? null,
+        };
+      }),
     ),
   };
 }

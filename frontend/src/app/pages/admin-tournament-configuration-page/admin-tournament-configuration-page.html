@@ -27,11 +27,12 @@
 
     @if (readOnly()) {
       <app-card class="display-card">
-        <app-switch
-          label="Afficher les joueurs"
-          description="Les noms des joueurs s'affichent sous le nom de leur équipe. Modifiable à tout moment, même pendant le tournoi."
-          [checked]="showPlayers()"
-          (checkedChange)="updateShowPlayers($event)"
+        <span class="display-title">Affichage des équipes</span>
+        <app-input-card-radio
+          [columns]="2"
+          [options]="teamDisplayOptions"
+          [value]="teamDisplay()"
+          (valueChange)="updateTeamDisplay($event)"
         />
       </app-card>
     }

@@ -379,10 +379,12 @@ describe('AdminTournamentConfigurationPage', { timeout: 15_000 }, () => {
   });
 });
 
-describe('AdminTournamentConfigurationPage show players', () => {
-  const switchOf = (fixture: { nativeElement: unknown }) =>
-    (fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>(
-      '.display-card input[role="switch"]',
+describe('AdminTournamentConfigurationPage team display', () => {
+  const cardsOf = (fixture: { nativeElement: unknown }) =>
+    Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+        '.display-card .card-radio-button',
+      ),
     );
 
   it('keeps it changeable once the tournament has started', () => {
@@ -390,13 +392,19 @@ describe('AdminTournamentConfigurationPage show players', () => {
     fixture.detectChanges();
     const dispatchSpy = vi.spyOn(store, 'dispatch');
 
-    const toggle = switchOf(fixture)!;
-    expect(toggle.closest('[inert]')).toBeNull();
-    expect(toggle.checked).toBe(true);
-    toggle.click();
+    const cards = cardsOf(fixture);
+    expect(cards).toHaveLength(4);
+    expect(cards[0].closest('[inert]')).toBeNull();
+    expect(cards[0].getAttribute('aria-pressed')).toBe('true');
+    cards.find((card) => card.textContent?.includes("Nom d'équipe"))!.click();
 
     expect(dispatchSpy).toHaveBeenCalledWith(
-      updateTournamentDisplay({ code: 'ABCD', password: 'secret', showPlayers: false }),
+      updateTournamentDisplay({
+        code: 'ABCD',
+        password: 'secret',
+        teamDisplay: 'name',
+        previous: 'number_players',
+      }),
     );
   });
 
@@ -404,20 +412,20 @@ describe('AdminTournamentConfigurationPage show players', () => {
     const { fixture } = setup();
     fixture.detectChanges();
 
-    expect(switchOf(fixture)).toBeNull();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Afficher les joueurs');
+    expect(cardsOf(fixture)).toHaveLength(0);
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Affichage des équipes');
   });
 });
 
-describe('AdminTournamentConfigurationPage show players in the form', () => {
-  it('is on by default and sent with the configuration', () => {
+describe('AdminTournamentConfigurationPage team display in the form', () => {
+  it('recommends the number and the players by default and sends the choice', () => {
     const { fixture } = setup();
     fixture.detectChanges();
     const form = fixture.componentInstance['form']!;
 
-    expect(form.controls.rules.controls.showPlayers.value).toBe(true);
-    expect(convertToTournamentConfigurationDetailsDto(form).showPlayers).toBe(true);
-    form.controls.rules.controls.showPlayers.setValue(false);
-    expect(convertToTournamentConfigurationDetailsDto(form).showPlayers).toBe(false);
+    expect(form.controls.rules.controls.teamDisplay.value).toBe('number_players');
+    expect(convertToTournamentConfigurationDetailsDto(form).teamDisplay).toBe('number_players');
+    form.controls.rules.controls.teamDisplay.setValue('name');
+    expect(convertToTournamentConfigurationDetailsDto(form).teamDisplay).toBe('name');
   });
 });

@@ -1,3 +1,4 @@
+import { TeamDisplayMode } from '../models/team-display.model';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -52,11 +53,11 @@ export class TournamentService {
   public updateDisplay(
     code: string,
     password: string,
-    showPlayers: boolean,
+    teamDisplay: TeamDisplayMode,
   ): Observable<TournamentDto> {
     return this.http.patch<TournamentDto>(
       `${this.apiBaseUrl}/tournaments/${encodeURIComponent(code)}/display`,
-      { password, showPlayers },
+      { password, teamDisplay },
     );
   }
 

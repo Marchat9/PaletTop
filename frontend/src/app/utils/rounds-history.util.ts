@@ -1,3 +1,4 @@
+import { DEFAULT_TEAM_DISPLAY, TeamDisplayMode } from 'src/app/models/team-display.model';
 import { TeamRosters } from 'src/app/models/team-roster.model';
 import {
   AdminMatchGroup,
@@ -118,6 +119,7 @@ export function toTournamentRoundHistories(
   canEdit: boolean,
   upDownConfig?: UpDownTournamentConfig,
   rosters: TeamRosters = new Map(),
+  teamDisplay: TeamDisplayMode = DEFAULT_TEAM_DISPLAY,
 ): AdminRoundHistory[] {
   return buildRoundHistoryViews(sessions, mode, canEdit, upDownConfig).map((view) => ({
     id: view.id,
@@ -127,7 +129,7 @@ export function toTournamentRoundHistories(
     editable: view.editable,
     groups: view.groups.map((group) => ({
       label: group.label,
-      matches: group.matches.map((match) => toAdminMatchView(match, rosters)),
+      matches: group.matches.map((match) => toAdminMatchView(match, rosters, teamDisplay)),
     })),
   }));
 }

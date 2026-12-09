@@ -1,6 +1,7 @@
 import { TeamRosters } from 'src/app/models/team-roster.model';
 import { AdminMatchGroup, AdminMatchView } from 'src/app/models/admin-match.model';
-import { teamDisplayName } from 'src/app/utils/team-label.util';
+import { teamDisplayName, teamLabelParts } from 'src/app/utils/team-label.util';
+import { DEFAULT_TEAM_DISPLAY, TeamDisplayMode } from 'src/app/models/team-display.model';
 import { MatchPoolGroup, SessionMatchDto } from 'src/app/models/matches-session.model';
 import { TrainingMatchDto } from 'src/app/store/training/training.models';
 import { teamLabel } from 'src/app/utils/training-team.util';
@@ -40,7 +41,10 @@ export function computeMatchGroups(matches: SessionMatchDto[]): MatchPoolGroup[]
 export function toAdminMatchView(
   match: SessionMatchDto,
   rosters: TeamRosters = new Map(),
+  teamDisplay: TeamDisplayMode = DEFAULT_TEAM_DISPLAY,
 ): AdminMatchView {
+  const a = teamLabelParts(match.teamA, teamDisplay, rosters);
+  const b = match.teamB ? teamLabelParts(match.teamB, teamDisplay, rosters) : undefined;
   return {
     id: match.id,
     status: match.status,
@@ -49,8 +53,12 @@ export function toAdminMatchView(
     plateNumber: match.plateNumber,
     teamA: teamDisplayName(match.teamA),
     teamB: match.teamB ? teamDisplayName(match.teamB) : null,
-    playersA: rosters.get(match.teamA.id),
-    playersB: match.teamB ? rosters.get(match.teamB.id) : undefined,
+    playersA: a.players,
+    playersB: b?.players,
+    numberA: a.number,
+    numberB: b?.number,
+    hideNameA: a.hideName,
+    hideNameB: b?.hideName,
     scoreA: match.scoreA,
     scoreB: match.scoreB,
     targetScore: match.targetScore ?? null,
@@ -63,10 +71,11 @@ export function toAdminMatchView(
 export function toTournamentAdminMatchGroups(
   matches: SessionMatchDto[],
   rosters: TeamRosters = new Map(),
+  teamDisplay: TeamDisplayMode = DEFAULT_TEAM_DISPLAY,
 ): AdminMatchGroup[] {
   return computeMatchGroups(matches).map((group) => ({
     label: group.label,
-    matches: group.matches.map((match) => toAdminMatchView(match, rosters)),
+    matches: group.matches.map((match) => toAdminMatchView(match, rosters, teamDisplay)),
   }));
 }
 

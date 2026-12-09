@@ -1,9 +1,10 @@
+import { TeamDisplayMode } from '../models/team-display.model';
 import { TournamentDto } from '../store/tournament/tournament.models';
 import { rostersOfTournament, toTeamRosters } from './team-roster.util';
 
-function tournament(showPlayers?: boolean): TournamentDto {
+function tournament(teamDisplay?: TeamDisplayMode): TournamentDto {
   return {
-    configuration: { showPlayers },
+    configuration: { teamDisplay },
     teams: [
       {
         id: 'a',
@@ -20,12 +21,17 @@ function tournament(showPlayers?: boolean): TournamentDto {
 describe('team rosters', () => {
   it('indexes the player names by team', () => {
     expect(toTeamRosters([{ teamId: 'a', players: ['Ana'] }]).get('a')).toEqual(['Ana']);
-    expect(rostersOfTournament(tournament(true)).get('a')).toEqual(['Ana', 'Bob']);
+    expect(rostersOfTournament(tournament('name_players')).get('a')).toEqual(['Ana', 'Bob']);
     expect(rostersOfTournament(tournament()).get('a')).toEqual(['Ana', 'Bob']);
   });
 
-  it('gives nothing when the players are hidden or there is no tournament', () => {
-    expect(rostersOfTournament(tournament(false)).size).toBe(0);
+  it('gives the players in every mode that shows them', () => {
+    expect(rostersOfTournament(tournament('number_players')).get('a')).toEqual(['Ana', 'Bob']);
+    expect(rostersOfTournament(tournament('players')).get('a')).toEqual(['Ana', 'Bob']);
+  });
+
+  it('gives nothing when the mode shows the team names alone or there is no tournament', () => {
+    expect(rostersOfTournament(tournament('name')).size).toBe(0);
     expect(rostersOfTournament(null).size).toBe(0);
   });
 });
