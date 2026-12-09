@@ -9,6 +9,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.15rem;
   min-inline-size: 1.75rem;
   block-size: 1.75rem;
   padding-inline: 0.35rem;
@@ -21,4 +22,11 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   user-select: none;
+
+  // « N° » says what the figure is: a bare number was taken for decoration.
+  .sign {
+    font-size: 0.65rem;
+    font-weight: 600;
+    opacity: 0.8;
+  }
 }

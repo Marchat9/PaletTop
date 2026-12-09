@@ -68,7 +68,7 @@ describe('team import helpers', () => {
   it('announces an automatic name for the unnamed importable rows', () => {
     const views = classifyImportRows([row(2), row(3, { errors: ['e'] })]);
     const names = views.map((v) => [v.row.rowIndex, v.displayName]);
-    expect(names).toContainEqual([2, 'Sans nom']);
+    expect(names).toContainEqual([2, 'Nom auto-généré']);
     expect(names).toContainEqual([3, 'Ligne 3']);
   });
 

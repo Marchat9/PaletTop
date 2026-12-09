@@ -301,6 +301,8 @@
         color: var(--color-on-surface-variant);
         font-style: italic;
         font-weight: 400;
+        // The slant of the last letter overflows its box and the ellipsis clip cut it.
+        padding-inline-end: 0.2em;
       }
     }
 

@@ -296,7 +296,7 @@ describe('AdminTournamentConfigurationPage', { timeout: 15_000 }, () => {
         host.querySelector('app-configuration-form .configuration')?.hasAttribute('inert'),
       ).toBe(true);
       expect(host.textContent).not.toContain('avant lancement');
-      expect((fixture.nativeElement as HTMLElement).textContent).toContain('lecture seule');
+      expect((fixture.nativeElement as HTMLElement).textContent).toContain('Réglages du tournoi');
     });
 
     it('keeps the form editable while the tournament is a draft', () => {

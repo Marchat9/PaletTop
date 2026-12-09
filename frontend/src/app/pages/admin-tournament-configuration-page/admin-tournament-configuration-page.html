@@ -1,7 +1,7 @@
 <div class="configuration-page">
   <div class="page-content">
     <app-admin-page-header
-      [eyebrow]="readOnly() ? 'Réglages du tournoi (lecture seule)' : 'Configuration du tournoi'"
+      [eyebrow]="readOnly() ? 'Réglages du tournoi' : 'Configuration du tournoi'"
       icon="tune"
       [title]="tournament()?.name ?? null"
       [code]="tournament()?.code ?? null"

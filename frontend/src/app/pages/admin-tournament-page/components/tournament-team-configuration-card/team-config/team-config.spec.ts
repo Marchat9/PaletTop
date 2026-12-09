@@ -76,7 +76,10 @@ describe('TeamConfig', () => {
       ]),
     );
     const rows = Array.from(root.querySelectorAll('.team-row .row-toggle'));
-    expect(rows.map((row) => row.querySelector('.badge')?.textContent?.trim())).toEqual(['7', '8']);
+    expect(rows.map((row) => row.querySelector('.badge')?.textContent?.trim())).toEqual([
+      'N°7',
+      'N°8',
+    ]);
     expect(rows.map((row) => row.querySelector('.name')?.textContent?.trim())).toEqual([
       'Sans nom',
       'Les As',
