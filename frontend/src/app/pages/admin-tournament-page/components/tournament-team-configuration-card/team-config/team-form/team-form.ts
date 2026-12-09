@@ -46,6 +46,9 @@ export class TeamForm {
   public readonly clubSearchRequested = output<string>();
 
   public readonly isEditMode = computed(() => !!this.editingTeam());
+  public readonly nameHint = computed(() =>
+    this.isEditMode() ? 'Vide : nom inchangé' : 'Automatique si vide',
+  );
 
   public readonly teamName = linkedSignal(() => this.editingTeam()?.name ?? '');
   public readonly teamClub = linkedSignal(() => this.editingTeam()?.club ?? '');
