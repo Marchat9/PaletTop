@@ -16,6 +16,12 @@
 
 .display-title {
   display: block;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.25rem;
   font-weight: 600;
+}
+
+.display-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  color: var(--color-on-surface-variant);
 }
