@@ -296,6 +296,9 @@ describe('AdminTournamentConfigurationPage', { timeout: 15_000 }, () => {
         host.querySelector('app-configuration-form .configuration')?.hasAttribute('inert'),
       ).toBe(true);
       expect(host.textContent).not.toContain('avant lancement');
+      expect(host.querySelector('.display-note')?.textContent).toContain(
+        "seul l'affichage des équipes",
+      );
       expect((fixture.nativeElement as HTMLElement).textContent).toContain('Réglages du tournoi');
     });
 
