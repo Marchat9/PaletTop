@@ -384,7 +384,10 @@ describe('TournamentsService show players setting', () => {
 
         expect(result.tournament.configuration.teamDisplay).toBe(TeamDisplay.NAME);
         expect(tournamentRepo.save).toHaveBeenCalledTimes(1);
-        expect(gateway.emitRostersUpdated).toHaveBeenCalledWith('OPEN', []);
+        expect(gateway.emitRostersUpdated).toHaveBeenCalledWith('OPEN', {
+            teamDisplay: TeamDisplay.NAME,
+            rosters: [],
+        });
         expect(gateway.emitTournamentUpdated).toHaveBeenCalledWith(
             'OPEN',
             expect.objectContaining({ tournamentStatus: { phaseName: 'Qualifications' } }),
@@ -405,12 +408,16 @@ describe('TournamentsService show players setting', () => {
             } as never);
 
         await update(TeamDisplay.NAME);
-        expect(gateway.emitRostersUpdated).toHaveBeenLastCalledWith('OPEN', []);
+        expect(gateway.emitRostersUpdated).toHaveBeenLastCalledWith('OPEN', {
+            teamDisplay: TeamDisplay.NAME,
+            rosters: [],
+        });
 
         await update(TeamDisplay.PLAYERS);
-        expect(gateway.emitRostersUpdated).toHaveBeenLastCalledWith('OPEN', [
-            { teamId: 'a', players: ['Ana'] },
-        ]);
+        expect(gateway.emitRostersUpdated).toHaveBeenLastCalledWith('OPEN', {
+            teamDisplay: TeamDisplay.PLAYERS,
+            rosters: [{ teamId: 'a', players: ['Ana'] }],
+        });
     });
 
     it('saves nothing on a wrong password', async () => {
@@ -429,15 +436,17 @@ describe('TournamentsService show players setting', () => {
 
         await service.broadcastTeamNames('OPEN');
 
-        expect(gateway.emitRostersUpdated).toHaveBeenCalledWith('OPEN', [
-            { teamId: 'a', players: ['Ana'] },
-        ]);
+        expect(gateway.emitRostersUpdated).toHaveBeenCalledWith('OPEN', {
+            teamDisplay: TeamDisplay.NUMBER_PLAYERS,
+            rosters: [{ teamId: 'a', players: ['Ana'] }],
+        });
     });
 
     it('serves no roster for a hidden tournament and refuses an unknown code', async () => {
-        await expect(running(TeamDisplay.NAME).service.findTeamRosters('OPEN')).resolves.toEqual(
-            [],
-        );
+        await expect(running(TeamDisplay.NAME).service.findTeamRosters('OPEN')).resolves.toEqual({
+            teamDisplay: TeamDisplay.NAME,
+            rosters: [],
+        });
         const unknown = running();
         unknown.tournamentRepo.findWithRelations.mockResolvedValueOnce(null);
         await expect(unknown.service.findTeamRosters('NOPE')).rejects.toThrow(

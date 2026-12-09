@@ -43,7 +43,7 @@ import { TournamentRepository } from '../repositories/tournament.repository';
 import { TournamentAuthService } from './tournament-auth.service';
 import { UpdateDisplayDto } from '../dto/update-display.dto';
 import { toTournamentMetaDto } from '../responses/admin-tournament.dto';
-import { TeamRosterDto, toTeamRosters } from '../responses/team-roster.dto';
+import { TeamRostersDto, toTeamRosters } from '../responses/team-roster.dto';
 import { TournamentStatusInfo } from '../responses/tournament-status.dto';
 import { AdminPasswordService } from 'src/modules/admin-password/admin-password.service';
 
@@ -172,7 +172,7 @@ export class TournamentsService {
         return toSpectatorTournamentDto(tournament, status?.phaseName || '');
     }
 
-    async findTeamRosters(code: string): Promise<TeamRosterDto[]> {
+    async findTeamRosters(code: string): Promise<TeamRostersDto> {
         const tournament = await this.tournamentRepo.findWithRelations(
             { code },
             { withTeams: true },
