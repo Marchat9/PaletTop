@@ -1,10 +1,11 @@
 import { Tournament } from 'src/entities/tournament.entity';
+import { TeamDisplay } from 'src/enum/tounament.enum';
 import { describe, expect, it } from 'vitest';
 import { toTeamRosters } from './team-roster.dto';
 
-function tournament(showPlayers: boolean): Tournament {
+function tournament(teamDisplay: TeamDisplay): Tournament {
     return {
-        configuration: { showPlayers },
+        configuration: { teamDisplay },
         teams: [
             {
                 id: 'a',
@@ -20,11 +21,16 @@ function tournament(showPlayers: boolean): Tournament {
 }
 
 describe('toTeamRosters', () => {
-    it('gives the player names of each team, never a code nor a club', () => {
-        expect(toTeamRosters(tournament(true))).toEqual([{ teamId: 'a', players: ['Ana', 'Bob'] }]);
-    });
+    it.each([TeamDisplay.NAME_PLAYERS, TeamDisplay.NUMBER_PLAYERS, TeamDisplay.PLAYERS])(
+        'gives the player names of each team in the %s mode, never a code nor a club',
+        (mode) => {
+            expect(toTeamRosters(tournament(mode))).toEqual([
+                { teamId: 'a', players: ['Ana', 'Bob'] },
+            ]);
+        },
+    );
 
-    it('gives nothing when the tournament hides its players', () => {
-        expect(toTeamRosters(tournament(false))).toEqual([]);
+    it('gives nothing when the tournament shows the team names only', () => {
+        expect(toTeamRosters(tournament(TeamDisplay.NAME))).toEqual([]);
     });
 });

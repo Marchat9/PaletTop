@@ -10,7 +10,7 @@ import {
     Min,
     Validate,
 } from 'class-validator';
-import { CompetitionMode, ScoreCalculation } from 'src/enum/tounament.enum';
+import { CompetitionMode, ScoreCalculation, TeamDisplay } from 'src/enum/tounament.enum';
 import {
     CompetitionConfigConstraint,
     SpecificTournamentConfig,
@@ -53,9 +53,9 @@ export class TournamentConfigurationDto {
     @IsOptional()
     matchAgainstPartialSameClub?: boolean;
 
-    @IsBoolean()
+    @IsEnum(TeamDisplay)
     @IsOptional()
-    showPlayers?: boolean;
+    teamDisplay?: TeamDisplay;
 
     @IsEnum(CompetitionMode)
     @IsNotEmpty()

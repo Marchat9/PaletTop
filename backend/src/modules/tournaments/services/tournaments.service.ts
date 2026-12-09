@@ -14,7 +14,7 @@ import { Team, TEAM_NAME_UNIQUE_INDEX } from 'src/entities/team.entity';
 import { Tournament } from 'src/entities/tournament.entity';
 import { TournamentStatus } from 'src/enum/status.enum';
 import { AppSettingKey } from 'src/enum/app-setting.enum';
-import { CompetitionMode, ScoreCalculation } from 'src/enum/tounament.enum';
+import { CompetitionMode, ScoreCalculation, TeamDisplay } from 'src/enum/tounament.enum';
 import { AppSettingsService } from 'src/modules/app-settings/app-settings.service';
 import { TournamentTeamDto } from 'src/modules/tournaments/dto/team-tournament.dto';
 import {
@@ -134,7 +134,7 @@ export class TournamentsService {
             rematch: !!config.rematch,
             matchAgainstFullSameClub: !!config.matchAgainstFullSameClub,
             matchAgainstPartialSameClub: !!config.matchAgainstPartialSameClub,
-            showPlayers: config.showPlayers ?? true,
+            teamDisplay: config.teamDisplay ?? TeamDisplay.NUMBER_PLAYERS,
             competitionMode: config.competitionMode,
             competitionConfiguration: extractCompetitionConfiguration(config),
         };
@@ -191,9 +191,9 @@ export class TournamentsService {
     ): Promise<{ tournament: Tournament; status: TournamentStatusInfo | null }> {
         // Authenticated without the teams: saving them too would run their hooks again.
         const stored = await this.tournamentAuthService.findWithAdminAuth({ code }, dto.password);
-        stored.configuration.showPlayers = dto.showPlayers;
+        stored.configuration.teamDisplay = dto.teamDisplay;
         await this.tournamentRepo.save(stored);
-        this.logger.log(`Tournament ${code} players ${dto.showPlayers ? 'shown' : 'hidden'}`);
+        this.logger.log(`Tournament ${code} team display set to ${dto.teamDisplay}`);
 
         const tournament = await this.tournamentRepo.findWithRelations(
             { code },
