@@ -33,10 +33,10 @@ import {
   toPlayerMatchView,
 } from 'src/app/pages/player-team-match-page/player-team-match-page.utils';
 import {
-  PlayerByeCopy,
+  PlayerByeTexts,
   PlayerStatTile,
-  PlayerValidatedCopy,
-  PlayerValidationCopy,
+  PlayerValidatedTexts,
+  PlayerValidationTexts,
 } from 'src/app/models/player-match-view.model';
 import { PlayerMatchCard } from 'src/app/shared/player-match-card/player-match-card';
 import { PlayerMatchHistory } from 'src/app/shared/player-match-history/player-match-history';
@@ -221,19 +221,19 @@ export class PlayerTeamMatchPageComponent {
     return match && teamId ? toPlayerMatchView(match, teamId) : null;
   });
 
-  public readonly byeCopy = computed<PlayerByeCopy>(() => ({
+  public readonly byeTexts = computed<PlayerByeTexts>(() => ({
     title: 'Exempté',
     message: 'Votre équipe est exemptée pour ce round.',
     awardLabel: byeAwardLabel(this.currentMatch()),
     pendingLabel: 'En attente de confirmation',
   }));
 
-  public readonly validatedCopy: PlayerValidatedCopy = {
+  public readonly validatedTexts: PlayerValidatedTexts = {
     title: 'En attente des autres matchs',
     message: "L'organisateur prépare la suite. Vous n'avez rien à faire.",
   };
 
-  public readonly validationCopy: PlayerValidationCopy = {
+  public readonly validationTexts: PlayerValidationTexts = {
     hint: 'Pour valider le score, demandez le code équipe de votre adversaire.',
     placeholder: 'Code équipe adverse',
   };

@@ -40,7 +40,7 @@ function incrementMyScore(fixture: ComponentFixture<PlayerMatchCard>): void {
 }
 
 describe('PlayerMatchCard once the match is validated', () => {
-  const validatedCopy = {
+  const validatedTexts = {
     title: 'En attente des autres matchs',
     message: "L'organisateur prépare la suite. Vous n'avez rien à faire.",
   };
@@ -50,23 +50,23 @@ describe('PlayerMatchCard once the match is validated', () => {
     buildMatch({ status: 'VALIDATED', myScore, opponentScore });
 
   it('folds the score and says what happens next', () => {
-    const fixture = setup(validated(13, 7), { validatedCopy });
+    const fixture = setup(validated(13, 7), { validatedTexts });
 
     expect(text(fixture)).toContain('Score validé · Victoire');
     expect(text(fixture)).toContain('13 – 7');
     expect(text(fixture)).toContain('Jean · Marie');
     expect(text(fixture)).toContain('Luc · Claire');
-    expect(text(fixture)).toContain(validatedCopy.title);
-    expect(text(fixture)).toContain(validatedCopy.message);
+    expect(text(fixture)).toContain(validatedTexts.title);
+    expect(text(fixture)).toContain(validatedTexts.message);
     expect(element(fixture).querySelector('app-score-number')).toBeNull();
   });
 
   it('names a defeat', () => {
-    expect(text(setup(validated(7, 13), { validatedCopy }))).toContain('Score validé · Défaite');
+    expect(text(setup(validated(7, 13), { validatedTexts }))).toContain('Score validé · Défaite');
   });
 
   it('names no winner on a draw', () => {
-    const result = text(setup(validated(8, 8), { validatedCopy }));
+    const result = text(setup(validated(8, 8), { validatedTexts }));
     expect(result).toContain('Score validé');
     expect(result).not.toContain('Victoire');
     expect(result).not.toContain('Défaite');
@@ -78,11 +78,11 @@ describe('PlayerMatchCard once the match is validated', () => {
   });
 
   it('leaves an unvalidated match and a bye as they are', () => {
-    const ended = setup(buildMatch({ status: 'ENDED', myScore: 13 }), { validatedCopy });
+    const ended = setup(buildMatch({ status: 'ENDED', myScore: 13 }), { validatedTexts });
     expect(element(ended).querySelectorAll('app-score-number')).toHaveLength(2);
 
-    const bye = setup(buildMatch({ status: 'VALIDATED', isBye: true }), { validatedCopy });
-    expect(text(bye)).not.toContain(validatedCopy.title);
+    const bye = setup(buildMatch({ status: 'VALIDATED', isBye: true }), { validatedTexts });
+    expect(text(bye)).not.toContain(validatedTexts.title);
   });
 });
 
@@ -225,7 +225,7 @@ describe('PlayerMatchCard', () => {
 
   it('annonce le repos sans proposer de score', () => {
     const fixture = setup(buildMatch({ isBye: true, status: 'PENDING' }), {
-      byeCopy: { title: 'Au repos', message: 'Vous ne jouez pas ce round.' },
+      byeTexts: { title: 'Au repos', message: 'Vous ne jouez pas ce round.' },
     });
 
     expect(element(fixture).textContent).toContain('Au repos');
@@ -233,14 +233,14 @@ describe('PlayerMatchCard', () => {
   });
 
   it('n’annonce plus d’attente une fois l’exemption validée, même sans gain', () => {
-    const byeCopy = {
+    const byeTexts = {
       title: 'Exempté',
       message: 'Votre équipe est exemptée pour ce round.',
       awardLabel: null,
       pendingLabel: 'En attente de confirmation',
     };
-    const pending = setup(buildMatch({ isBye: true, status: 'PENDING' }), { byeCopy });
-    const validated = setup(buildMatch({ isBye: true, status: 'VALIDATED' }), { byeCopy });
+    const pending = setup(buildMatch({ isBye: true, status: 'PENDING' }), { byeTexts });
+    const validated = setup(buildMatch({ isBye: true, status: 'VALIDATED' }), { byeTexts });
 
     expect(element(pending).querySelector('.bye-pending')).not.toBeNull();
     expect(element(validated).querySelector('.bye-pending')).toBeNull();

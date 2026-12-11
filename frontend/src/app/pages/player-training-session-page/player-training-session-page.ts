@@ -19,10 +19,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import {
-  PlayerByeCopy,
+  PlayerByeTexts,
   PlayerMatchEmptyTone,
   PlayerStatTile,
-  PlayerValidationCopy,
+  PlayerValidationTexts,
 } from 'src/app/models/player-match-view.model';
 import { BackLink } from 'src/app/shared/back-link/back-link';
 import { Icon } from 'src/app/shared/icon/icon';
@@ -367,12 +367,12 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
       : { label: 'En attente du premier round', tone: 'pending', icon: 'hourglass_empty' };
   });
 
-  public readonly byeCopy: PlayerByeCopy = {
+  public readonly byeTexts: PlayerByeTexts = {
     title: 'Au repos',
     message: 'Vous ne jouez pas ce round. Le prochain vous remettra en jeu.',
   };
 
-  public readonly validationCopy: PlayerValidationCopy = {
+  public readonly validationTexts: PlayerValidationTexts = {
     hint: "Pour valider le score, demandez son code à l'un de vos adversaires.",
     placeholder: 'Code d’un joueur adverse',
   };

@@ -10,11 +10,11 @@ import {
 } from '@angular/core';
 import { Nullable } from 'src/app/models/nullable.model';
 import {
-  PlayerByeCopy,
+  PlayerByeTexts,
   PlayerMatchEmptyTone,
   PlayerMatchView,
-  PlayerValidatedCopy,
-  PlayerValidationCopy,
+  PlayerValidatedTexts,
+  PlayerValidationTexts,
 } from 'src/app/models/player-match-view.model';
 import { Button } from '../button/button';
 import { Icon } from '../icon/icon';
@@ -25,12 +25,12 @@ import { StatusPill } from '../status-pill/status-pill';
 import { MatchTimerComponent } from '../match-timer/match-timer';
 import { ScoreNumber } from '../score-number/score-number';
 
-const DEFAULT_BYE_COPY: PlayerByeCopy = {
+const DEFAULT_BYE_TEXTS: PlayerByeTexts = {
   title: 'Exempté',
   message: 'Vous ne jouez pas ce round.',
 };
 
-const DEFAULT_VALIDATION_COPY: PlayerValidationCopy = {
+const DEFAULT_VALIDATION_TEXTS: PlayerValidationTexts = {
   hint: 'Pour valider le score, demandez son code à votre adversaire.',
   placeholder: 'Code adverse',
 };
@@ -54,14 +54,14 @@ export class PlayerMatchCard {
   // ======= Input / Output =======
   public readonly match = input<Nullable<PlayerMatchView>>(null);
   public readonly pointsPerGame = input<number>(13);
-  public readonly byeCopy = input<PlayerByeCopy>(DEFAULT_BYE_COPY);
-  public readonly validationCopy = input<PlayerValidationCopy>(DEFAULT_VALIDATION_COPY);
+  public readonly byeTexts = input<PlayerByeTexts>(DEFAULT_BYE_TEXTS);
+  public readonly validationTexts = input<PlayerValidationTexts>(DEFAULT_VALIDATION_TEXTS);
 
   /**
    * When given, a validated match is folded into a result and a wait message, so that it no longer
    * looks like a match in progress. Without it, the score table stays.
    */
-  public readonly validatedCopy = input<Nullable<PlayerValidatedCopy>>(null);
+  public readonly validatedTexts = input<Nullable<PlayerValidatedTexts>>(null);
 
   public readonly scoringLocked = input<boolean>(false);
   /**
@@ -94,9 +94,9 @@ export class PlayerMatchCard {
   protected readonly statusTone = matchStatusTone;
   protected readonly isPending = computed(() => this.match()?.status === 'PENDING');
   protected readonly isValidated = computed(() => this.match()?.status === 'VALIDATED');
-  protected readonly foldedCopy = computed(() => {
+  protected readonly foldedTexts = computed(() => {
     const match = this.match();
-    return match && !match.isBye && this.isValidated() ? this.validatedCopy() : null;
+    return match && !match.isBye && this.isValidated() ? this.validatedTexts() : null;
   });
   protected readonly resultLabel = computed(() => {
     const match = this.match();
