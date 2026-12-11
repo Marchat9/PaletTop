@@ -275,7 +275,7 @@ describe('PlayerMatchCard player names', () => {
 
   it('keeps them on the folded result', () => {
     const fixture = setup(match({ status: 'VALIDATED' }), {
-      validatedCopy: { title: 'Attente', message: 'Rien à faire.' },
+      validatedTexts: { title: 'Attente', message: 'Rien à faire.' },
     });
     expect(element(fixture).querySelector('.result')?.textContent).toContain('Brice');
   });
