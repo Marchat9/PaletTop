@@ -179,6 +179,37 @@ describe('PlayerTeamMatchPageComponent', () => {
     dispatchSpy.mockRestore();
   });
 
+  it('titles a validated match as finished and tells the player to wait', () => {
+    const openSession = {
+      id: 's1',
+      sessionNumber: 1,
+      status: SessionStatus.OPEN,
+      isDrawnRound: false,
+      matches: [{ id: 'm1', teamA: { id: 'team-1' }, teamB: { id: 'team-2' }, group: null }],
+    } as never;
+    const { fixture, store } = setup(false, 'ABCD', { team: buildTeam(), sessions: [openSession] });
+    store.overrideSelector(selectCurrentMatch, {
+      id: 'm1',
+      status: 'VALIDATED',
+      isBye: false,
+      scoreA: 13,
+      scoreB: 7,
+      plateNumber: 1,
+      teamA: { id: 'team-1', name: 'Fer et Fier' },
+      teamB: { id: 'team-2', name: 'Les Mouettes' },
+      session: { sessionNumber: 1 },
+      startedAt: null,
+      finishedAt: null,
+    } as never);
+    store.refreshState();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.matchTitle()?.title).toBe('Match terminé');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain(
+      "L'organisateur prépare la suite.",
+    );
+  });
+
   describe('structured tournament', () => {
     const text = (fixture: { nativeElement: unknown }): string =>
       ((fixture.nativeElement as HTMLElement).textContent ?? '').replace(/\s+/g, ' ');

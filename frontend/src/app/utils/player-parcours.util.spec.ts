@@ -42,6 +42,34 @@ function session(
 const CLOSED = SessionStatus.CLOSED;
 const OPEN = SessionStatus.OPEN;
 
+describe('computePlayerParcours once the current match is validated', () => {
+  const texts = (sessions: MatchesSessionDto[], hasQualifiers = true) =>
+    computePlayerParcours(sessions, 'me', hasQualifiers).map((step) => [step.state, step.text]);
+
+  it('no longer says the match is in progress', () => {
+    expect(texts([session(1, OPEN, [match('m1', 13, 7, null)])], false)).toEqual([
+      ['current', 'Match 1 terminé (1 victoire)'],
+    ]);
+    expect(
+      texts([
+        session(1, CLOSED, [match('m1', 13, 7, null)]),
+        session(2, OPEN, [match('m2', 13, 7, null)]),
+      ]),
+    ).toEqual([['current', 'Qualifs : partie 2 terminée (2 victoires)']]);
+  });
+
+  it('gives the elimination result without waiting for the round to close', () => {
+    expect(texts([session(1, OPEN, [match('m1', 13, 7, 'Principale')])])).toEqual([
+      ['current', 'Élim. 1 · Principale : gagné 13–7'],
+    ]);
+  });
+
+  it('keeps the wording of a match that is not validated yet', () => {
+    const ongoing = match('m1', 4, 2, null, { status: 'ONGOING' });
+    expect(texts([session(1, OPEN, [ongoing])], false)).toEqual([['current', 'Match 1 en cours']]);
+  });
+});
+
 describe('computePlayerParcours', () => {
   it('sums up the qualifiers, then lists each elimination round with its bracket', () => {
     const steps = computePlayerParcours(
@@ -49,7 +77,7 @@ describe('computePlayerParcours', () => {
         session(1, CLOSED, [match('m1', 11, 5, null)]),
         session(2, CLOSED, [match('m2', 3, 11, null)]),
         session(3, CLOSED, [match('m3', 11, 9, 'Consolante B')]),
-        session(4, OPEN, [match('m4', 0, 0, 'Consolante B')]),
+        session(4, OPEN, [match('m4', 0, 0, 'Consolante B', { status: 'ONGOING' })]),
       ],
       'me',
     );
@@ -94,7 +122,7 @@ describe('computePlayerParcours', () => {
       [
         session(1, CLOSED, [match('m1', 11, 5, null)]),
         session(2, CLOSED, [match('m2', 10, 11, 'Consolante B')]),
-        session(3, OPEN, [match('m3', 0, 0, 'Consolante B')]),
+        session(3, OPEN, [match('m3', 0, 0, 'Consolante B', { status: 'ONGOING' })]),
       ],
       'me',
     );
@@ -105,7 +133,7 @@ describe('computePlayerParcours', () => {
   it('counts plain matches, not qualifiers, in a mode without qualifiers', () => {
     const sessions = [
       session(1, CLOSED, [match('m1', 11, 5, null)]),
-      session(2, OPEN, [match('m2', 0, 0, null)]),
+      session(2, OPEN, [match('m2', 0, 0, null, { status: 'ONGOING' })]),
     ];
 
     expect(computePlayerParcours(sessions, 'me', false).map((step) => step.text)).toEqual([

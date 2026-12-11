@@ -18,6 +18,14 @@ export function historyToResults(history: MatchHistoryDto[]): PlayerMatchResult[
   }));
 }
 
+/** "En cours" would contradict a match not started yet, or one already validated. */
+export function matchTitleOf(status: PlayerMatchStatus): string {
+  if (status === 'PENDING') {
+    return 'Prochain match';
+  }
+  return status === 'VALIDATED' ? 'Match terminé' : 'Match en cours';
+}
+
 /**
  * Projects the tournament match into the shared view: the player's team becomes "my side", and the
  * plate number acts as the subtitle - except when exempt, where the round places it better.

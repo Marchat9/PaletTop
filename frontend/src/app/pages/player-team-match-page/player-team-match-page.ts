@@ -29,12 +29,14 @@ import { PlayerMatchDto } from 'src/app/models/player-match.model';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 import {
   historyToResults,
+  matchTitleOf,
   toPlayerMatchView,
 } from 'src/app/pages/player-team-match-page/player-team-match-page.utils';
 import {
-  PlayerByeCopy,
+  PlayerByeTexts,
   PlayerStatTile,
-  PlayerValidationCopy,
+  PlayerValidatedTexts,
+  PlayerValidationTexts,
 } from 'src/app/models/player-match-view.model';
 import { PlayerMatchCard } from 'src/app/shared/player-match-card/player-match-card';
 import { PlayerMatchHistory } from 'src/app/shared/player-match-history/player-match-history';
@@ -203,8 +205,7 @@ export class PlayerTeamMatchPageComponent {
     if (!this.matchView()) {
       return null;
     }
-    // Not started yet: "en cours" would contradict the "En attente" status shown on the card.
-    const title = this.matchView()!.status === 'PENDING' ? 'Prochain match' : 'Match en cours';
+    const title = matchTitleOf(this.matchView()!.status);
     const bracket = this.currentBracketLabel();
     return {
       title,
@@ -220,14 +221,19 @@ export class PlayerTeamMatchPageComponent {
     return match && teamId ? toPlayerMatchView(match, teamId) : null;
   });
 
-  public readonly byeCopy = computed<PlayerByeCopy>(() => ({
+  public readonly byeTexts = computed<PlayerByeTexts>(() => ({
     title: 'Exempté',
     message: 'Votre équipe est exemptée pour ce round.',
     awardLabel: byeAwardLabel(this.currentMatch()),
     pendingLabel: 'En attente de confirmation',
   }));
 
-  public readonly validationCopy: PlayerValidationCopy = {
+  public readonly validatedTexts: PlayerValidatedTexts = {
+    title: 'En attente des autres matchs',
+    message: "L'organisateur prépare la suite. Vous n'avez rien à faire.",
+  };
+
+  public readonly validationTexts: PlayerValidationTexts = {
     hint: 'Pour valider le score, demandez le code équipe de votre adversaire.',
     placeholder: 'Code équipe adverse',
   };

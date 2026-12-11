@@ -35,7 +35,7 @@ export interface PlayerMatchView {
 }
 
 /** Texts of the block shown when the player does not play this round. */
-export interface PlayerByeCopy {
+export interface PlayerByeTexts {
   title: string;
   message: string;
   /** Gain earned once the bye is validated. Absent when resting earns nothing. */
@@ -47,9 +47,15 @@ export interface PlayerByeCopy {
 /**
  * Texts of the validation block, the requested code not being of the same kind in both contexts.
  */
-export interface PlayerValidationCopy {
+export interface PlayerValidationTexts {
   hint: string;
   placeholder: string;
+}
+
+/** Texts shown once the match is validated and nothing is left to do for the player. */
+export interface PlayerValidatedTexts {
+  title: string;
+  message: string;
 }
 
 /** One line of the player's match history. */

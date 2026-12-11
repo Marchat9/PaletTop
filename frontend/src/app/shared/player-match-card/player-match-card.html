@@ -3,26 +3,44 @@
     class="match-card"
     [class.match-card--bye]="currentMatch.isBye"
     [class.match-card--validated]="!currentMatch.isBye && isValidated()"
+    [class.match-card--folded]="foldedTexts()"
   >
-    @if (currentMatch.isBye) {
+    @if (foldedTexts(); as texts) {
+      <p class="result-pill">
+        <app-icon name="verified" />
+        {{ resultLabel() }}
+      </p>
+      <div class="result">
+        <span class="result__team result__team--my">{{ currentMatch.myLabel }}</span>
+        <span class="result__score">
+          {{ currentMatch.myScore }} – {{ currentMatch.opponentScore }}
+        </span>
+        <span class="result__team">{{ currentMatch.opponentLabel }}</span>
+      </div>
+      <div class="wait" role="status">
+        <app-icon name="hourglass_top" />
+        <p class="wait__title">{{ texts.title }}</p>
+        <p>{{ texts.message }}</p>
+      </div>
+    } @else if (currentMatch.isBye) {
       <div class="bye-header">
         <app-icon name="airline_seat_recline_normal" />
         <div class="bye-header__text">
-          <span class="bye-title">{{ byeCopy().title }}</span>
+          <span class="bye-title">{{ byeTexts().title }}</span>
           @if (currentMatch.subtitle) {
             <span class="bye-subtitle">{{ currentMatch.subtitle }}</span>
           }
         </div>
       </div>
-      <p class="bye-message">{{ byeCopy().message }}</p>
+      <p class="bye-message">{{ byeTexts().message }}</p>
 
-      @if (isValidated() && byeCopy().awardLabel) {
+      @if (isValidated() && byeTexts().awardLabel) {
         <div class="bye-result">
           <app-icon name="verified" />
-          <span>{{ byeCopy().awardLabel }}</span>
+          <span>{{ byeTexts().awardLabel }}</span>
         </div>
-      } @else if (!isValidated() && byeCopy().pendingLabel) {
-        <p class="bye-pending">{{ byeCopy().pendingLabel }}</p>
+      } @else if (!isValidated() && byeTexts().pendingLabel) {
+        <p class="bye-pending">{{ byeTexts().pendingLabel }}</p>
       }
     } @else {
       <div class="match-card__headers">
@@ -117,7 +135,7 @@
         <div class="match-card__validate">
           <p class="validate-hint">
             <app-icon name="info" />
-            {{ validationCopy().hint }}
+            {{ validationTexts().hint }}
           </p>
           <div class="validate-form" (keydown.enter)="onValidate()">
             <app-input-text
@@ -125,7 +143,7 @@
               inputmode="numeric"
               enterKeyHint="done"
               [maxLength]="4"
-              [placeholder]="validationCopy().placeholder"
+              [placeholder]="validationTexts().placeholder"
               [value]="opponentCode()"
               [uppercase]="true"
               (valueChange)="opponentCode.set($event)"
