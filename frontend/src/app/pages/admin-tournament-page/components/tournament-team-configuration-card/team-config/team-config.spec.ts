@@ -81,7 +81,7 @@ describe('TeamConfig', () => {
       'N°8',
     ]);
     expect(rows.map((row) => row.querySelector('.name')?.textContent?.trim())).toEqual([
-      'Sans nom',
+      'Équipe 7',
       'Les As',
     ]);
   });
