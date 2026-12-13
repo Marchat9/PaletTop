@@ -291,6 +291,9 @@ describe('PlayerTeamMatchPageComponent player names', () => {
     duration: null,
   } as unknown as PlayerMatchDto;
 
+  // Spec files share their modules: an override left in place would reach the next ones.
+  afterEach(() => TestBed.inject(MockStore).resetSelectors());
+
   function render(rosters: Map<string, string[]>, mode: TeamDisplayMode = 'name_players') {
     const sessions = [
       {
