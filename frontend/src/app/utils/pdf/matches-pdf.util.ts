@@ -1,5 +1,8 @@
+import { TeamRosters } from 'src/app/models/team-roster.model';
+import { rostersOfTournament, teamDisplayOfTournament } from 'src/app/utils/team-roster.util';
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
-import { teamDisplayName } from 'src/app/utils/team-label.util';
+import { teamDisplayName, teamLabelParts } from 'src/app/utils/team-label.util';
+import { TeamDisplayMode } from 'src/app/models/team-display.model';
 import { Nullable } from 'src/app/models/nullable.model';
 import { SessionMatchDto } from 'src/app/models/matches-session.model';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
@@ -10,6 +13,7 @@ import {
   PDF_STYLES,
   PDF_TABLE_LAYOUT,
   pdfFileSlug,
+  pdfTeamCell,
 } from './tournament-pdf.util';
 
 export interface PdfMatchGroup {
@@ -25,11 +29,20 @@ export interface PdfMatchRound {
   groups: PdfMatchGroup[];
 }
 
-function matchRow(match: SessionMatchDto): TableCell[] {
+function matchRow(
+  match: SessionMatchDto,
+  rosters: TeamRosters,
+  teamDisplay: TeamDisplayMode,
+): TableCell[] {
+  const a = teamLabelParts(match.teamA, teamDisplay, rosters);
+  const b = match.teamB ? teamLabelParts(match.teamB, teamDisplay, rosters) : undefined;
   if (match.isBye) {
     return [
       { text: '—', alignment: 'center' },
-      teamDisplayName(match.teamA),
+      pdfTeamCell(teamDisplayName(match.teamA), a.players, {
+        number: a.number,
+        hideName: a.hideName,
+      }),
       { text: 'Exempté', italics: true, alignment: 'center', color: '#666666' },
       '',
     ];
@@ -38,13 +51,26 @@ function matchRow(match: SessionMatchDto): TableCell[] {
   const winnerB = match.scoreB > match.scoreA;
   return [
     { text: `${match.plateNumber ?? ''}`, alignment: 'center' },
-    { text: teamDisplayName(match.teamA), bold: winnerA },
+    pdfTeamCell(teamDisplayName(match.teamA), a.players, {
+      bold: winnerA,
+      number: a.number,
+      hideName: a.hideName,
+    }),
     { text: `${match.scoreA} – ${match.scoreB}`, bold: true, alignment: 'center' },
-    { text: match.teamB ? teamDisplayName(match.teamB) : '', bold: winnerB, alignment: 'right' },
+    pdfTeamCell(match.teamB ? teamDisplayName(match.teamB) : '', b?.players, {
+      bold: winnerB,
+      alignment: 'right',
+      number: b?.number,
+      hideName: b?.hideName,
+    }),
   ];
 }
 
-function groupTable(group: PdfMatchGroup): Content[] {
+function groupTable(
+  group: PdfMatchGroup,
+  rosters: TeamRosters,
+  teamDisplay: TeamDisplayMode,
+): Content[] {
   const header: TableCell[] = [
     { text: 'Plaque', style: 'tableHeader', alignment: 'center' },
     { text: 'Équipe', style: 'tableHeader' },
@@ -58,7 +84,7 @@ function groupTable(group: PdfMatchGroup): Content[] {
         headerRows: 1,
         dontBreakRows: true,
         widths: [44, '*', 64, '*'],
-        body: [header, ...group.matches.map(matchRow)],
+        body: [header, ...group.matches.map((match) => matchRow(match, rosters, teamDisplay))],
       },
       layout: PDF_TABLE_LAYOUT,
       margin: [0, 0, 0, 10],
@@ -77,6 +103,8 @@ export function buildMatchesPdf(
   appUrl: string,
 ): TDocumentDefinitions {
   const ordered = [...rounds].sort((a, b) => a.sessionNumber - b.sessionNumber);
+  const rosters = rostersOfTournament(tournament);
+  const teamDisplay = teamDisplayOfTournament(tournament);
   return {
     info: { title: `Matchs · ${tournament.name}` },
     pageSize: 'A4',
@@ -103,7 +131,7 @@ export function buildMatchesPdf(
           // Never leave a round title alone at the bottom of a page.
           headlineLevel: 1,
         } as Content,
-        ...round.groups.flatMap(groupTable),
+        ...round.groups.flatMap((group) => groupTable(group, rosters, teamDisplay)),
       ]),
     ],
     pageBreakBefore: (current, nodes) =>

@@ -1,3 +1,4 @@
+import { selectTeamDisplay, selectTeamRosters } from 'src/app/store/roster/roster.selectors';
 import { normalizeCode } from 'src/app/utils/code-format.util';
 import { selectMatchAwaitingResync } from 'src/app/store/match/match.selectors';
 import { Dialog } from '@angular/cdk/dialog';
@@ -132,6 +133,8 @@ export class PlayerTeamMatchPageComponent {
   public readonly team = this.store.selectSignal(selectTeamData);
   private readonly match = this.store.selectSignal(selectCurrentMatch);
   private readonly sessions = this.store.selectSignal(selectSessions);
+  private readonly rosters = this.store.selectSignal(selectTeamRosters);
+  private readonly teamDisplay = this.store.selectSignal(selectTeamDisplay);
 
   // Loading
   public readonly teamIsLoading = this.store.selectSignal(selectTeamIsLoading);
@@ -218,7 +221,9 @@ export class PlayerTeamMatchPageComponent {
   public readonly matchView = computed(() => {
     const match = this.currentMatch();
     const teamId = this.team()?.id;
-    return match && teamId ? toPlayerMatchView(match, teamId) : null;
+    return match && teamId
+      ? toPlayerMatchView(match, teamId, this.rosters(), this.teamDisplay())
+      : null;
   });
 
   public readonly byeTexts = computed<PlayerByeTexts>(() => ({

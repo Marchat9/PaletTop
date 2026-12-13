@@ -1,3 +1,4 @@
+import { TeamDisplayMode } from 'src/app/models/team-display.model';
 import { createAction, props } from '@ngrx/store';
 import { TournamentDto } from './tournament.models';
 import { TeamConfigCreateTeamPayload, TeamImportSummary } from 'src/app/models/team-config.model';
@@ -50,6 +51,26 @@ export const updateTournamentAdministratorTeamSuccess = createAction(
 export const updateTournamentAdministratorTeamFailure = createAction(
   '[Tournament] Update Tournament Administrator Team Failure',
   props<{ error: string }>(),
+);
+// -------------------------------------------------------
+
+// --------- Tournament Administrator display settings ---------
+export const updateTournamentDisplay = createAction(
+  '[Tournament] Update Tournament Display',
+  props<{
+    code: string;
+    password: string;
+    teamDisplay: TeamDisplayMode;
+    previous: TeamDisplayMode;
+  }>(),
+);
+export const updateTournamentDisplaySuccess = createAction(
+  '[Tournament] Update Tournament Display Success',
+  props<{ tournament: TournamentDto }>(),
+);
+export const updateTournamentDisplayFailure = createAction(
+  '[Tournament] Update Tournament Display Failure',
+  props<{ previous: TeamDisplayMode }>(),
 );
 // -------------------------------------------------------
 

@@ -187,7 +187,7 @@ describe('TournamentNextStep', () => {
     it('offers the settings read-only, the two PDF and the note about played matches', () => {
       const { host } = play({ unscoredCount: 2, settingsReadOnly: true });
 
-      expect(has(host, 'Consulter les réglages (lecture seule)')).toBe(true);
+      expect(has(host, 'Consulter les réglages')).toBe(true);
       expect(has(host, 'Télécharger le classement (PDF)')).toBe(true);
       expect(has(host, 'Télécharger les matchs (PDF)')).toBe(true);
       expect(host.textContent).toContain('Les PDF ne contiennent que les matchs déjà joués.');

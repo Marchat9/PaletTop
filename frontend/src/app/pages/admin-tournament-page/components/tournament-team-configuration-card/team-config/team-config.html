@@ -97,7 +97,8 @@
                   (click)="toggleTeamExpanded(row.team.id)"
                 >
                   <app-icon name="chevron_right" iconClass="expand-chevron" [ariaHidden]="true" />
-                  <span class="name">{{ row.label }}</span>
+                  <app-team-number-badge [number]="row.team.number" />
+                  <span class="name" [class.unnamed]="!row.team.name?.trim()">{{ row.label }}</span>
                 </button>
 
                 <span class="cell cell-code" role="cell">

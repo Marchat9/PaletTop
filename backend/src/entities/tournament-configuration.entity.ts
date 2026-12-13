@@ -1,8 +1,12 @@
-import { CompetitionMode, ScoreCalculation } from 'src/enum/tounament.enum';
+import { CompetitionMode, ScoreCalculation, TeamDisplay } from 'src/enum/tounament.enum';
 import { Column } from 'typeorm';
 import { TournamentCompetitionConfiguration } from './tournament-competition-configuration.entity';
 
 export class TournamentConfiguration {
+    /** How a team is shown on every tournament screen. */
+    @Column({ type: 'varchar', length: 20, default: TeamDisplay.NUMBER_PLAYERS })
+    teamDisplay!: TeamDisplay;
+
     @Column()
     maxTeamCapacity!: number;
 

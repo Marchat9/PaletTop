@@ -14,6 +14,7 @@ import { Repository } from 'typeorm';
 import { TournamentAuthService } from '../tournaments/services/tournament-auth.service';
 import { corsOrigin } from 'src/utils/cors-origin.util';
 import { TeamRefDto } from '../tournaments/responses/team-ref.dto';
+import { TeamRostersDto } from '../tournaments/responses/team-roster.dto';
 
 interface JoinTournamentPayload {
     tournamentCode: string;
@@ -210,6 +211,11 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
     /** Registered teams changed: numbers and names only (never their codes), for the waiting screen. */
     emitTeamsUpdated(code: string, teams: TeamRefDto[]): void {
         this.server.to(`tournament:${code}`).emit('teams:updated', { teams });
+    }
+
+    /** How teams are shown and their player names, none when the mode hides them. Sent only on change. */
+    emitRostersUpdated(code: string, rosters: TeamRostersDto): void {
+        this.server.to(`tournament:${code}`).emit('rosters:updated', rosters);
     }
 
     emitRankingUpdated(code: string, ranking: unknown[]): void {

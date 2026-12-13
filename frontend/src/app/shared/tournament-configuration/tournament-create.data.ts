@@ -1,8 +1,39 @@
+import { TeamDisplayMode } from 'src/app/models/team-display.model';
+import { InputCardRadioOption } from '../input-card-radio/input-card-radio';
 import {
   EliminationSeeding,
   PairingMode,
   ScoreCalculation,
 } from 'src/app/models/tournament-configuration-detail.model';
+
+/** How a team is shown on every screen; the number and the players is the one we recommend. */
+export const teamDisplayOptions: InputCardRadioOption<TeamDisplayMode>[] = [
+  {
+    value: 'number_players',
+    icon: 'tag',
+    label: 'Numéro et joueurs',
+    description: "Le numéro de l'équipe dans une pastille, puis ses joueurs. Léger à lire.",
+    recommended: true,
+  },
+  {
+    value: 'name',
+    icon: 'badge',
+    label: "Nom d'équipe",
+    description: "Le nom de l'équipe, ou « Équipe N » quand elle n'en a pas.",
+  },
+  {
+    value: 'name_players',
+    icon: 'groups',
+    label: 'Nom et joueurs',
+    description: "Le nom de l'équipe, avec ses joueurs dessous.",
+  },
+  {
+    value: 'players',
+    icon: 'person',
+    label: 'Joueurs seulement',
+    description: 'Les joueurs de chaque équipe, sans nom ni numéro.',
+  },
+];
 
 export const competitionModeOptions: {
   value: string;

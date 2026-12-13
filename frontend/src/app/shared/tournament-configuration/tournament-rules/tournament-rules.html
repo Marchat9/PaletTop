@@ -62,5 +62,17 @@
         }
       </div>
     </div>
+
+    @if (!hiddenFields().includes('teamDisplay')) {
+      <div class="form-group">
+        <label class="form-label">Affichage des équipes</label>
+        <span class="display-hint">Modifiable à tout moment, même pendant le tournoi.</span>
+        <app-input-card-radio
+          [columns]="2"
+          [options]="teamDisplayOptions"
+          [formControl]="group().controls.teamDisplay"
+        />
+      </div>
+    }
   </div>
 </app-card>

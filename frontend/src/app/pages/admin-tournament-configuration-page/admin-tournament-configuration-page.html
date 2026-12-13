@@ -1,7 +1,7 @@
 <div class="configuration-page">
   <div class="page-content">
     <app-admin-page-header
-      [eyebrow]="readOnly() ? 'Réglages du tournoi (lecture seule)' : 'Configuration du tournoi'"
+      [eyebrow]="readOnly() ? 'Réglages du tournoi' : 'Configuration du tournoi'"
       icon="tune"
       [title]="tournament()?.name ?? null"
       [code]="tournament()?.code ?? null"
@@ -25,11 +25,27 @@
       </ng-container>
     </app-admin-page-header>
 
+    @if (readOnly()) {
+      <app-card class="display-card">
+        <span class="display-title">Affichage des équipes</span>
+        <p class="display-note">
+          Le tournoi est démarré : seul l'affichage des équipes reste modifiable. Les autres
+          réglages sont figés.
+        </p>
+        <app-input-card-radio
+          [columns]="2"
+          [options]="teamDisplayOptions"
+          [value]="teamDisplay()"
+          (valueChange)="updateTeamDisplay($event)"
+        />
+      </app-card>
+    }
+
     <app-configuration-form
       [tournament]="tournament()"
       [saving]="saveLoading()"
       [readOnly]="readOnly()"
-      [hiddenFields]="hiddenFields"
+      [hiddenFields]="formHiddenFields()"
       [readonlyFields]="readonlyFields"
       [scoreCalculationsByMode]="scoreCalculationsByMode()"
       [recommendedOptions]="recommendedOptions()"

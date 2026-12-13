@@ -1,3 +1,5 @@
+import { TeamNumberBadge } from 'src/app/shared/team-number-badge/team-number-badge';
+import { TeamPlayers } from 'src/app/shared/team-players/team-players';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { LiveMatchView } from 'src/app/models/live-match.model';
 import { Nullable } from 'src/app/models/nullable.model';
@@ -24,7 +26,14 @@ export const LIVE_MATCH_TILE_REM = 7.1;
  */
 @Component({
   selector: 'app-live-match-board',
-  imports: [MatchStatusComponent, MatchTimerComponent, AnimateOnChangeDirective, FitCountDirective],
+  imports: [
+    TeamNumberBadge,
+    TeamPlayers,
+    MatchStatusComponent,
+    MatchTimerComponent,
+    AnimateOnChangeDirective,
+    FitCountDirective,
+  ],
   templateUrl: './live-match-board.html',
   styleUrl: './live-match-board.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

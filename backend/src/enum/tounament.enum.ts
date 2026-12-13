@@ -1,3 +1,14 @@
+/** What identifies a team on every tournament screen. */
+export enum TeamDisplay {
+    /** Its name, or « Équipe N » when it has none. */
+    NAME = 'name',
+    /** Its name, with its players under it. */
+    NAME_PLAYERS = 'name_players',
+    /** Its players, with its number in a badge. */
+    NUMBER_PLAYERS = 'number_players',
+    /** Its players only. */
+    PLAYERS = 'players',
+}
 export enum CompetitionMode {
     STANDARD = 'standard',
     UP_DOWN = 'up_down',

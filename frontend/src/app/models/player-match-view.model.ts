@@ -21,6 +21,15 @@ export interface PlayerMatchView {
   /** Label of my side: team name, or player names when the team has none. */
   myLabel: string;
   opponentLabel: string;
+  /** Player names of each side; absent when they are not shown. */
+  myPlayers?: string[];
+  opponentPlayers?: string[];
+  /** Team numbers for their badge; absent when the display mode shows none. */
+  myNumber?: number;
+  opponentNumber?: number;
+  /** The names give way to the players (and number) of each side. */
+  hideMyName?: boolean;
+  hideOpponentName?: boolean;
   myScore: number;
   opponentScore: number;
   /**

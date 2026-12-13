@@ -1,10 +1,12 @@
+import { DEFAULT_TEAM_DISPLAY, TeamDisplayMode } from 'src/app/models/team-display.model';
+import { TeamRosters } from 'src/app/models/team-roster.model';
 import { MatchHistoryDto, PlayerMatchDto } from 'src/app/models/player-match.model';
 import {
   PlayerMatchResult,
   PlayerMatchStatus,
   PlayerMatchView,
 } from 'src/app/models/player-match-view.model';
-import { teamDisplayName } from 'src/app/utils/team-label.util';
+import { teamDisplayName, teamLabelParts } from 'src/app/utils/team-label.util';
 
 function teamLabelOrDash(team: PlayerMatchDto['teamB']): string {
   return team ? teamDisplayName(team) : '—';
@@ -39,8 +41,17 @@ export function matchTitleOf(status: PlayerMatchStatus): string {
  * Projects the tournament match into the shared view: the player's team becomes "my side", and the
  * plate number acts as the subtitle - except when exempt, where the round places it better.
  */
-export function toPlayerMatchView(match: PlayerMatchDto, teamId: string): PlayerMatchView {
+export function toPlayerMatchView(
+  match: PlayerMatchDto,
+  teamId: string,
+  rosters: TeamRosters = new Map(),
+  teamDisplay: TeamDisplayMode = DEFAULT_TEAM_DISPLAY,
+): PlayerMatchView {
   const iAmTeamA = match.teamA.id === teamId;
+  const mine = iAmTeamA ? match.teamA : match.teamB;
+  const opponent = iAmTeamA ? match.teamB : match.teamA;
+  const myParts = mine ? teamLabelParts(mine, teamDisplay, rosters) : undefined;
+  const opponentParts = opponent ? teamLabelParts(opponent, teamDisplay, rosters) : undefined;
 
   return {
     id: match.id,
@@ -49,6 +60,12 @@ export function toPlayerMatchView(match: PlayerMatchDto, teamId: string): Player
     byeWin: !!match.byeWin,
     myLabel: iAmTeamA ? teamDisplayName(match.teamA) : teamLabelOrDash(match.teamB),
     opponentLabel: iAmTeamA ? teamLabelOrDash(match.teamB) : teamDisplayName(match.teamA),
+    myPlayers: myParts?.players,
+    opponentPlayers: opponentParts?.players,
+    myNumber: myParts?.number,
+    opponentNumber: opponentParts?.number,
+    hideMyName: myParts?.hideName,
+    hideOpponentName: opponentParts?.hideName,
     myScore: iAmTeamA ? match.scoreA : match.scoreB,
     opponentScore: iAmTeamA ? match.scoreB : match.scoreA,
     iAmTeamA,

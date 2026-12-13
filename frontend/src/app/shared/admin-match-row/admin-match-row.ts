@@ -1,3 +1,5 @@
+import { TeamNumberBadge } from 'src/app/shared/team-number-badge/team-number-badge';
+import { TeamPlayers } from 'src/app/shared/team-players/team-players';
 import { Dialog } from '@angular/cdk/dialog';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { Overlay } from '@angular/cdk/overlay';
@@ -44,6 +46,8 @@ const MOBILE_BREAKPOINT = `(max-width: ${environment.limitMobileSizePx}px)`;
 @Component({
   selector: 'app-admin-match-row',
   imports: [
+    TeamNumberBadge,
+    TeamPlayers,
     AnimateOnChangeDirective,
     Icon,
     MatchStatusComponent,

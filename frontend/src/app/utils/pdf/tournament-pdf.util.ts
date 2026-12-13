@@ -1,3 +1,4 @@
+import type { ContentText } from 'pdfmake/interfaces';
 import type {
   Column,
   Content,
@@ -141,6 +142,40 @@ export function buildPdfFooter(tournamentName: string): DynamicContent {
 }
 
 /** File-system friendly name: « Open d'été 2026 » → « open-d-ete-2026 ». */
+/**
+ * A team in a table: its name, then its players on lines of their own, never cut. With a number, it
+ * leads the cell (N°3); with `hideName` the players take the place of the name.
+ */
+export function pdfTeamCell(
+  name: string,
+  players: string[] | undefined,
+  options: { bold?: boolean; alignment?: 'right'; number?: number; hideName?: boolean } = {},
+): ContentText {
+  const { number, hideName, ...style } = options;
+  const numberText: ContentText[] =
+    number === undefined ? [] : [{ text: `N°${number}  `, bold: true, color: '#7a5400' }];
+  const alignment = style.alignment ? { alignment: style.alignment } : {};
+  if (hideName && players?.length) {
+    return {
+      text: [...numberText, { text: players.join(' · '), bold: style.bold }],
+      ...alignment,
+    };
+  }
+  if (!players?.length && number === undefined) {
+    return { text: name, ...style };
+  }
+  return {
+    text: [
+      ...numberText,
+      { text: name, bold: style.bold },
+      ...(players?.length
+        ? [{ text: `\n${players.join(' · ')}`, bold: false, fontSize: 8, color: '#666666' }]
+        : []),
+    ],
+    ...alignment,
+  };
+}
+
 export function pdfFileSlug(value: string): string {
   return (
     value

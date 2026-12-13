@@ -4,7 +4,7 @@ import { QueryFailedError } from 'typeorm';
 import { Tournament } from 'src/entities/tournament.entity';
 import { AppSettingKey } from 'src/enum/app-setting.enum';
 import { TournamentStatus } from 'src/enum/status.enum';
-import { CompetitionMode, ScoreCalculation } from 'src/enum/tounament.enum';
+import { CompetitionMode, ScoreCalculation, TeamDisplay } from 'src/enum/tounament.enum';
 import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
 import { CreateTournamentDto } from '../dto/create-tournament.dto';
 import { AddMultipleTeamsToTournamentDto } from '../dto/add-team-to-tournament.dto';
@@ -55,6 +55,15 @@ function setup(stored: Partial<Tournament> = {}) {
         create: vi.fn((data: object) => data),
         save: vi.fn(async (data: object) => data),
         findByCode: vi.fn(async () => null),
+        findWithRelations: vi.fn(async (): Promise<Tournament | null> => tournament),
+    };
+    const gateway = {
+        emitTeamsUpdated: vi.fn(),
+        emitRostersUpdated: vi.fn(),
+        emitTournamentUpdated: vi.fn(),
+    };
+    const sessionService = {
+        buildTournamentStatus: vi.fn(async () => ({ phaseName: 'Qualifications' })),
     };
     const teamRepo = {
         create: vi.fn((data: object) => data),
@@ -104,14 +113,14 @@ function setup(stored: Partial<Tournament> = {}) {
         teamRepo as never,
         playerClubRepo as never,
         authService as never,
-        {} as never,
+        sessionService as never,
         factory,
-        {} as never,
+        gateway as never,
         appSettings as never,
         adminPassword as never,
         { publish } as never,
     );
-    return { service, tournament, tournamentRepo, teamRepo, storedTeams };
+    return { service, tournament, tournamentRepo, teamRepo, storedTeams, gateway, authService };
 }
 
 function teams(count: number) {
@@ -323,6 +332,125 @@ describe('TournamentsService unique team names', () => {
 
         await expect(service.updateTeamById('t1', { name: 'Les Rois' } as never)).rejects.toThrow(
             ConflictException,
+        );
+    });
+});
+
+describe('TournamentsService show players setting', () => {
+    const listed = [
+        { id: 'a', code: '1001', name: 'Les As', number: 1, players: [{ name: 'Ana' }] },
+    ];
+
+    function creation(teamDisplay?: TeamDisplay): CreateTournamentDto {
+        return {
+            name: 'Open',
+            code: 'OPEN',
+            adminPassword: 'pw',
+            date: new Date(),
+            configuration: {
+                ...configuration(CompetitionMode.STANDARD, structuredCompetition),
+                teamDisplay,
+            },
+        } as unknown as CreateTournamentDto;
+    }
+
+    function running(teamDisplay = TeamDisplay.NUMBER_PLAYERS) {
+        return setup({
+            status: TournamentStatus.ACTIVE,
+            teams: listed as never,
+            date: new Date(),
+            createdAt: new Date(),
+            configuration: {
+                ...configuration(CompetitionMode.STANDARD, structuredCompetition),
+                teamDisplay,
+            } as never,
+        });
+    }
+
+    it('shows the number and the players unless the creation says otherwise', async () => {
+        const byDefault = await setup().service.create(creation());
+        expect(byDefault.configuration.teamDisplay).toBe(TeamDisplay.NUMBER_PLAYERS);
+        const named = await setup().service.create(creation(TeamDisplay.NAME));
+        expect(named.configuration.teamDisplay).toBe(TeamDisplay.NAME);
+    });
+
+    it('changes it on a running tournament and tells every open screen', async () => {
+        const { service, tournamentRepo, gateway } = running();
+
+        const result = await service.updateDisplay('OPEN', {
+            password: 'pw',
+            teamDisplay: TeamDisplay.NAME,
+        });
+
+        expect(result.tournament.configuration.teamDisplay).toBe(TeamDisplay.NAME);
+        expect(tournamentRepo.save).toHaveBeenCalledTimes(1);
+        expect(gateway.emitRostersUpdated).toHaveBeenCalledWith('OPEN', {
+            teamDisplay: TeamDisplay.NAME,
+            rosters: [],
+        });
+        expect(gateway.emitTournamentUpdated).toHaveBeenCalledWith(
+            'OPEN',
+            expect.objectContaining({ tournamentStatus: { phaseName: 'Qualifications' } }),
+        );
+    });
+
+    it('tells the screens already open when a draft changes it, on the code they follow', async () => {
+        const { service, gateway } = setup({
+            status: TournamentStatus.DRAFT,
+            teams: listed as never,
+            configuration: configuration(CompetitionMode.STANDARD, structuredCompetition) as never,
+        });
+        const update = (teamDisplay: TeamDisplay) =>
+            service.updateTournamentConfiguration('t1', {
+                password: 'pw',
+                code: 'NEW1',
+                configuration: { ...creation(teamDisplay).configuration },
+            } as never);
+
+        await update(TeamDisplay.NAME);
+        expect(gateway.emitRostersUpdated).toHaveBeenLastCalledWith('OPEN', {
+            teamDisplay: TeamDisplay.NAME,
+            rosters: [],
+        });
+
+        await update(TeamDisplay.PLAYERS);
+        expect(gateway.emitRostersUpdated).toHaveBeenLastCalledWith('OPEN', {
+            teamDisplay: TeamDisplay.PLAYERS,
+            rosters: [{ teamId: 'a', players: ['Ana'] }],
+        });
+    });
+
+    it('saves nothing on a wrong password', async () => {
+        const { service, tournamentRepo, gateway, authService } = running();
+        authService.findWithAdminAuth.mockRejectedValueOnce(new Error('unauthorized'));
+
+        await expect(
+            service.updateDisplay('OPEN', { password: 'no', teamDisplay: TeamDisplay.NAME }),
+        ).rejects.toThrow('unauthorized');
+        expect(tournamentRepo.save).not.toHaveBeenCalled();
+        expect(gateway.emitRostersUpdated).not.toHaveBeenCalled();
+    });
+
+    it('sends the rosters again with the team names after a team change', async () => {
+        const { service, gateway } = running();
+
+        await service.broadcastTeamNames('OPEN');
+
+        expect(gateway.emitRostersUpdated).toHaveBeenCalledWith('OPEN', {
+            teamDisplay: TeamDisplay.NUMBER_PLAYERS,
+            rosters: [{ teamId: 'a', players: ['Ana'] }],
+        });
+    });
+
+    it('serves no roster for a hidden tournament and refuses an unknown code', async () => {
+        await expect(running(TeamDisplay.NAME).service.findTeamRosters('OPEN')).resolves.toEqual({
+            teamDisplay: TeamDisplay.NAME,
+            rosters: [],
+        });
+        const unknown = running();
+        unknown.tournamentRepo.findWithRelations.mockResolvedValueOnce(null);
+        await expect(unknown.service.findTeamRosters('NOPE')).rejects.toThrow(
+            'Tournoi introuvable',
         );
     });
 });

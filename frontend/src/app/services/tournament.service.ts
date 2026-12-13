@@ -1,3 +1,4 @@
+import { TeamDisplayMode } from '../models/team-display.model';
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
@@ -45,6 +46,18 @@ export class TournamentService {
     return this.http.patch<TournamentDto>(
       `${this.apiBaseUrl}/tournaments/${idTournament}/configuration`,
       { password, ...rest },
+    );
+  }
+
+  /** The display settings stay editable once the tournament has started. */
+  public updateDisplay(
+    code: string,
+    password: string,
+    teamDisplay: TeamDisplayMode,
+  ): Observable<TournamentDto> {
+    return this.http.patch<TournamentDto>(
+      `${this.apiBaseUrl}/tournaments/${encodeURIComponent(code)}/display`,
+      { password, teamDisplay },
     );
   }
 

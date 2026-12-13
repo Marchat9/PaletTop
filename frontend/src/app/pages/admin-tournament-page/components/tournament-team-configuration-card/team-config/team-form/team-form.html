@@ -1,17 +1,19 @@
 <div class="field-group">
-  <label for="{{ formId }}-team-name">Nom de l'équipe (optionnel)</label>
-  <app-input-text
-    id="{{ formId }}-team-name"
-    icon="groups"
-    [value]="teamName()"
-    placeholder="Facultatif"
-    [maxLength]="50"
-    [invalid]="!!nameError()"
-    [describedBy]="nameError() ? nameErrorId : null"
-    (valueChange)="updateTeamName($event)"
-  />
-  @if (nameError(); as error) {
-    <p class="field-error" [id]="nameErrorId">{{ error }}</p>
+  @if (showsNameField()) {
+    <label for="{{ formId }}-team-name">Nom de l'équipe (optionnel)</label>
+    <app-input-text
+      id="{{ formId }}-team-name"
+      icon="groups"
+      [value]="teamName()"
+      placeholder="Facultatif"
+      [maxLength]="50"
+      [invalid]="!!nameError()"
+      [describedBy]="nameError() ? nameErrorId : null"
+      (valueChange)="updateTeamName($event)"
+    />
+    @if (nameError(); as error) {
+      <p class="field-error" [id]="nameErrorId">{{ error }}</p>
+    }
   }
   @if (isChampionship()) {
     <label for="{{ formId }}-team-club">Club de l'équipe</label>

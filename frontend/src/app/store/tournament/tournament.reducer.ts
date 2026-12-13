@@ -1,3 +1,4 @@
+import { TeamDisplayMode } from 'src/app/models/team-display.model';
 import { createReducer, on } from '@ngrx/store';
 import {
   createTournament,
@@ -17,6 +18,9 @@ import {
   updateTournamentAdministratorConfiguration,
   updateTournamentAdministratorConfigurationFailure,
   updateTournamentAdministratorConfigurationSuccess,
+  updateTournamentDisplay,
+  updateTournamentDisplayFailure,
+  updateTournamentDisplaySuccess,
   removeTournamentAdministratorTeam,
   removeTournamentAdministratorTeamFailure,
   removeTournamentAdministratorTeamSuccess,
@@ -65,6 +69,15 @@ export const initialTournamentState: TournamentState = {
   },
   lastRequestedCode: null,
 };
+
+function withTeamDisplay(state: TournamentState, teamDisplay: TeamDisplayMode): TournamentState {
+  const data = state.tournament.data;
+  if (!data) {
+    return state;
+  }
+  const configuration = { ...data.configuration, teamDisplay };
+  return { ...state, tournament: { ...state.tournament, data: { ...data, configuration } } };
+}
 
 export const tournamentReducer = createReducer(
   initialTournamentState,
@@ -214,6 +227,13 @@ export const tournamentReducer = createReducer(
   })),
 
   // Update tournament configuration as admin
+  // Applied at once so the choice follows the finger, and put back if the server refuses.
+  on(updateTournamentDisplay, (state, { teamDisplay }) => withTeamDisplay(state, teamDisplay)),
+  on(updateTournamentDisplayFailure, (state, { previous }) => withTeamDisplay(state, previous)),
+  on(updateTournamentDisplaySuccess, (state, { tournament }) => ({
+    ...state,
+    tournament: { ...state.tournament, data: tournament },
+  })),
   on(updateTournamentAdministratorConfiguration, (state) => ({
     ...state,
     adminRequest: {

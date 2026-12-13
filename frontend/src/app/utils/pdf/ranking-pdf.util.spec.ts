@@ -1,3 +1,4 @@
+import { TeamDisplayMode } from 'src/app/models/team-display.model';
 import type { ContentColumns, ContentTable } from 'pdfmake/interfaces';
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
 import { ScoreCalculation } from 'src/app/models/tournament-configuration-detail.model';
@@ -143,5 +144,56 @@ describe('buildRankingPdf', () => {
     expect(rankingPdfFileName(tournament('victory_points_scored'))).toBe(
       'classement-open-2026.pdf',
     );
+  });
+});
+
+describe('ranking PDF player names', () => {
+  const team = (id: string, count: number) => ({
+    id,
+    number: 1,
+    name: id,
+    players: Array.from({ length: count }, (_, i) => ({ id: `${id}-${i}`, name: `Joueur ${i}` })),
+  });
+
+  function withTeams(teamDisplay: TeamDisplayMode): TournamentDto {
+    const base = tournament('victory_goal_average');
+    return {
+      ...base,
+      configuration: { ...base.configuration, teamDisplay },
+      teams: [team('team-1', 2)],
+    };
+  }
+
+  it('prints them under the team name', () => {
+    const document = buildRankingPdf(withTeams('name_players'), entries(1), APP_URL);
+    expect(JSON.stringify(document.content)).toContain('Joueur 0 · Joueur 1');
+  });
+
+  it('prints none when the mode shows the team names alone', () => {
+    const document = buildRankingPdf(withTeams('name'), entries(1), APP_URL);
+    expect(JSON.stringify(document.content)).not.toContain('Joueur 0');
+  });
+
+  it('prints the number and the players instead of the name', () => {
+    const text = JSON.stringify(
+      buildRankingPdf(withTeams('number_players'), entries(1), APP_URL).content,
+    );
+    expect(text).toContain('N°1');
+    expect(text).toContain('Joueur 0 · Joueur 1');
+  });
+
+  it('takes the lines of big teams into account to fill the pages', () => {
+    const ranking = entries(80);
+    const rosters = new Map(
+      ranking.map((entry) => [entry.teamId, team(entry.teamId, 12).players.map((p) => p.name)]),
+    );
+    const pages = paginateRanking(ranking, 18, rosters);
+
+    expect(pages.length).toBeGreaterThan(paginateRanking(ranking, 18).length);
+    // A 12-player team takes at least five rows of height.
+    pages
+      .flat()
+      .forEach((column) => expect(column.length * 5).toBeLessThanOrEqual(RANKING_PAGE_ROWS));
+    expect(pages.flat(2)).toEqual(ranking);
   });
 });

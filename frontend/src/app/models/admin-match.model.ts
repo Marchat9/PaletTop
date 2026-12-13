@@ -14,6 +14,15 @@ export interface AdminMatchView {
   plateNumber: Nullable<number>;
   teamA: string;
   teamB: Nullable<string>;
+  /** Player names under each team; absent when they are not shown. */
+  playersA?: string[];
+  playersB?: string[];
+  /** Team numbers for their badge; absent when the display mode shows none. */
+  numberA?: number;
+  numberB?: number;
+  /** The names give way to the players (and number) of the team. */
+  hideNameA?: boolean;
+  hideNameB?: boolean;
   scoreA: number;
   scoreB: number;
   /** Points to win this match when they differ from the event's (a bracket final). */
