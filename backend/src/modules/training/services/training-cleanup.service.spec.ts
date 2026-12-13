@@ -52,7 +52,7 @@ describe('TrainingCleanupService', () => {
         expect(sessionRepo.deleteMany).toHaveBeenCalledWith(['s1', 's2']);
     });
 
-    it('tells the super-admin about the sessions it deleted, and only then', async () => {
+    it('tells the super-admin about the sessions it deleted, or that there were none', async () => {
         const deleted = makeService([
             { id: 's1', code: '123456', date: new Date('2026-11-12T19:00:00Z') },
         ]);
@@ -66,7 +66,31 @@ describe('TrainingCleanupService', () => {
 
         const nothing = makeService([]);
         await nothing.service.runCleanup();
-        expect(nothing.publish).not.toHaveBeenCalled();
+        expect(nothing.publish).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: NotificationEventType.CLEANUP_NOTHING,
+                scope: 'training_sessions',
+            }),
+        );
+    });
+
+    it('tells the super-admin that the run failed', async () => {
+        const { service, sessionRepo, publish } = makeService([]);
+        sessionRepo.findClosedWithoutParticipantOrRound.mockImplementation(() =>
+            Promise.reject(new Error('db down')),
+        );
+
+        await expect(service.runCleanup()).rejects.toThrow('db down');
+
+        expect(publish.mock.calls).toEqual([
+            [
+                {
+                    type: NotificationEventType.CLEANUP_FAILED,
+                    scope: 'training_sessions',
+                    message: 'db down',
+                },
+            ],
+        ]);
     });
 
     it('deletes nothing when there is no such session', async () => {

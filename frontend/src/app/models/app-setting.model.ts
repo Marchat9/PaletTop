@@ -71,6 +71,7 @@ export type NotificationType =
   | 'training_session_created'
   | 'backend_started'
   | 'cleanup_deleted'
+  | 'cleanup_nothing'
   | 'entity_deleted'
   | 'admin_password_changed';
 

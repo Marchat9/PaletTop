@@ -50,13 +50,48 @@ describe('CleanupService', () => {
         expect(event.lines[0]).toContain('1 tournoi(s) supprimé(s)');
     });
 
-    it('says nothing when there was nothing to delete', async () => {
+    it('tells the super-admin when there was nothing to delete', async () => {
         const { service, tournamentRepo, publish } = makeService(DEFAULT_CLEANUP_CONFIG);
         tournamentRepo.findExpiredCompleted.mockImplementation(() => Promise.resolve([]));
 
         await service.runCleanup();
 
         expect(tournamentRepo.deleteMany).not.toHaveBeenCalled();
-        expect(publish).not.toHaveBeenCalled();
+        expect(publish).toHaveBeenCalledTimes(1);
+        const event = publish.mock.calls[0][0];
+        expect(event.type).toBe(NotificationEventType.CLEANUP_NOTHING);
+        expect(event.scope).toBe('tournaments');
+        expect(event.lines).toEqual(['Nettoyage des tournois : rien à supprimer']);
+    });
+
+    it('tells the super-admin that the run failed, after what it had already deleted', async () => {
+        const { service, tournamentRepo, publish } = makeService(DEFAULT_CLEANUP_CONFIG);
+        tournamentRepo.findExpiredDrafts.mockImplementation(() =>
+            Promise.reject(new Error('db down')),
+        );
+
+        await expect(service.runCleanup()).rejects.toThrow('db down');
+
+        expect(publish.mock.calls.map(([event]) => event.type)).toEqual([
+            NotificationEventType.CLEANUP_DELETED,
+            NotificationEventType.CLEANUP_FAILED,
+        ]);
+        expect(publish.mock.calls[1][0]).toMatchObject({
+            scope: 'tournaments',
+            message: 'db down',
+        });
+    });
+
+    it('does not claim there was nothing to delete when the run failed', async () => {
+        const { service, tournamentRepo, publish } = makeService(DEFAULT_CLEANUP_CONFIG);
+        tournamentRepo.findExpiredCompleted.mockImplementation(() =>
+            Promise.reject(new Error('db down')),
+        );
+
+        await expect(service.runCleanup()).rejects.toThrow('db down');
+
+        expect(publish.mock.calls.map(([event]) => event.type)).toEqual([
+            NotificationEventType.CLEANUP_FAILED,
+        ]);
     });
 });

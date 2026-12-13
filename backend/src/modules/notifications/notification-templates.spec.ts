@@ -123,6 +123,24 @@ describe('renderNotification', () => {
         );
     });
 
+    it('reports a cleanup that found nothing with its log line', () => {
+        const text = renderNotification({
+            type: NotificationEventType.CLEANUP_NOTHING,
+            scope: 'tournaments',
+            lines: ['Nettoyage des tournois : rien à supprimer'],
+        });
+        expect(text).toBe('🧹 Nettoyage des tournois : rien à supprimer');
+    });
+
+    it('names the job that failed and why', () => {
+        const text = renderNotification({
+            type: NotificationEventType.CLEANUP_FAILED,
+            scope: 'training_auto_close',
+            message: 'db down',
+        });
+        expect(text).toBe('❌ Échec : clôture automatique des séances\ndb down');
+    });
+
     it('lists the names of what the super-admin deleted', () => {
         const text = renderNotification({
             type: NotificationEventType.ENTITY_DELETED,

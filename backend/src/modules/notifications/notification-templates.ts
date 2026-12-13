@@ -2,7 +2,8 @@ import { CompetitionMode } from 'src/enum/tounament.enum';
 import {
     AdminEntity,
     AppSettingChangedEvent,
-    CleanupDeletedEvent,
+    CleanupRunEvent,
+    CleanupScope,
     NotificationEvent,
     NotificationEventType,
     RoundSummary,
@@ -19,6 +20,12 @@ const MODE_LABELS: Record<CompetitionMode, string> = {
 const ENTITY_LABELS: Record<AdminEntity, string> = {
     tournament: 'tournoi',
     training: "club d'entraînement",
+};
+
+const CLEANUP_LABELS: Record<CleanupScope, string> = {
+    tournaments: 'nettoyage des tournois',
+    training_sessions: 'nettoyage des séances vides',
+    training_auto_close: 'clôture automatique des séances',
 };
 
 const MAX_VALUE_LENGTH = 200;
@@ -134,8 +141,8 @@ function renderLogin(event: SuperAdminLoginEvent): string {
     }
 }
 
-/** The lines are the job's own log: a sum-up first, then what was deleted and why. */
-function renderCleanup(event: CleanupDeletedEvent): string {
+/** The lines are the job's own log: a sum-up first, then what was concerned and why. */
+function renderCleanup(event: CleanupRunEvent): string {
     const [summary, ...details] = event.lines;
     return [`🧹 ${summary}`, ...details].join('\n');
 }
@@ -183,7 +190,10 @@ export function renderNotification(event: NotificationEvent): string {
                 `Dernière migration : ${event.lastMigration ?? 'aucune'}`,
             ].join('\n');
         case NotificationEventType.CLEANUP_DELETED:
+        case NotificationEventType.CLEANUP_NOTHING:
             return renderCleanup(event);
+        case NotificationEventType.CLEANUP_FAILED:
+            return `❌ Échec : ${CLEANUP_LABELS[event.scope]}\n${event.message}`;
         case NotificationEventType.ENTITY_DELETED:
             return [
                 `🗑️ Suppression par le super-admin : ${plural(event.names.length, ENTITY_LABELS[event.entity], `${ENTITY_LABELS[event.entity]}s`)}`,

@@ -9,6 +9,7 @@ import { Tournament } from 'src/entities/tournament.entity';
 import { AppSettingKey } from 'src/enum/app-setting.enum';
 import { AppSettingsService } from 'src/modules/app-settings/app-settings.service';
 import { TournamentRepository } from 'src/modules/tournaments/repositories/tournament.repository';
+import { errorMessage } from 'src/utils/error-message.util';
 
 const JOB_NAME = 'tournament-cleanup';
 
@@ -19,6 +20,10 @@ import {
     TournamentCleanupGroup,
     tournamentCleanupLogLines,
 } from './cleanup-log.utils';
+function countDeleted(groups: TournamentCleanupGroup[]): number {
+    return groups.reduce((sum, group) => sum + group.tournaments.length, 0);
+}
+
 @Injectable()
 export class CleanupService implements OnModuleInit, OnModuleDestroy {
     private readonly logger = new Logger(CleanupService.name);
@@ -62,9 +67,26 @@ export class CleanupService implements OnModuleInit, OnModuleDestroy {
     }
 
     async runCleanup(): Promise<void> {
+        const groups: TournamentCleanupGroup[] = [];
+        try {
+            await this.applyRules(groups);
+        } catch (error) {
+            // What the earlier rules deleted is gone for good: it is still reported.
+            if (countDeleted(groups)) this.report(groups);
+            this.notifications.publish({
+                type: NotificationEventType.CLEANUP_FAILED,
+                scope: 'tournaments',
+                message: errorMessage(error),
+            });
+            throw error;
+        }
+        this.report(groups);
+    }
+
+    /** Adds to `groups` what each enabled rule deleted, as soon as it is done. */
+    private async applyRules(groups: TournamentCleanupGroup[]): Promise<void> {
         // Read on each run: rule toggles and retention days changed meanwhile apply right away.
         const config = await this.appSettingsService.get(AppSettingKey.TOURNAMENT_CLEANUP);
-        const groups: TournamentCleanupGroup[] = [];
 
         if (config.completed.enabled) {
             groups.push({
@@ -98,18 +120,20 @@ export class CleanupService implements OnModuleInit, OnModuleDestroy {
                 detail: activeDetail,
             });
         }
+    }
 
+    private report(groups: TournamentCleanupGroup[]): void {
         const lines = tournamentCleanupLogLines(groups);
         for (const line of lines) {
             this.logger.log(line);
         }
-        if (groups.some((group) => group.tournaments.length)) {
-            this.notifications.publish({
-                type: NotificationEventType.CLEANUP_DELETED,
-                scope: 'tournaments',
-                lines,
-            });
-        }
+        this.notifications.publish({
+            type: countDeleted(groups)
+                ? NotificationEventType.CLEANUP_DELETED
+                : NotificationEventType.CLEANUP_NOTHING,
+            scope: 'tournaments',
+            lines,
+        });
     }
 
     /** Deletes the tournaments one rule found, and returns them for the log. */

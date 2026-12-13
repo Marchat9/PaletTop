@@ -102,7 +102,12 @@ const NOTIFICATION_LABELS: { type: NotificationType; label: string; description:
   {
     type: 'cleanup_deleted',
     label: 'Nettoyage automatique',
-    description: 'Résumé des tournois supprimés.',
+    description: 'Ce qui a été supprimé ou clôturé. Les échecs sont toujours notifiés.',
+  },
+  {
+    type: 'cleanup_nothing',
+    label: 'Nettoyage sans rien à faire',
+    description: 'Un message à chaque passage qui ne trouve rien.',
   },
   {
     type: 'entity_deleted',

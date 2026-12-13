@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
 import { TrainingRound } from 'src/entities/training-round.entity';
 import { MatchStatus } from 'src/enum/status.enum';
 import { TrainingRoundStatus, TrainingSessionClosedBy } from 'src/enum/training.enum';
@@ -22,7 +23,14 @@ function round(statuses: MatchStatus[], status = TrainingRoundStatus.OPEN): Trai
 function makeService(latestRound: TrainingRound | null, deletesRound = true) {
     const sessionRepo = {
         findExpiredOpen: vi.fn(() =>
-            Promise.resolve([{ id: 's1', code: '123456', training: { id: 'training-1' } }]),
+            Promise.resolve([
+                {
+                    id: 's1',
+                    code: '123456',
+                    date: new Date('2026-11-12T19:00:00Z'),
+                    training: { id: 'training-1' },
+                },
+            ]),
         ),
         closeMany: vi.fn((_ids: string[], _closedBy: TrainingSessionClosedBy) => Promise.resolve()),
         findAllByIdsWithRelations: vi.fn(() => Promise.resolve([])),
@@ -34,6 +42,7 @@ function makeService(latestRound: TrainingRound | null, deletesRound = true) {
     };
     const cache = new TrainingClubRankingCache();
     const invalidate = vi.spyOn(cache, 'invalidate');
+    const publish = vi.fn();
     const service = new TrainingAutoCloseService(
         {
             get: vi.fn(() =>
@@ -45,8 +54,9 @@ function makeService(latestRound: TrainingRound | null, deletesRound = true) {
         { emitSessionUpdatedFrom: vi.fn() } as never,
         roundRepo as never,
         cache,
+        { publish } as never,
     );
-    return { service, sessionRepo, roundRepo, invalidate };
+    return { service, sessionRepo, roundRepo, invalidate, publish };
 }
 
 describe('TrainingAutoCloseService', () => {
@@ -154,8 +164,8 @@ describe('TrainingAutoCloseService', () => {
     it('still closes the other sessions when one of them fails, and does not announce it', async () => {
         const { service, sessionRepo } = makeService(null);
         sessionRepo.findExpiredOpen.mockResolvedValue([
-            { id: 's1', code: '111111', training: { id: 'training-1' } },
-            { id: 's2', code: '222222', training: { id: 'training-1' } },
+            { id: 's1', code: '111111', date: new Date(0), training: { id: 'training-1' } },
+            { id: 's2', code: '222222', date: new Date(0), training: { id: 'training-1' } },
         ]);
         sessionRepo.closeMany.mockImplementation((ids: string[]) =>
             ids[0] === 's1' ? Promise.reject(new Error('db down')) : Promise.resolve(),
@@ -165,6 +175,69 @@ describe('TrainingAutoCloseService', () => {
 
         expect(sessionRepo.closeMany).toHaveBeenCalledWith(['s2'], TrainingSessionClosedBy.AUTO);
         expect(sessionRepo.findAllByIdsWithRelations).toHaveBeenCalledWith(['s2']);
+    });
+
+    it('tells the super-admin what the run closed', async () => {
+        const { service, publish } = makeService(null);
+
+        await service.runAutoClose();
+
+        expect(publish).toHaveBeenCalledTimes(1);
+        expect(publish).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: NotificationEventType.CLEANUP_DELETED,
+                scope: 'training_auto_close',
+            }),
+        );
+    });
+
+    it.each([
+        ['no session is idle', true],
+        ['every idle session is left open', false],
+    ])('tells the super-admin that nothing was closed when %s', async (_label, noSession) => {
+        const { service, sessionRepo, publish } = makeService(round([MatchStatus.ENDED]));
+        if (noSession) sessionRepo.findExpiredOpen.mockResolvedValue([]);
+
+        await service.runAutoClose();
+
+        expect(publish).toHaveBeenCalledTimes(1);
+        expect(publish).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: NotificationEventType.CLEANUP_NOTHING,
+                scope: 'training_auto_close',
+            }),
+        );
+    });
+
+    it('tells the super-admin about a session that failed to close, not that there was nothing', async () => {
+        const { service, sessionRepo, publish } = makeService(null);
+        sessionRepo.closeMany.mockRejectedValue(new Error('db down'));
+
+        await service.runAutoClose();
+
+        expect(publish.mock.calls).toEqual([
+            [
+                {
+                    type: NotificationEventType.CLEANUP_FAILED,
+                    scope: 'training_auto_close',
+                    message: expect.stringContaining('séance 123456'),
+                },
+            ],
+        ]);
+        expect(publish.mock.calls[0][0].message).toContain('db down');
+    });
+
+    it('tells the super-admin that the run itself failed', async () => {
+        const { service, sessionRepo, publish } = makeService(null);
+        sessionRepo.findExpiredOpen.mockRejectedValue(new Error('db down'));
+
+        await expect(service.runAutoClose()).rejects.toThrow('db down');
+
+        expect(publish).toHaveBeenCalledWith({
+            type: NotificationEventType.CLEANUP_FAILED,
+            scope: 'training_auto_close',
+            message: 'db down',
+        });
     });
 
     it('auto-close records AUTO as closedBy', async () => {

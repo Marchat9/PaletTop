@@ -51,6 +51,8 @@ export const DEFAULT_NOTIFICATION_POLICIES: NotificationPolicies = {
     [NotificationEventType.SUPER_ADMIN_LOGIN]: { burst: false, debounce: loginDebounce },
     [NotificationEventType.BACKEND_STARTED]: { burst: false },
     [NotificationEventType.CLEANUP_DELETED]: { burst: false },
+    [NotificationEventType.CLEANUP_NOTHING]: { burst: false },
+    [NotificationEventType.CLEANUP_FAILED]: { burst: false },
     [NotificationEventType.ENTITY_DELETED]: { burst: false },
     [NotificationEventType.ADMIN_PASSWORD_CHANGED]: { burst: false },
     [NotificationEventType.STARTUP_FAILED]: { burst: false },

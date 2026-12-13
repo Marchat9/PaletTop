@@ -43,6 +43,7 @@ const SETTINGS: AppSettingDetailDto[] = [
     training_session_created: true,
     backend_started: true,
     cleanup_deleted: true,
+    cleanup_nothing: true,
     entity_deleted: true,
     admin_password_changed: true,
   }),
@@ -213,7 +214,7 @@ describe('SuperAdminSettingsComponent', () => {
 
   describe('notifications', () => {
     it('lists one switch per notification, all on', () => {
-      expect(component.notificationRows()).toHaveLength(9);
+      expect(component.notificationRows()).toHaveLength(10);
       expect(component.notificationRows().every((row) => row.checked)).toBe(true);
     });
 

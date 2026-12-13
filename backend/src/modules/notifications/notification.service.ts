@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { AppSettingKey } from 'src/enum/app-setting.enum';
 import { AppSettingsService } from 'src/modules/app-settings/app-settings.service';
+import { errorMessage } from 'src/utils/error-message.util';
 import { NOTIFICATION_CHANNELS, NotificationChannel } from './notification-channel';
 import {
     NotificationEvent,
@@ -64,7 +65,7 @@ export class NotificationService implements OnModuleDestroy {
                 void this.deliver(event);
             }
         } catch (error) {
-            this.logger.error(`Notification « ${event.type} » ignorée : ${describeError(error)}`);
+            this.logger.error(`Notification « ${event.type} » ignorée : ${errorMessage(error)}`);
         }
     }
 
@@ -102,7 +103,7 @@ export class NotificationService implements OnModuleDestroy {
             const text = this.applyBurstProtection(event);
             if (text) await this.send(text);
         } catch (error) {
-            this.logger.error(`Notification « ${event.type} » ignorée : ${describeError(error)}`);
+            this.logger.error(`Notification « ${event.type} » ignorée : ${errorMessage(error)}`);
         }
     }
 
@@ -164,13 +165,9 @@ export class NotificationService implements OnModuleDestroy {
         results.forEach((result, index) => {
             if (result.status === 'rejected') {
                 this.logger.error(
-                    `Envoi par « ${enabled[index].name} » en échec : ${describeError(result.reason)}`,
+                    `Envoi par « ${enabled[index].name} » en échec : ${errorMessage(result.reason)}`,
                 );
             }
         });
     }
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
