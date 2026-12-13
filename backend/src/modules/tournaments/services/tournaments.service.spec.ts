@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import { QueryFailedError } from 'typeorm';
 import { Tournament } from 'src/entities/tournament.entity';
 import { AppSettingKey } from 'src/enum/app-setting.enum';
 import { TournamentStatus } from 'src/enum/status.enum';
@@ -47,7 +48,10 @@ function setup(stored: Partial<Tournament> = {}) {
         ...stored,
     } as unknown as Tournament;
 
+    // What the database holds, which the tournament read before the lock may not reflect.
+    const storedTeams: object[] = [...((stored.teams as object[] | undefined) ?? [])];
     const tournamentRepo = {
+        findForAdmin: vi.fn(async () => ({ ...tournament, teams: [...storedTeams] })),
         create: vi.fn((data: object) => data),
         save: vi.fn(async (data: object) => data),
         findByCode: vi.fn(async () => null),
@@ -55,6 +59,21 @@ function setup(stored: Partial<Tournament> = {}) {
     const teamRepo = {
         create: vi.fn((data: object) => data),
         save: vi.fn(async (teams: object[]) => teams),
+        findById: vi.fn(async (id: string) => {
+            const team = storedTeams.find((t) => (t as { id: string }).id === id);
+            return team ? { ...team, tournament } : null;
+        }),
+        findNamesByTournament: vi.fn(async () => [...storedTeams]),
+        runWithTournamentLocked: vi.fn(
+            async (_id: string, work: (locked: object) => Promise<unknown>) =>
+                work({
+                    teams: [...storedTeams],
+                    save: async (added: object[]) => {
+                        storedTeams.push(...added);
+                        return added;
+                    },
+                }),
+        ),
     };
     const playerClubRepo = { findOrCreateMany: vi.fn(async () => new Map()) };
     const authService = { findWithAdminAuth: vi.fn(async () => tournament) };
@@ -92,15 +111,19 @@ function setup(stored: Partial<Tournament> = {}) {
         adminPassword as never,
         { publish } as never,
     );
-    return { service, tournament, tournamentRepo };
+    return { service, tournament, tournamentRepo, teamRepo, storedTeams };
 }
 
 function teams(count: number) {
-    return Array.from({ length: count }, (_, i) => ({ name: `Team ${i}`, players: [] }));
+    return Array.from({ length: count }, (_, i) => ({ name: `New ${i}`, players: [] }));
 }
 
 function registered(count: number) {
-    return Array.from({ length: count }, (_, i) => ({ id: `t${i}`, code: `${1000 + i}` }));
+    return Array.from({ length: count }, (_, i) => ({
+        id: `t${i}`,
+        code: `${1000 + i}`,
+        name: `Team ${i}`,
+    }));
 }
 
 describe('TournamentsService.addTeams capacity', () => {
@@ -133,6 +156,174 @@ describe('TournamentsService.addTeams capacity', () => {
             service.addTeams('OPEN', { password: 'pw', teams: teams(1) } as never),
         ).rejects.toThrow(
             'Capacité maximale atteinte : 8 équipes pour ce tournoi (8 déjà inscrites).',
+        );
+    });
+});
+
+describe('TournamentsService.addTeams concurrency', () => {
+    const add = { password: 'pw', teams: [{ players: [] }] } as never;
+
+    it('never saves the tournament again, which would detach the teams added meanwhile', async () => {
+        const { service, tournamentRepo, teamRepo } = setup();
+
+        await service.addTeams('OPEN', add);
+
+        expect(teamRepo.runWithTournamentLocked).toHaveBeenCalledWith('T1', expect.any(Function));
+        expect(tournamentRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('names and answers from the teams stored when the lock is taken', async () => {
+        const { service, storedTeams } = setup();
+        storedTeams.push({ id: 'other', code: '1234', name: 'Équipe 4' });
+
+        const saved = await service.addTeams('OPEN', add);
+
+        expect(saved.teams.map((team) => team.name)).toEqual(['Équipe 4', 'Équipe 5']);
+    });
+
+    it('counts the capacity from the teams stored when the lock is taken', async () => {
+        const { service, storedTeams } = setup({
+            configuration: configuration(CompetitionMode.UP_DOWN, {}, 1) as never,
+        });
+        storedTeams.push({ id: 'other', code: '1234', name: 'Équipe 1' });
+
+        await expect(service.addTeams('OPEN', add)).rejects.toThrow('Capacité maximale atteinte');
+    });
+});
+
+describe('TournamentsService.addTeams automatic names', () => {
+    const existing = [
+        { id: 't1', code: '1001', name: 'Équipe 1' },
+        { id: 't3', code: '1003', name: 'Équipe 3' },
+    ];
+
+    async function addedNames(names: (string | undefined)[]) {
+        const { service } = setup({ teams: [...existing] as never });
+        const dto = { password: 'pw', teams: names.map((name) => ({ name, players: [] })) };
+        const saved = await service.addTeams('OPEN', dto as never);
+        return saved.teams.slice(existing.length).map((team) => team.name);
+    }
+
+    it('never reuses the number of an existing team', async () => {
+        expect(await addedNames([undefined])).toEqual(['Équipe 4']);
+    });
+
+    it('numbers after the names submitted in the same batch', async () => {
+        expect(await addedNames([undefined, 'Équipe 7', undefined])).toEqual([
+            'Équipe 8',
+            'Équipe 7',
+            'Équipe 9',
+        ]);
+    });
+});
+
+/** What Postgres raises when two writes race for the same name. */
+function nameViolation() {
+    return new QueryFailedError('INSERT', [], {
+        code: '23505',
+        constraint: 'UQ_team_tournament_name',
+    } as never);
+}
+
+describe('TournamentsService unique team names', () => {
+    const existing = [
+        { id: 't1', code: '1001', name: 'Les As', nameAutoGenerated: false },
+        { id: 't2', code: '1002', name: 'Équipe 2', nameAutoGenerated: true },
+    ];
+
+    function add(service: TournamentsService, ...names: (string | undefined)[]) {
+        const dto = { password: 'pw', teams: names.map((name) => ({ name, players: [] })) };
+        return service.addTeams('OPEN', dto as never);
+    }
+
+    async function addedNames(...names: (string | undefined)[]) {
+        const { service } = setup({ teams: [...existing] as never });
+        const saved = await add(service, ...names);
+        return saved.teams.slice(existing.length).map((team) => team.name);
+    }
+
+    it('refuses a name already used, whatever its case and surrounding spaces', async () => {
+        const { service, storedTeams } = setup({ teams: [...existing] as never });
+
+        await expect(add(service, 'Autres', '  les as ')).rejects.toThrow(
+            new ConflictException("Le nom d'équipe « les as » existe déjà."),
+        );
+        expect(storedTeams).toHaveLength(existing.length);
+    });
+
+    it('refuses the same name twice in one request', async () => {
+        const { service, storedTeams } = setup();
+
+        await expect(add(service, 'Les As', 'LES AS')).rejects.toThrow(ConflictException);
+        expect(storedTeams).toHaveLength(0);
+    });
+
+    it('stores a typed name without its surrounding spaces', async () => {
+        expect(await addedNames('  Les Rois  ')).toEqual(['Les Rois']);
+    });
+
+    it('names a team whose name is only spaces like an unnamed one', async () => {
+        expect(await addedNames('   ')).toEqual(['Équipe 3']);
+    });
+
+    it('numbers after an automatic name typed in another case', async () => {
+        expect(await addedNames('équipe 9', undefined)).toEqual(['équipe 9', 'Équipe 10']);
+    });
+
+    it('records which names it generated itself', async () => {
+        const { service } = setup();
+
+        const saved = await add(service, 'Les As', undefined, 'Équipe 8');
+
+        expect(saved.teams.map((team) => team.nameAutoGenerated)).toEqual([false, true, false]);
+    });
+
+    it('marks a name as typed once the admin changes it', async () => {
+        const { service } = setup({ teams: [...existing] as never });
+
+        const saved = await service.updateTeamById('t2', { name: 'Les Rois' } as never);
+
+        expect(saved.nameAutoGenerated).toBe(false);
+    });
+
+    it('keeps the mark when an edit sends the current name back', async () => {
+        const { service } = setup({ teams: [...existing] as never });
+
+        const saved = await service.updateTeamById('t2', { name: 'Équipe 2' } as never);
+
+        expect(saved.nameAutoGenerated).toBe(true);
+    });
+
+    it('answers a conflict when the database refuses the name', async () => {
+        const { service, teamRepo } = setup();
+        teamRepo.runWithTournamentLocked.mockRejectedValueOnce(nameViolation());
+
+        await expect(add(service, 'Les As')).rejects.toThrow(ConflictException);
+    });
+
+    it('refuses to rename a team to the name of another', async () => {
+        const { service, teamRepo } = setup({ teams: [...existing] as never });
+
+        await expect(service.updateTeamById('t2', { name: 'LES AS ' } as never)).rejects.toThrow(
+            new ConflictException("Le nom d'équipe « LES AS » existe déjà."),
+        );
+        expect(teamRepo.save).not.toHaveBeenCalled();
+    });
+
+    it('lets a team change the case of its own name', async () => {
+        const { service } = setup({ teams: [...existing] as never });
+
+        const saved = await service.updateTeamById('t1', { name: 'les as' } as never);
+
+        expect(saved.name).toBe('les as');
+    });
+
+    it('answers a conflict when the database refuses a new name', async () => {
+        const { service, teamRepo } = setup({ teams: [...existing] as never });
+        teamRepo.save.mockRejectedValueOnce(nameViolation());
+
+        await expect(service.updateTeamById('t1', { name: 'Les Rois' } as never)).rejects.toThrow(
+            ConflictException,
         );
     });
 });

@@ -10,7 +10,7 @@ function csv(...lines: string[]): File {
   return new File([[HEADER, ...lines].join('\n')], 'equipes.csv', { type: 'text/csv' });
 }
 
-function render(data: TeamImportWizardData = { existingTeamCount: 0, maxTeamCapacity: 16 }) {
+function render(data: TeamImportWizardData = { existingTeamNames: [], maxTeamCapacity: 16 }) {
   const close = vi.fn();
   TestBed.configureTestingModule({
     providers: [
@@ -82,8 +82,21 @@ describe('TeamImportWizard', () => {
     });
   });
 
+  it('leaves out the rows whose name is already taken', { timeout: 60_000 }, async () => {
+    const { wizard, close, select } = render({
+      existingTeamNames: ['Les As'],
+      maxTeamCapacity: 16,
+    });
+    await select(csv('les as,Jean,', 'Les Rois,Marie,'));
+    wizard.onImport();
+    expect(close).toHaveBeenCalledWith({
+      teams: [{ name: 'Les Rois', players: [{ name: 'Marie', club: undefined }] }],
+      ignoredRows: 1,
+    });
+  });
+
   it('does not close on import when blocked by the capacity', { timeout: 60_000 }, async () => {
-    const { wizard, close, select } = render({ existingTeamCount: 1, maxTeamCapacity: 1 });
+    const { wizard, close, select } = render({ existingTeamNames: ['Les As'], maxTeamCapacity: 1 });
     await select(csv('A,Jean,'));
     expect(wizard.blockReason()).toContain('place restante');
     wizard.onImport();

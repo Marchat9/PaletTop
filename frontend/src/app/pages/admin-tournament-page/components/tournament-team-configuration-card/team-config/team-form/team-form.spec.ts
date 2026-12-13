@@ -40,6 +40,65 @@ function render(tournament: TournamentDto | null = null) {
 }
 
 describe('TeamForm validation', () => {
+  const withTeams = () =>
+    ({
+      configuration: {},
+      teams: [{ id: 'a', name: 'Les As', players: [] }],
+    }) as unknown as TournamentDto;
+
+  it('leaves the name to the server when the field is empty', () => {
+    const { fixture, component, emitted, root, submitButton } = render(withTeams());
+    const nameInput = root.querySelector(`#${component.formId}-team-name`) as HTMLInputElement;
+    expect(nameInput.placeholder).toBe('Automatique si vide');
+
+    component.updatePlayerName(0, 'Alice');
+    fixture.detectChanges();
+    submitButton().click();
+
+    expect(emitted.map((event) => event.payload)).toEqual([
+      { name: undefined, club: undefined, players: [{ name: 'Alice', club: undefined }] },
+    ]);
+  });
+
+  it('keeps the form and says so when another team has the name', () => {
+    const { fixture, component, emitted, errorText, submitButton } = render(withTeams());
+    component.updateTeamName(' les as ');
+    component.updatePlayerName(0, 'Alice');
+    fixture.detectChanges();
+    submitButton().click();
+    fixture.detectChanges();
+
+    expect(emitted).toEqual([]);
+    expect(errorText(`${component.formId}-name-error`)).toBe('Une équipe porte déjà ce nom.');
+    expect(component.teamPlayers()[0].name).toBe('Alice');
+  });
+
+  it('lets the edited team keep its own name', () => {
+    const { fixture, component, emitted, submitButton } = render(withTeams());
+    fixture.componentRef.setInput('editingTeam', {
+      teamId: 'a',
+      name: 'Les As',
+      players: [{ name: 'Alice', club: '' }],
+    });
+    fixture.detectChanges();
+    submitButton().click();
+
+    expect(component.nameError()).toBeNull();
+    expect(emitted.length).toBe(1);
+  });
+
+  it('tells the admin an empty name keeps the current one when editing', () => {
+    const { fixture, component, root } = render(withTeams());
+    fixture.componentRef.setInput('editingTeam', {
+      teamId: 'a',
+      name: 'Les As',
+      players: [{ name: 'Alice', club: '' }],
+    });
+    fixture.detectChanges();
+    const nameInput = root.querySelector(`#${component.formId}-team-name`) as HTMLInputElement;
+    expect(nameInput.placeholder).toBe('Vide : nom inchangé');
+  });
+
   it('shows no error before blur or submit', () => {
     const { component } = render();
     expect(component.playerErrors()).toEqual([null]);

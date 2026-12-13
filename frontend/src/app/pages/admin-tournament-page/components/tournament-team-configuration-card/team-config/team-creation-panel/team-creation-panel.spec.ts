@@ -198,14 +198,28 @@ describe('TeamCreationPanel', () => {
     });
     fixture.componentRef.setInput(
       'tournament',
+      buildTournament([ALPHA, { id: 'team-2', code: '2222', name: 'Équipe 1', players: [] }]),
+    );
+    fixture.detectChanges();
+    expect(fixture.componentInstance.lastCreated()).toEqual({ name: 'Équipe 1', code: '2222' });
+  });
+
+  it('shows no code for a players-only creation when another team appeared with it', () => {
+    const { fixture, submitFromForm } = renderSheet({ tournament: buildTournament([ALPHA]) });
+    submitFromForm({
+      type: TeamConfigEventType.CREATE_TEAM,
+      payload: { players: [{ name: 'Bob' }] },
+    });
+    fixture.componentRef.setInput(
+      'tournament',
       buildTournament([
         ALPHA,
         { id: 'team-x', code: '9999', name: 'Concurrent', players: [] },
-        { id: 'team-2', code: '2222', name: 'Équipe 2', players: [] },
+        { id: 'team-2', code: '2222', name: 'Équipe 1', players: [] },
       ]),
     );
     fixture.detectChanges();
-    expect(fixture.componentInstance.lastCreated()).toEqual({ name: 'Équipe 2', code: '2222' });
+    expect(fixture.componentInstance.lastCreated()).toBeNull();
   });
 
   it('a new submit replaces the previous banner', () => {

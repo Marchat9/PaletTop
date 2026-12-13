@@ -182,7 +182,10 @@ export class TeamConfig {
     }
     this.dialog
       .open<TeamImportWizardResult, TeamImportWizardData>(TeamImportWizard, {
-        data: { existingTeamCount: this.teamCount(), maxTeamCapacity: this.maxTeamCapacity() },
+        data: {
+          existingTeamNames: (this.tournament()?.teams ?? []).map((team) => team.name),
+          maxTeamCapacity: this.maxTeamCapacity(),
+        },
         panelClass: 'team-import-wizard-panel',
         backdropClass: 'dialog-backdrop-light',
       })
