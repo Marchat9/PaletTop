@@ -1,0 +1,34 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { environment } from '@environment';
+
+import { SectionGuide } from './section-guide';
+
+describe('SectionGuide', () => {
+  let fixture: ComponentFixture<SectionGuide>;
+  let element: HTMLElement;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({ imports: [SectionGuide] }).compileComponents();
+    fixture = TestBed.createComponent(SectionGuide);
+    await fixture.whenStable();
+    element = fixture.nativeElement as HTMLElement;
+  });
+
+  it('explique le concours, le club, les points et la gratuité', () => {
+    const headings = Array.from(element.querySelectorAll('h2'), (h) => h.textContent?.trim());
+
+    expect(headings).toEqual([
+      'Organiser un concours de palet',
+      'Suivre les entraînements de votre club de palet',
+      'Compter les points au palet',
+      'Une application de palet gratuite',
+      'Questions fréquentes',
+    ]);
+  });
+
+  it('propose de faire un don', () => {
+    const link = element.querySelector<HTMLAnchorElement>('a.donate-link');
+
+    expect(link?.href).toBe(environment.about.donationUrl);
+  });
+});

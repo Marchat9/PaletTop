@@ -5,6 +5,10 @@ export class IconFontService {
   public readonly loaded = signal(false);
 
   constructor() {
+    // Prerendering at build time: keep the fallback, a ligature name would be read as page text.
+    if (typeof window === 'undefined') {
+      return;
+    }
     if (!('fonts' in document)) {
       this.loaded.set(true);
       return;

@@ -16,6 +16,7 @@ import { Metric } from 'src/app/models/metric.model';
 import { SectionMetrics } from 'src/app/pages/home-page/section-metrics/section-metrics';
 import { loadMetrics } from 'src/app/store/metrics/metrics.actions';
 import { selectMetrics } from 'src/app/store/metrics/metrics.selectors';
+import { SectionGuide } from './section-guide/section-guide';
 import { SectionFriendlyMatch } from './section-friendly-match/section-friendly-match';
 import { SectionTournament } from './section-tournament/section-tournament';
 import { TitleAndDescription } from './title-and-description/title-and-description';
@@ -30,6 +31,7 @@ import { JoinTrainingPopup } from 'src/app/modales/join-training-popup/join-trai
     SectionTraining,
     SectionFriendlyMatch,
     SectionMetrics,
+    SectionGuide,
   ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
@@ -68,7 +70,10 @@ export class HomePageComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.store.dispatch(loadMetrics());
+    // Not at build time: the figures are live ones.
+    if (typeof window !== 'undefined') {
+      this.store.dispatch(loadMetrics());
+    }
   }
 
   public goToTournamentCreation(): void {

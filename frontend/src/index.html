@@ -2,14 +2,23 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <title>PaletTop | L'art du Palet</title>
+    <title>Tournoi de palet gratuit en ligne et suivi club | PaletTop</title>
     <base href="/" />
     <meta
       name="description"
-      content="PaletTop : créez et gérez vos tournois et entraînements de palet."
+      content="Application gratuite pour organiser un concours de palet : poules, scores et classement en direct, entraînements de club. Dons acceptés."
     />
+    <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PaletTop" />
-    <meta property="og:title" content="PaletTop" />
+    <meta
+      property="og:title"
+      content="Tournoi de palet gratuit en ligne et suivi club | PaletTop"
+    />
+    <meta
+      property="og:description"
+      content="Organisez un concours de palet et suivez les entraînements de votre club. Gratuit, dons acceptés."
+    />
+    <meta property="og:image" content="${SITE_URL}/assets/images/palet_sombre.webp" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="assets/env.js"></script>
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -39,6 +48,19 @@
         "name": "PaletTop",
         "alternateName": "Palet Top",
         "url": "${SITE_URL}/"
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "PaletTop",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "fr",
+        "description": "Application gratuite de gestion de tournois de palet et de suivi des entraînements de club.",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
       }
     </script>
     <script>

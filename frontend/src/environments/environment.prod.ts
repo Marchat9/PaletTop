@@ -9,7 +9,8 @@ declare global {
 // Read at runtime (see src/assets/env.js), so the same Docker image can be
 // pointed at any backend via the API_BASE_URL env var, no rebuild required.
 function resolveBackBaseApiUrl(): string {
-  const runtimeUrl = window.__env?.apiBaseUrl;
+  // Absent while the home page is prerendered at build time.
+  const runtimeUrl = typeof window === 'undefined' ? undefined : window.__env?.apiBaseUrl;
   return runtimeUrl && !runtimeUrl.startsWith('${') ? runtimeUrl : environmentBase.backBaseApiUrl;
 }
 

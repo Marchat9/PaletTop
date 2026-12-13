@@ -32,6 +32,10 @@ export class App {
   private readonly appVisibility = inject(AppVisibilityService);
 
   constructor() {
+    // Prerendering at build time: no backend to call, no timer that would keep the page waiting.
+    if (typeof window === 'undefined') {
+      return;
+    }
     // Public settings (e.g. score calculations offered per mode) are read by several pages.
     this.store.dispatch(loadPublicSettings());
     this.watchAppVersion();

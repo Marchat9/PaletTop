@@ -77,4 +77,7 @@ docker compose up --build        # From the repo root: PostgreSQL + backend + fr
 - Only page components read the store and dispatch actions; sub-components communicate through `input()`/`output()`
 - Shared UI components in `src/app/shared/`; modals in `src/app/modales/`
 - Environment config in `src/environments/environment.base.ts` (extended by dev/prod)
+- The home page (`/accueil`) is prerendered at build time for search engines (`app-routes.server.ts`);
+  every other route is served from `index.csr.html`. Code run at startup or by a home component
+  must not reach `window`, `localStorage` or the backend without a `typeof window` check
 - UI uses Angular Material; locale is set to `fr-FR`

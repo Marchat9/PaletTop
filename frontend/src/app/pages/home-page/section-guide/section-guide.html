@@ -1,0 +1,85 @@
+<app-card>
+  <div class="section-guide">
+    <section>
+      <h2>Organiser un concours de palet</h2>
+      <p>
+        PaletTop est un logiciel de tournoi de palet en ligne : inscrivez vos équipes (simples,
+        doublettes ou plus), choisissez la formule, puis suivez les scores et le classement en
+        direct, sur téléphone comme sur ordinateur.
+      </p>
+      <ul>
+        <li>Poules de qualification puis tableaux d'élimination, avec consolante au choix.</li>
+        <li>Formule montante-descendante.</li>
+        <li>Championnat entre clubs.</li>
+        <li>Import des équipes depuis un fichier Excel et classement en PDF.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Suivre les entraînements de votre club de palet</h2>
+      <p>
+        Créez un groupe d'entraînement, planifiez vos séances et retrouvez les résultats, le
+        classement et la progression de chaque joueur.
+      </p>
+    </section>
+
+    <section>
+      <h2>Compter les points au palet</h2>
+      <p>
+        Pour une partie entre amis, le match amical sert de compteur de points : choisissez le score
+        à atteindre et affichez le résultat en direct.
+      </p>
+    </section>
+
+    <section>
+      <h2>Une application de palet gratuite</h2>
+      <p>
+        PaletTop est gratuit et sans compte à créer pour les joueurs. Les dons sont acceptés pour
+        soutenir le projet.
+      </p>
+      @if (donationUrl) {
+        <a class="donate-link" [href]="donationUrl" target="_blank" rel="noopener noreferrer">
+          Faire un don via PayPal
+        </a>
+      }
+    </section>
+
+    <section>
+      <h2>Questions fréquentes</h2>
+
+      <details>
+        <summary>Comment organiser un concours de palet ?</summary>
+        <p>
+          Créez un tournoi, ajoutez les équipes, choisissez la formule et lancez la première partie
+          : les tirages et le classement sont automatiques. Chaque équipe suit ses matchs avec son
+          code.
+        </p>
+      </details>
+
+      <details>
+        <summary>Comment faire avec un nombre impair d'équipes ?</summary>
+        <p>
+          Une équipe est exemptée à chaque partie concernée. En qualifications, l'exemption compte
+          comme une victoire.
+        </p>
+      </details>
+
+      <details>
+        <summary>Comment fonctionnent les poules ?</summary>
+        <p>
+          Les équipes sont réparties en poules pour les qualifications. PaletTop les classe à partir
+          des résultats, puis construit les tableaux de la phase finale.
+        </p>
+      </details>
+
+      <details>
+        <summary>Qu'est-ce qu'un tournoi en montante-descendante ?</summary>
+        <p>
+          Toutes les équipes jouent chaque partie, sans élimination. À partir de la deuxième, elles
+          peuvent être appariées selon leurs résultats, et les planches suivent le classement : la
+          planche 1 reçoit l'équipe la mieux classée.
+        </p>
+      </details>
+    </section>
+  </div>
+</app-card>

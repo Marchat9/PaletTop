@@ -21,6 +21,10 @@ export class Icon {
 
   private readonly iconFont = inject(IconFontService);
   public readonly loaded = this.iconFont.loaded;
+  /** Left empty in the prerendered page: the glyph would show up in search result snippets. */
+  public readonly fallbackGlyph = computed(() =>
+    typeof window === 'undefined' ? '' : this.fallback(),
+  );
 
   public readonly fontClass = computed(() =>
     this.variant() === 'rounded' ? 'material-symbols-rounded' : 'material-symbols-outlined',
