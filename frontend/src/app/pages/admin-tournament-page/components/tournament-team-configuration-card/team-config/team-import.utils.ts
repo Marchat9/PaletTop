@@ -69,7 +69,7 @@ export function flagTakenNames(
 export function classifyImportRows(rows: ParsedTeamRow[]): ImportRowView[] {
   const views = rows.map((row): ImportRowView => {
     const status = statusOf(row);
-    const unnamed = status === 'ignored' ? `Ligne ${row.rowIndex}` : 'Nom automatique';
+    const unnamed = status === 'ignored' ? `Ligne ${row.rowIndex}` : 'Sans nom';
     return { row, status, displayName: row.name || unnamed };
   });
 

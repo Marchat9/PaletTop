@@ -43,6 +43,7 @@ import {
 import { canImportTeams } from './team-import.utils';
 import { environment } from '@environment';
 import { registrationCapacity } from 'src/app/utils/team-capacity.util';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 
 const MOBILE_BREAKPOINT = '(max-width: ' + environment.limitMobileSizePx + 'px)';
 const CREATION_HIGHLIGHT_MS = 1500;
@@ -90,6 +91,7 @@ export class TeamConfig {
     const expanded = this.expandedTeamIds();
     return this.filteredTeams().map((team) => ({
       team,
+      label: teamDisplayName(team),
       clubsSummary: summarizeClubs(team),
       expanded: expanded.has(team.id),
     }));
@@ -183,7 +185,7 @@ export class TeamConfig {
     this.dialog
       .open<TeamImportWizardResult, TeamImportWizardData>(TeamImportWizard, {
         data: {
-          existingTeamNames: (this.tournament()?.teams ?? []).map((team) => team.name),
+          existingTeamNames: (this.tournament()?.teams ?? []).flatMap((team) => team.name ?? []),
           maxTeamCapacity: this.maxTeamCapacity(),
         },
         panelClass: 'team-import-wizard-panel',
@@ -269,7 +271,7 @@ export class TeamConfig {
 
     this.dialog
       .open<TeamAction | undefined>(TeamActionsMenu, {
-        data: { teamName: team.name, isSheet: isMobile },
+        data: { teamName: teamDisplayName(team), isSheet: isMobile },
         positionStrategy,
         panelClass: isMobile ? 'team-actions-sheet-panel' : 'team-actions-popover-panel',
         backdropClass: isMobile ? 'dialog-backdrop-light' : 'team-actions-popover-backdrop',

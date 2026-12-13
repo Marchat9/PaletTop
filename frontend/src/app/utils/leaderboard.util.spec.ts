@@ -20,6 +20,7 @@ function team(rank: number, teamId: string, overrides: Partial<GlobalRankingEntr
   return {
     rank,
     teamId,
+    teamNumber: rank,
     teamName: `Équipe ${teamId}`,
     wins: 1,
     pointsFor: 13,
@@ -46,6 +47,15 @@ function labels(items: ReturnType<typeof leaderboardItems>): string[] {
 }
 
 describe('toTournamentLeaderboard', () => {
+  it('names a team without name after its number', () => {
+    const table = toTournamentLeaderboard(
+      [team(1, 'A', { teamNumber: 5, teamName: null })],
+      'victory_goal_average',
+    );
+
+    expect(table.rows[0].name).toBe('Équipe 5');
+  });
+
   it.each(['victory_goal_average', 'victory_best_defeats', 'victory_points_scored'] as const)(
     'affiche V / D / GA / PP-PC avec le signe et la couleur du GA (%s)',
     (scoreCalculation) => {

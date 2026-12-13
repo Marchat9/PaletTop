@@ -3,7 +3,8 @@ import { Nullable } from './nullable.model';
 export interface GlobalRankingEntry {
   rank: number;
   teamId: string;
-  teamName: string;
+  teamNumber: number;
+  teamName: string | null;
   wins: number;
   pointsFor: number;
   pointsAgainst: number;

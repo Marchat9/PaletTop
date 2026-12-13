@@ -4,9 +4,12 @@ import { isByeWin } from '../utils/ranking-calculation.utils';
 export interface MatchHistoryDto {
     matchId: string;
     sessionNumber: number;
-    teamName: string;
+    teamNumber: number;
+    teamName: string | null;
     teamScore: number;
-    opponentName: string;
+    /** Null for a bye. */
+    opponentNumber: number | null;
+    opponentName: string | null;
     opponentScore: number;
     outcome: 'win' | 'draw' | 'loss' | 'bye';
     /** For a bye: worth one win (shown as an exempt win). */
@@ -15,23 +18,25 @@ export interface MatchHistoryDto {
 
 export function toMatchHistoryDto(match: TournamentMatch, teamId: string): MatchHistoryDto {
     const isTeamA = match.teamA.id === teamId;
-    const teamName = isTeamA ? match.teamA.name : match.teamB!.name;
+    const team = isTeamA ? match.teamA : match.teamB!;
     const teamScore = isTeamA ? match.scoreA : match.scoreB;
 
     if (match.isBye) {
         return {
             matchId: match.id,
             sessionNumber: match.sessionNumber!,
-            teamName,
+            teamNumber: team.number,
+            teamName: team.name,
             teamScore,
-            opponentName: '-',
+            opponentNumber: null,
+            opponentName: null,
             opponentScore: 0,
             outcome: 'bye',
             byeWin: isByeWin(match),
         };
     }
 
-    const opponentName = isTeamA ? match.teamB!.name : match.teamA.name;
+    const opponent = isTeamA ? match.teamB! : match.teamA;
     const opponentScore = isTeamA ? match.scoreB : match.scoreA;
     const outcome: 'win' | 'draw' | 'loss' | 'bye' =
         teamScore > opponentScore ? 'win' : teamScore < opponentScore ? 'loss' : 'draw';
@@ -39,9 +44,11 @@ export function toMatchHistoryDto(match: TournamentMatch, teamId: string): Match
     return {
         matchId: match.id,
         sessionNumber: match.sessionNumber!,
-        teamName,
+        teamNumber: team.number,
+        teamName: team.name,
         teamScore,
-        opponentName,
+        opponentNumber: opponent.number,
+        opponentName: opponent.name,
         opponentScore,
         outcome,
         byeWin: false,

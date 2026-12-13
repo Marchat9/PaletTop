@@ -1,4 +1,5 @@
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import {
   LeaderboardCell,
   LeaderboardColumn,
@@ -159,7 +160,7 @@ export function toTournamentLeaderboard(
       ranking.map((entry) => ({
         id: entry.teamId,
         rank: entry.rank,
-        name: entry.teamName,
+        name: teamDisplayName({ number: entry.teamNumber, name: entry.teamName }),
         cells: layout.cells(entry),
         summary: layout.summary(entry),
         section: entry.sectionLabel ?? null,

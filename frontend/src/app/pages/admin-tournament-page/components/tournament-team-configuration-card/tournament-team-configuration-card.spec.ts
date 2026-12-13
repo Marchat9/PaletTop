@@ -54,7 +54,7 @@ function render(download: () => Promise<void> = () => Promise.resolve()) {
   const fixture = TestBed.createComponent(TournamentTeamConfigurationCard);
   fixture.componentRef.setInput(
     'tournament',
-    buildTournament([{ id: 'team-1', code: '1234', name: 'Alpha', players: [] }]),
+    buildTournament([{ id: 'team-1', code: '1234', number: 1, name: 'Alpha', players: [] }]),
   );
   fixture.detectChanges();
   const notifications: Notification[] = [];
@@ -116,6 +116,7 @@ describe('TournamentTeamConfigurationCard', () => {
     const { fixture } = render();
     const teams = Array.from({ length: 20 }, (_, index) => ({
       id: `team-${index}`,
+      number: index + 1,
       name: `Equipe ${index}`,
       players: [],
     }));

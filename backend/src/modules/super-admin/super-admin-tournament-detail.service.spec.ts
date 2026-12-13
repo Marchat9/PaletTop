@@ -57,6 +57,7 @@ function rankingEntry(rank: number): GlobalRankingEntry {
     return {
         rank,
         teamId: `t${rank}`,
+        teamNumber: rank,
         teamName: `Team ${rank}`,
         wins: 0,
         losses: 0,

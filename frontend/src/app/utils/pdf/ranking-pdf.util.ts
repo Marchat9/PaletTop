@@ -4,6 +4,7 @@ import type {
   TableCell,
   TDocumentDefinitions,
 } from 'pdfmake/interfaces';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
 import { ScoreCalculation } from 'src/app/models/tournament-configuration-detail.model';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
@@ -71,7 +72,8 @@ function rankingPdfMode(scoreCalculation: ScoreCalculation | undefined): Ranking
 }
 
 function rowWeight(entry: GlobalRankingEntry, nameCharsPerLine: number): number {
-  const lines = Math.max(1, Math.ceil(entry.teamName.length / nameCharsPerLine));
+  const name = teamDisplayName({ number: entry.teamNumber, name: entry.teamName });
+  const lines = Math.max(1, Math.ceil(name.length / nameCharsPerLine));
   return 1 + (lines - 1) * EXTRA_LINE_WEIGHT;
 }
 
@@ -138,7 +140,10 @@ function rankingTable(
   ];
   const rows: TableCell[][] = entries.map((entry) => [
     { text: `${entry.rank}`, bold: entry.rank <= 3 },
-    { text: entry.teamName, bold: entry.rank <= 3 },
+    {
+      text: teamDisplayName({ number: entry.teamNumber, name: entry.teamName }),
+      bold: entry.rank <= 3,
+    },
     ...mode.stats.map((stat) => ({ text: stat.value(entry), alignment: 'right' as const })),
   ]);
 

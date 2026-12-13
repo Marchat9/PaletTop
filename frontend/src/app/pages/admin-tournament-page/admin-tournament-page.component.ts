@@ -19,6 +19,7 @@ import {
 } from 'src/app/store/tournament-plan/tournament-plan.selectors';
 import { normalizeCode } from 'src/app/utils/code-format.util';
 import { newId } from 'src/app/utils/unique-id.util';
+import { teamDisplayName } from 'src/app/utils/team-label.util';
 import { buildRankingPdf, rankingPdfFileName } from 'src/app/utils/pdf/ranking-pdf.util';
 import { buildMatchesPdf, matchesPdfFileName } from 'src/app/utils/pdf/matches-pdf.util';
 import {
@@ -498,7 +499,7 @@ export class AdminTournamentPageComponent implements OnInit {
         }
         const data: ConfirmationData = {
           title: "Supprimer l'équipe",
-          message: `Cette action est irréversible. L'équipe "${team.name}" et ses joueurs seront définitivement supprimés.`,
+          message: `Cette action est irréversible. L'équipe "${teamDisplayName(team)}" et ses joueurs seront définitivement supprimés.`,
           confirmLabel: 'Supprimer',
         };
         openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(

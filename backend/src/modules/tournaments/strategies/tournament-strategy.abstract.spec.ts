@@ -40,6 +40,7 @@ describe('TournamentStrategy.computeGlobalRanking', () => {
                 [
                     'rank',
                     'teamId',
+                    'teamNumber',
                     'teamName',
                     'wins',
                     'pointsFor',

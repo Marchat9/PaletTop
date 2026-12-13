@@ -49,6 +49,7 @@ export function buildTeamRows(
         const entry = byTeamId.get(team.id);
         return {
             id: team.id,
+            number: team.number,
             name: team.name,
             code: team.code,
             players: (team.players ?? []).map((player) => player.name),
