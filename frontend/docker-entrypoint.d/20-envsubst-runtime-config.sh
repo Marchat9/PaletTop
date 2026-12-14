@@ -15,7 +15,7 @@ mv /tmp/env.js "$HTML_DIR/assets/env.js"
 # root-owned folder, where it cannot create or rename a file.
 if [ -n "${SITE_URL:-}" ]; then
     export SITE_URL
-    for page in index.html index.csr.html accueil/index.html; do
+    for page in index.csr.html accueil/index.html; do
         [ -f "$HTML_DIR/$page" ] || continue
         envsubst '${SITE_URL}' < "$HTML_DIR/$page" > /tmp/page.html
         # The canonical address is the home page only: the other routes have their own content.
