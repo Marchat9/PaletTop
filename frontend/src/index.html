@@ -2,6 +2,18 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
+    <!-- Saved theme applied before the first paint: the prerendered home is written in the default
+         one and would otherwise show it until the app has started. Same key as AppConfigEffects. -->
+    <script>
+      try {
+        var theme = localStorage.getItem('app-theme');
+        if (theme) {
+          document.documentElement.setAttribute('data-theme', theme);
+        }
+      } catch (e) {
+        // Storage blocked by the browser: the default theme stays.
+      }
+    </script>
     <title>Tournoi de palet gratuit en ligne et suivi club | PaletTop</title>
     <base href="/" />
     <meta

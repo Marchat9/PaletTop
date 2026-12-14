@@ -78,6 +78,11 @@ docker compose up --build        # From the repo root: PostgreSQL + backend + fr
 - Shared UI components in `src/app/shared/`; modals in `src/app/modales/`
 - Environment config in `src/environments/environment.base.ts` (extended by dev/prod)
 - The home page (`/accueil`) is prerendered at build time for search engines (`app-routes.server.ts`);
-  every other route is served from `index.csr.html`. Code run at startup or by a home component
-  must not reach `window`, `localStorage` or the backend without a `typeof window` check
+  every other route is served from `index.csr.html`. NgRx effects and the service worker are only
+  provided in the browser (`browserConfig`), so dispatching needs no check. Do not add `typeof
+  window` checks: reach browser APIs from an effect or `afterNextRender`; the one check in `app.ts`
+  covers the rest of the startup
+- The saved theme is applied by an inline script of `index.html`, before the first paint. Keep
+  `inlineCritical` off in `angular.json`: the inlined CSS of the prerendered page drops the light
+  theme rules, and the page would show up dark before switching
 - UI uses Angular Material; locale is set to `fr-FR`
