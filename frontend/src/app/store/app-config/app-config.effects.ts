@@ -58,10 +58,6 @@ export class AppConfigEffects {
       ofType(ROOT_EFFECTS_INIT),
       switchMap(() => {
         const actionList: Action[] = [];
-        // Prerendering at build time: there is no storage to read.
-        if (typeof window === 'undefined') {
-          return of(...actionList);
-        }
 
         // Load theme from localStorage
         const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);

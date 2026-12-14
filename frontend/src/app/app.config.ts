@@ -1,4 +1,9 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, LOCALE_ID } from '@angular/core';
+import {
+  ApplicationConfig,
+  LOCALE_ID,
+  mergeApplicationConfig,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideClientHydration } from '@angular/platform-browser';
 import { provideRouter, TitleStrategy } from '@angular/router';
 import { provideEffects } from '@ngrx/effects';
@@ -13,6 +18,7 @@ import { routes } from './app-routes';
 import { AppTitleStrategy } from './app-title-strategy';
 import { effects, reducers } from './store/app-store';
 
+/** Shared by the browser and the build-time prerendering: only what is needed to draw a page. */
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
@@ -21,7 +27,6 @@ export const appConfig: ApplicationConfig = {
     // Keeps the prerendered home on screen instead of rebuilding it.
     provideClientHydration(),
     provideStore(reducers),
-    provideEffects(effects),
     provideAnimations(),
     provideToastr({
       progressBar: true,
@@ -29,10 +34,6 @@ export const appConfig: ApplicationConfig = {
       positionClass: 'toast-top-right-custom',
     }),
     { provide: LOCALE_ID, useValue: 'fr-FR' },
-    provideServiceWorker('ngsw-worker.js', {
-      enabled: environment.pwa.enabled,
-      registrationStrategy: 'registerWhenStable:30000',
-    }),
     ...(!environment.production
       ? [
           provideStoreDevtools({
@@ -44,3 +45,17 @@ export const appConfig: ApplicationConfig = {
       : []),
   ],
 };
+
+/**
+ * Effects are where the app reaches the backend, the storage and the browser APIs. They are left
+ * out of the prerendering, so an action dispatched there has no side effect and needs no check.
+ */
+export const browserConfig: ApplicationConfig = mergeApplicationConfig(appConfig, {
+  providers: [
+    provideEffects(effects),
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: environment.pwa.enabled,
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
+  ],
+});

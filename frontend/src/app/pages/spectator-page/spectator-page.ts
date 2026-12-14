@@ -186,7 +186,7 @@ export class SpectatorPageComponent {
   public readonly teamNames = computed(() =>
     (this.tournament()?.teams ?? []).map((team) => teamDisplayName(team)),
   );
-  public readonly spectatorUrl = signal(typeof window === 'undefined' ? '' : window.location.href);
+  public readonly spectatorUrl = signal(window.location.href);
 
   // ======= Automatic pagination (desktop) =======
   public readonly matchPageSize = signal(6);
@@ -238,12 +238,10 @@ export class SpectatorPageComponent {
       this.store.dispatch(leaveSpectatorPage());
     });
 
-    if (typeof window !== 'undefined') {
-      const setMode = () => this.isMobile.set(window.innerWidth < environment.limitMobileSizePx);
-      setMode();
-      window.addEventListener('resize', setMode);
-      this.destroyRef.onDestroy(() => window.removeEventListener('resize', setMode));
-    }
+    const setMode = () => this.isMobile.set(window.innerWidth < environment.limitMobileSizePx);
+    setMode();
+    window.addEventListener('resize', setMode);
+    this.destroyRef.onDestroy(() => window.removeEventListener('resize', setMode));
   }
 
   public togglePodium(show: boolean): void {

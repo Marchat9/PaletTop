@@ -32,7 +32,8 @@ export class App {
   private readonly appVisibility = inject(AppVisibilityService);
 
   constructor() {
-    // Prerendering at build time: no backend to call, no timer that would keep the page waiting.
+    // Prerendering at build time stops here. NgRx effects are already left out of it: this covers
+    // the rest of the startup (direct calls, timers, browser APIs).
     if (typeof window === 'undefined') {
       return;
     }

@@ -70,10 +70,7 @@ export class HomePageComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    // Not at build time: the figures are live ones.
-    if (typeof window !== 'undefined') {
-      this.store.dispatch(loadMetrics());
-    }
+    this.store.dispatch(loadMetrics());
   }
 
   public goToTournamentCreation(): void {

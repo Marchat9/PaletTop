@@ -5,6 +5,7 @@ import {
   Component,
   DestroyRef,
   Signal,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -135,7 +136,8 @@ export class Navigation {
         this.currentRoute.set(this.router.url);
       });
 
-    if (typeof window !== 'undefined') {
+    // Runs in the browser only.
+    afterNextRender(() => {
       const setMode = () => {
         this.isMobile.set(window.innerWidth < this.mobileBpPx);
       };
@@ -143,7 +145,7 @@ export class Navigation {
       setMode();
       window.addEventListener('resize', setMode);
       this.destroyRef.onDestroy(() => window.removeEventListener('resize', setMode));
-    }
+    });
   }
 
   /**

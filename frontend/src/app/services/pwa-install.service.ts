@@ -1,5 +1,5 @@
 import { Dialog } from '@angular/cdk/dialog';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { environment } from '@environment';
 import { first } from 'rxjs';
 import { InstallPwaPopupComponent } from 'src/app/modales/install-pwa-popup/install-pwa-popup';
@@ -22,16 +22,14 @@ export class PwaInstallService {
   private readonly dialog = inject(Dialog);
 
   constructor() {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
-    window.addEventListener('beforeinstallprompt', (event: Event) => {
+    // No window at build time.
+    const view = inject(DOCUMENT).defaultView;
+    view?.addEventListener('beforeinstallprompt', (event: Event) => {
       event.preventDefault();
       this.deferredPrompt.set(event as BeforeInstallPromptEvent);
     });
 
-    window.addEventListener('appinstalled', () => {
+    view?.addEventListener('appinstalled', () => {
       this.installed.set(true);
       this.deferredPrompt.set(null);
     });
