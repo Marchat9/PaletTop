@@ -108,7 +108,8 @@ export class Navigation {
   );
 
   readonly currentRoute = signal('');
-  readonly isMobile = signal(false);
+  /** Unknown until the browser has measured the window: both menus are drawn, CSS shows one. */
+  readonly isMobile = signal<boolean | null>(null);
 
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -158,7 +159,7 @@ export class Navigation {
       return;
     }
 
-    const isMobile = this.isMobile();
+    const isMobile = this.isMobile() === true;
     const positionStrategy = isMobile
       ? // The clearance above the navigation bar comes from the position, not from a padding: the
         // panel would otherwise cover the bar without showing anything there, and would swallow

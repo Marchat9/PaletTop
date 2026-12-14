@@ -36,6 +36,9 @@
   scrollbar-width: thin;
 }
 
-.nav-main--mobile {
-  margin-bottom: 5rem;
+// Same breakpoint as `limitMobileSizePx`, in CSS for the prerendered page.
+@media (width < 768px) {
+  .nav-main {
+    margin-bottom: 5rem;
+  }
 }
