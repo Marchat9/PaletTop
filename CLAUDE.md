@@ -86,3 +86,4 @@ docker compose up --build        # From the repo root: PostgreSQL + backend + fr
   `inlineCritical` off in `angular.json`: the inlined CSS of the prerendered page drops the light
   theme rules, and the page would show up dark before switching
 - UI uses Angular Material; locale is set to `fr-FR`
+- Icons: add every new icon name to both `icon_names` lists of `index.html`, in alphabetical order
