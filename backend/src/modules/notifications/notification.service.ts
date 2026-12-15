@@ -47,6 +47,8 @@ export class NotificationService implements OnModuleDestroy {
     private readonly logger = new Logger(NotificationService.name);
     private readonly pending = new Map<string, PendingEvent>();
     private readonly bursts = new Map<string, BurstState>();
+    /** Chains the decisions, so that a message reading its switch cannot be overtaken. */
+    private decisions: Promise<unknown> = Promise.resolve();
 
     constructor(
         private readonly settings: AppSettingsService,
@@ -99,12 +101,21 @@ export class NotificationService implements OnModuleDestroy {
 
     private async deliver(event: NotificationEvent): Promise<void> {
         try {
-            if (!(await this.isSwitchedOn(event.type))) return;
-            const text = this.applyBurstProtection(event);
+            // Reading a switch takes a query: without the chain, an event that has none to read
+            // would be sent before the ones published earlier.
+            const decided = this.decisions.then(() => this.decide(event));
+            this.decisions = decided.catch(() => null);
+            const text = await decided;
             if (text) await this.send(text);
         } catch (error) {
             this.logger.error(`Notification « ${event.type} » ignorée : ${errorMessage(error)}`);
         }
+    }
+
+    /** The text to send, or null when a switch is off or the event is held back as part of a burst. */
+    private async decide(event: NotificationEvent): Promise<string | null> {
+        if (!(await this.isSwitchedOn(event.type))) return null;
+        return this.applyBurstProtection(event);
     }
 
     private async isSwitchedOn(type: NotificationEventType): Promise<boolean> {

@@ -50,6 +50,21 @@ describe('CleanupService', () => {
         expect(event.lines[0]).toContain('1 tournoi(s) supprimé(s)');
     });
 
+    it('words the draft rule so that it can be understood', async () => {
+        const { service, tournamentRepo, publish } = makeService(DEFAULT_CLEANUP_CONFIG);
+        tournamentRepo.findExpiredDrafts.mockResolvedValue([
+            { id: 'd1', code: 'DRAF', name: 'Test', date: new Date(), createdAt: new Date() },
+        ] as never);
+
+        await service.runCleanup();
+
+        const lines: string[] = publish.mock.calls[0][0].lines;
+        expect(lines).toContain('Nettoyage des tournois : 2 tournoi(s) supprimé(s)');
+        expect(lines.join('\n')).toContain(
+            'Brouillon créé il y a plus de 7 j, dont la date prévue est dans plus de 365 j ou antérieure à sa création · Test (DRAF)',
+        );
+    });
+
     it('tells the super-admin when there was nothing to delete', async () => {
         const { service, tournamentRepo, publish } = makeService(DEFAULT_CLEANUP_CONFIG);
         tournamentRepo.findExpiredCompleted.mockImplementation(() => Promise.resolve([]));

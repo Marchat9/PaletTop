@@ -62,6 +62,7 @@ interface ModeScoreCalculations {
 interface CleanupRuleView {
   name: CleanupRuleName;
   label: string;
+  description: string;
   rule: CleanupRuleConfig;
   maxFutureDays: number | null;
 }
@@ -70,6 +71,13 @@ const CLEANUP_RULE_LABELS: Record<CleanupRuleName, string> = {
   completed: 'Tournois terminés',
   draft: 'Tournois brouillons',
   active: 'Tournois actifs',
+};
+
+const CLEANUP_RULE_DESCRIPTIONS: Record<CleanupRuleName, string> = {
+  completed: 'Supprimés après la durée de conservation, à partir de leur clôture.',
+  draft:
+    'Supprimés après la durée de conservation, à partir de leur création, si leur date prévue est trop lointaine ou antérieure à leur création.',
+  active: 'Supprimés après la durée de conservation, à partir de leur lancement.',
 };
 
 interface NotificationRow {
@@ -227,6 +235,7 @@ export class SuperAdminSettingsComponent {
     return (Object.keys(CLEANUP_RULE_LABELS) as CleanupRuleName[]).map((name) => ({
       name,
       label: CLEANUP_RULE_LABELS[name],
+      description: CLEANUP_RULE_DESCRIPTIONS[name],
       rule: cleanup[name],
       maxFutureDays: name === 'draft' ? cleanup.draft.maxFutureDays : null,
     }));

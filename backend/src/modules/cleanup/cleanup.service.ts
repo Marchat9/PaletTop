@@ -100,7 +100,7 @@ export class CleanupService implements OnModuleInit, OnModuleDestroy {
 
         if (config.draft.enabled) {
             groups.push({
-                rule: `Brouillon de plus de ${config.draft.retentionDays} j prévu dans plus de ${config.draft.maxFutureDays} j ou avant sa création`,
+                rule: `Brouillon créé il y a plus de ${config.draft.retentionDays} j, dont la date prévue est dans plus de ${config.draft.maxFutureDays} j ou antérieure à sa création`,
                 tournaments: await this.cleanupRule(() =>
                     this.tournamentRepo.findExpiredDrafts(
                         config.draft.retentionDays,

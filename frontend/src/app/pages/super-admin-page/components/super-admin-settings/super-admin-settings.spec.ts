@@ -35,6 +35,13 @@ const SETTINGS: AppSettingDetailDto[] = [
     }),
     scope: 'public',
   },
+  detail('tournament_cleanup', {
+    enabled: true,
+    cronExpression: '0 3 * * *',
+    completed: { enabled: true, retentionDays: 7 },
+    draft: { enabled: true, retentionDays: 7, maxFutureDays: 365 },
+    active: { enabled: true, retentionDays: 7 },
+  }),
   detail('notifications', {
     tournament_created: true,
     tournament_started: true,
@@ -83,6 +90,18 @@ describe('SuperAdminSettingsComponent', () => {
       "Variable d'environnement (TRAINING_CLEANUP_RETENTION_DAYS)",
     );
     expect(component.meta().training_level_history_depth?.sourceLabel).toBe('Valeur par défaut');
+  });
+
+  it('explains each tournament cleanup rule, the draft one included', () => {
+    const rules = component.tournamentCleanupRules();
+    expect(rules.map((rule) => rule.name)).toEqual(['completed', 'draft', 'active']);
+    expect(rules[1].description).toBe(
+      'Supprimés après la durée de conservation, à partir de leur création, si leur date prévue est trop lointaine ou antérieure à leur création.',
+    );
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain(rules[1].description);
+    expect(text).toContain('Date prévue dans plus de (jours)');
+    expect(text).not.toContain('au-delà de (jours)');
   });
 
   it('marks an edited setting dirty and saves the edited value', () => {
