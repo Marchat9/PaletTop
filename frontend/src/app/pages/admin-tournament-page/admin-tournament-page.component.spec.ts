@@ -520,7 +520,9 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
     it('lists the top of the final ranking as the podium once finished', () => {
       const { fixture } = setup({ status: TournamentStatus.FINISHED, ranking: FINAL_RANKING });
 
-      expect(fixture.componentInstance.winnersPodium()[0].names).toContain('Alpha');
+      expect(fixture.componentInstance.winnersPodium()[0].teams.map((team) => team.name)).toContain(
+        'Alpha',
+      );
     });
 
     it('has no podium while the tournament runs', () => {

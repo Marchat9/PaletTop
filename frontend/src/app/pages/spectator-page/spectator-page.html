@@ -33,8 +33,8 @@
       soonLabel="Le tournoi va bientôt commencer"
     />
   } @else {
-    @if (phase() === 'finished' && winner()) {
-      <app-spectator-winner label="Vainqueur" [name]="winner()!" [summary]="winnerSummary()" />
+    @if (phase() === 'finished' && winners().length) {
+      <app-spectator-winner label="Vainqueur" [winners]="winners()" [summary]="winnerSummary()" />
     }
 
     @if (isMobile()) {

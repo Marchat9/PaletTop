@@ -592,7 +592,7 @@ describe('TournamentNextStep', () => {
           key: 'p1',
           place: 1,
           rankLabel: '1er',
-          names: ["Palet d'Or"],
+          teams: [{ name: "Palet d'Or" }],
           hiddenCount: 0,
           summary: '5 victoires',
           isHighlighted: false,

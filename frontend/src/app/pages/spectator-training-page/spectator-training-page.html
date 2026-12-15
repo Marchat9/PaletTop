@@ -35,10 +35,10 @@
       soonLabel="La séance va bientôt commencer"
     />
   } @else {
-    @if (phase() === 'finished' && winner()) {
+    @if (phase() === 'finished' && winners().length) {
       <app-spectator-winner
         label="Meilleur joueur de la séance"
-        [name]="winner()!"
+        [winners]="winners()"
         [summary]="winnerSummary()"
       />
     }

@@ -276,7 +276,7 @@ describe('podiumSteps', () => {
   it('dispose les trois premières places dans l’ordre 2 · 1 · 3', () => {
     const steps = podiumSteps([row('A', 1), row('B', 2), row('C', 3), row('D', 4)]);
 
-    expect(steps.map((step) => [step.place, step.names])).toEqual([
+    expect(steps.map((step) => [step.place, step.teams.map((team) => team.name)])).toEqual([
       [2, ['B']],
       [1, ['A']],
       [3, ['C']],
@@ -289,6 +289,22 @@ describe('podiumSteps', () => {
     expect(steps.map((step) => [step.place, step.rankLabel, step.ids])).toEqual([
       [1, '1=', ['A', 'B']],
       [3, '3', ['C']],
+    ]);
+  });
+
+  it('garde pour chaque équipe ce que le mode d’affichage ajoute à son nom', () => {
+    const steps = podiumSteps([
+      {
+        ...row('A', 1),
+        name: 'Équipe 4',
+        number: 4,
+        players: ['Ana', 'Bob'],
+        hideName: true,
+      },
+    ]);
+
+    expect(steps[0].teams).toEqual([
+      { name: 'Équipe 4', number: 4, players: ['Ana', 'Bob'], hideName: true },
     ]);
   });
 

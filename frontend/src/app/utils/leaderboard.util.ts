@@ -7,6 +7,7 @@ import {
   LeaderboardColumn,
   LeaderboardItem,
   LeaderboardRow,
+  TeamIdentityView,
   LeaderboardTable,
   PodiumStep,
 } from 'src/app/models/leaderboard.model';
@@ -242,6 +243,11 @@ export function toClubLeaderboard(entries: TrainingClubLeaderboardEntryDto[]): L
   };
 }
 
+/** What a podium shows of a row: how its team is named, none of its statistics. */
+function identityOf(row: LeaderboardRow): TeamIdentityView {
+  return { name: row.name, players: row.players, number: row.number, hideName: row.hideName };
+}
+
 /**
  * Steps of the podium, in visual order (2, 1, 3). Tied rows stand on the same step, and the places
  * they take are skipped: two first ex aequo leave no second step.
@@ -252,14 +258,14 @@ export function podiumSteps(rows: LeaderboardRow[]): PodiumStep[] {
     const step = steps.get(entry.rank);
     if (step) {
       step.ids.push(entry.id);
-      step.names.push(entry.name);
+      step.teams.push(identityOf(entry));
     } else {
       steps.set(entry.rank, {
         rank: entry.rank,
         rankLabel: entry.rankLabel,
         place: entry.rank,
         ids: [entry.id],
-        names: [entry.name],
+        teams: [identityOf(entry)],
         summary: entry.summary,
       });
     }
@@ -279,8 +285,8 @@ export function podiumStepViews(
     key: step.ids.join('|'),
     place: step.place,
     rankLabel: step.rankLabel,
-    names: step.names.slice(0, PODIUM_MAX_NAMES),
-    hiddenCount: Math.max(0, step.names.length - PODIUM_MAX_NAMES),
+    teams: step.teams.slice(0, PODIUM_MAX_NAMES),
+    hiddenCount: Math.max(0, step.teams.length - PODIUM_MAX_NAMES),
     summary: step.summary,
     isHighlighted: !!highlightedId && step.ids.includes(highlightedId),
   }));

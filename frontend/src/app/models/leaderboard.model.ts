@@ -16,13 +16,8 @@ export interface LeaderboardCell {
   tone: LeaderboardTone;
 }
 
-/** One line of a leaderboard, whatever it ranks: tournament team, session player, club member. */
-export interface LeaderboardRow {
-  id: string;
-  /** Competition rank: tied rows share it and the next one skips (1, 1, 3). */
-  rank: number;
-  /** Rank as displayed: « 1= » when shared. */
-  rankLabel: string;
+/** How a team is named on a screen: its name, and what the display mode adds to or takes from it. */
+export interface TeamIdentityView {
   name: string;
   /** Player names under the team name; absent when they are not shown. */
   players?: string[];
@@ -30,6 +25,15 @@ export interface LeaderboardRow {
   number?: number;
   /** The name gives way to the players (and number) of the team. */
   hideName?: boolean;
+}
+
+/** One line of a leaderboard, whatever it ranks: tournament team, session player, club member. */
+export interface LeaderboardRow extends TeamIdentityView {
+  id: string;
+  /** Competition rank: tied rows share it and the next one skips (1, 1, 3). */
+  rank: number;
+  /** Rank as displayed: « 1= » when shared. */
+  rankLabel: string;
   /** One cell per column, in the order of the columns. */
   cells: LeaderboardCell[];
   /** The same statistics on a single line, for the podium (« 3 V · 39 · +21 »). */
@@ -62,6 +66,6 @@ export interface PodiumStep {
   /** 1, 2 or 3: the medal and the height of the step. */
   place: number;
   ids: string[];
-  names: string[];
+  teams: TeamIdentityView[];
   summary: string;
 }

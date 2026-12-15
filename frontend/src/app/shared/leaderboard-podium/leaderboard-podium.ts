@@ -1,13 +1,16 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { TeamIdentityView } from 'src/app/models/leaderboard.model';
+import { TeamNumberBadge } from '../team-number-badge/team-number-badge';
+import { TeamPlayers } from '../team-players/team-players';
 
 /** A podium step as displayed. */
 export interface PodiumStepView {
   key: string;
   place: number;
   rankLabel: string;
-  /** Names shown, one element each (one per line on mobile). */
-  names: string[];
-  /** Tied names beyond those shown (« +2 »); 0 when all are shown. */
+  /** Teams shown, one element each (one per line on mobile). */
+  teams: TeamIdentityView[];
+  /** Tied teams beyond those shown (« +2 »); 0 when all are shown. */
   hiddenCount: number;
   summary: string;
   isHighlighted: boolean;
@@ -19,6 +22,7 @@ export interface PodiumStepView {
  */
 @Component({
   selector: 'app-leaderboard-podium',
+  imports: [TeamNumberBadge, TeamPlayers],
   templateUrl: './leaderboard-podium.html',
   styleUrl: './leaderboard-podium.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
