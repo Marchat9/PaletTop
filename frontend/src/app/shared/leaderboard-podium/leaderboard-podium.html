@@ -7,8 +7,16 @@
     >
       <span class="medal" [attr.aria-label]="'Rang ' + step.rankLabel">{{ step.rankLabel }}</span>
       <strong class="podium-names">
-        @for (name of step.names; track $index) {
-          <span class="podium-name">{{ name }}</span>
+        @for (team of step.teams; track $index) {
+          <span class="podium-name">
+            @if (team.number; as number) {
+              <app-team-number-badge [number]="number" />
+            }
+            @if (!team.hideName) {
+              <span class="podium-team-name">{{ team.name }}</span>
+            }
+            <app-team-players [players]="team.players" />
+          </span>
         }
         @if (step.hiddenCount > 0) {
           <span class="podium-more">+{{ step.hiddenCount }}</span>

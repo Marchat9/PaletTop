@@ -173,12 +173,9 @@ export class SpectatorPageComponent {
   private readonly rankingItems = computed(() =>
     leaderboardItems(this.rankingTable().rows, this.showPodium()),
   );
-  /** Winner(s): the first rank, shared when tied. */
-  public readonly winner = computed(() =>
-    this.rankingTable()
-      .rows.filter((row) => row.rank === 1)
-      .map((row) => row.name)
-      .join(' · '),
+  /** Winner(s): the first rank, shared when tied, each named as the tournament displays its teams. */
+  public readonly winners = computed(() =>
+    this.rankingTable().rows.filter((row) => row.rank === 1),
   );
   public readonly winnerSummary = computed(
     () => this.rankingTable().rows.find((row) => row.rank === 1)?.summary ?? '',

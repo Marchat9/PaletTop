@@ -202,11 +202,10 @@ export class SpectatorTrainingPage {
     leaderboardItems(this.leaderboardTable().rows, this.showPodium()),
   );
   /** Best player(s) of the session: the first rank, shared when tied. */
-  public readonly winner = computed(() =>
+  public readonly winners = computed(() =>
     this.leaderboardTable()
       .rows.filter((row) => row.rank === 1)
-      .map((row) => row.name)
-      .join(' · '),
+      .map((row) => ({ name: row.name })),
   );
   public readonly winnerSummary = computed(
     () => this.leaderboardTable().rows.find((row) => row.rank === 1)?.summary ?? '',

@@ -22,6 +22,7 @@ import {
   SPECTATOR_PODIUM_STORAGE_KEY,
 } from 'src/app/store/app-config/app-config.selectors';
 import { selectTeamDisplay, selectTeamRosters } from 'src/app/store/roster/roster.selectors';
+import { TeamDisplayMode } from 'src/app/models/team-display.model';
 
 const TOURNAMENT = {
   id: 't-1',
@@ -231,6 +232,47 @@ describe('SpectatorPageComponent', () => {
         setLocalStorageData({ key: SPECTATOR_PODIUM_STORAGE_KEY, value: false }),
       );
     });
+  });
+});
+
+describe('SpectatorPageComponent winner of a finished tournament', () => {
+  const FINISHED = { ...TOURNAMENT, status: TournamentStatus.FINISHED };
+  const RANK = [{ ...RANKING[0], teamNumber: 4 }];
+  const rosters = new Map([['a', ['Ana Morel', 'Bob Petit']]]);
+
+  afterEach(() => TestBed.inject(MockStore).resetSelectors());
+
+  function banner(mode: TeamDisplayMode, podium: boolean): HTMLElement {
+    const { fixture, store } = setup(FINISHED, session('VALIDATED'), RANK, podium);
+    store.overrideSelector(selectTeamRosters, mode === 'name' ? new Map() : rosters);
+    store.overrideSelector(selectTeamDisplay, mode);
+    store.refreshState();
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it.each([
+    ['name', 'Les Fondus', false],
+    ['name_players', 'Les Fondus', false],
+    ['number_players', 'Ana Morel', true],
+    ['players', 'Ana Morel', false],
+  ] as const)('names the winner as the %s mode names a team', (mode, text, hasBadge) => {
+    const element = banner(mode, false);
+    const winner = element.querySelector('app-spectator-winner');
+
+    expect(winner?.textContent).toContain(text);
+    expect(winner?.textContent?.includes('Ana Morel')).toBe(mode !== 'name');
+    expect(!!winner?.querySelector('app-team-number-badge')).toBe(hasBadge);
+    if (mode === 'players' || mode === 'number_players') {
+      expect(winner?.textContent).not.toContain('Les Fondus');
+    }
+  });
+
+  it('applies the mode to the podium too', () => {
+    const element = banner('players', true);
+
+    expect(element.querySelector('.podium .podium-name')?.textContent).toContain('Ana Morel');
+    expect(element.querySelector('.podium .podium-team-name')).toBeNull();
   });
 });
 

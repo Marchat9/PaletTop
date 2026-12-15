@@ -1,5 +1,17 @@
 <section class="winner">
   <span class="panel-label">{{ label() }}</span>
-  <strong class="winner-name">{{ name() }}</strong>
+  <div class="winner-names">
+    @for (winner of winners(); track $index) {
+      <strong class="winner-name" [class.players-only]="winner.hideName">
+        @if (winner.number; as number) {
+          <app-team-number-badge [number]="number" />
+        }
+        @if (!winner.hideName) {
+          <span class="winner-team">{{ winner.name }}</span>
+        }
+        <app-team-players [players]="winner.players" />
+      </strong>
+    }
+  </div>
   <span class="winner-summary">{{ summary() }}</span>
 </section>
