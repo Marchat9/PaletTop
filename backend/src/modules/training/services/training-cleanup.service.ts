@@ -7,6 +7,7 @@ import { registerIdleCron, rescheduleIdleCron } from 'src/utils/register-idle-cr
 import { TrainingCleanupConfig } from 'src/config/training-cleanup.config';
 import { AppSettingKey } from 'src/enum/app-setting.enum';
 import { AppSettingsService } from 'src/modules/app-settings/app-settings.service';
+import { errorMessage } from 'src/utils/error-message.util';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 
 const JOB_NAME = 'training-session-cleanup';
@@ -55,6 +56,19 @@ export class TrainingCleanupService implements OnModuleInit, OnModuleDestroy {
 
     /** Deletes the sessions closed for a while without any participant or without any round. */
     async runCleanup(): Promise<void> {
+        try {
+            await this.deleteEmptySessions();
+        } catch (error) {
+            this.notifications.publish({
+                type: NotificationEventType.CLEANUP_FAILED,
+                scope: 'training_sessions',
+                message: errorMessage(error),
+            });
+            throw error;
+        }
+    }
+
+    private async deleteEmptySessions(): Promise<void> {
         const config = await this.appSettingsService.get(AppSettingKey.TRAINING_CLEANUP);
         const empty = await this.trainingSessionRepo.findClosedWithoutParticipantOrRound(
             config.retentionDays,
@@ -66,12 +80,12 @@ export class TrainingCleanupService implements OnModuleInit, OnModuleDestroy {
         for (const line of lines) {
             this.logger.log(line);
         }
-        if (empty.length) {
-            this.notifications.publish({
-                type: NotificationEventType.CLEANUP_DELETED,
-                scope: 'training_sessions',
-                lines,
-            });
-        }
+        this.notifications.publish({
+            type: empty.length
+                ? NotificationEventType.CLEANUP_DELETED
+                : NotificationEventType.CLEANUP_NOTHING,
+            scope: 'training_sessions',
+            lines,
+        });
     }
 }

@@ -36,7 +36,7 @@ describe('tournamentCleanupLogLines', () => {
                 detail: completedDetail,
             },
             {
-                rule: 'Brouillon de plus de 7 j prévu dans plus de 365 j ou avant sa création',
+                rule: 'Brouillon créé il y a plus de 7 j, dont la date prévue est dans plus de 365 j ou antérieure à sa création',
                 tournaments: [
                     tournament({
                         name: 'Test',
@@ -53,7 +53,7 @@ describe('tournamentCleanupLogLines', () => {
         expect(lines).toEqual([
             'Nettoyage des tournois : 2 tournoi(s) supprimé(s)',
             '  Terminé depuis plus de 7 j · Open de Vertou (VERTOU24) du dim. 08/11/2026, terminé le 08/11/2026',
-            '  Brouillon de plus de 7 j prévu dans plus de 365 j ou avant sa création · Test (ABC) prévu le 01/01/2030, créé le 05/11/2026',
+            '  Brouillon créé il y a plus de 7 j, dont la date prévue est dans plus de 365 j ou antérieure à sa création · Test (ABC) prévu le 01/01/2030, créé le 05/11/2026',
         ]);
     });
 

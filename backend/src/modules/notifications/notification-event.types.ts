@@ -11,6 +11,9 @@ export enum NotificationEventType {
     SUPER_ADMIN_LOGIN = 'super_admin_login',
     BACKEND_STARTED = 'backend_started',
     CLEANUP_DELETED = 'cleanup_deleted',
+    CLEANUP_NOTHING = 'cleanup_nothing',
+    /** Never switchable: a job that stops working must not stay silent. */
+    CLEANUP_FAILED = 'cleanup_failed',
     ENTITY_DELETED = 'entity_deleted',
     ADMIN_PASSWORD_CHANGED = 'admin_password_changed',
     /** Never switchable: the database, where the switches are, may be the thing that failed. */
@@ -28,6 +31,7 @@ export const TOGGLEABLE_NOTIFICATION_TYPES = [
     NotificationEventType.TRAINING_SESSION_CREATED,
     NotificationEventType.BACKEND_STARTED,
     NotificationEventType.CLEANUP_DELETED,
+    NotificationEventType.CLEANUP_NOTHING,
     NotificationEventType.ENTITY_DELETED,
     NotificationEventType.ADMIN_PASSWORD_CHANGED,
 ] as const;
@@ -111,13 +115,20 @@ export interface BackendStartedEvent extends NotificationEventBase {
     lastMigration: string | null;
 }
 
-export type CleanupScope = 'tournaments' | 'training_sessions';
+export type CleanupScope = 'tournaments' | 'training_sessions' | 'training_auto_close';
 
-export interface CleanupDeletedEvent extends NotificationEventBase {
-    type: NotificationEventType.CLEANUP_DELETED;
+/** One run of an automatic job: whether it deleted or closed something, or found nothing to do. */
+export interface CleanupRunEvent extends NotificationEventBase {
+    type: NotificationEventType.CLEANUP_DELETED | NotificationEventType.CLEANUP_NOTHING;
     scope: CleanupScope;
-    /** The lines the job logs: the sum-up, then what was deleted and why. */
+    /** The lines the job logs: the sum-up, then what was concerned and why. */
     lines: string[];
+}
+
+export interface CleanupFailedEvent extends NotificationEventBase {
+    type: NotificationEventType.CLEANUP_FAILED;
+    scope: CleanupScope;
+    message: string;
 }
 
 export type AdminEntity = 'tournament' | 'training';
@@ -156,7 +167,8 @@ export type NotificationEvent =
     | TrainingSessionCreatedEvent
     | SuperAdminLoginEvent
     | BackendStartedEvent
-    | CleanupDeletedEvent
+    | CleanupRunEvent
+    | CleanupFailedEvent
     | EntityDeletedEvent
     | AdminPasswordChangedEvent
     | StartupFailedEvent

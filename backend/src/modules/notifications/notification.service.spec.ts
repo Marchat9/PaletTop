@@ -22,10 +22,11 @@ const MINUTE = 60 * 1000;
 interface Harness {
     service: NotificationService;
     send: ReturnType<typeof vi.fn<(text: string) => Promise<void>>>;
+    settings: { get: ReturnType<typeof vi.fn> };
     setSwitches(switches: NotificationSwitches): void;
 }
 
-function build(options: { enabled?: boolean } = {}): Harness {
+function build(options: { enabled?: boolean; switchReadMs?: number } = {}): Harness {
     let switches = defaultNotificationSwitches();
     const send = vi.fn<(text: string) => Promise<void>>().mockResolvedValue(undefined);
     const channel: NotificationChannel = {
@@ -34,12 +35,24 @@ function build(options: { enabled?: boolean } = {}): Harness {
         send,
     };
     const settings = {
-        get: vi.fn(() => Promise.resolve(switches)),
-    } as unknown as AppSettingsService;
-    const service = new NotificationService(settings, [channel], DEFAULT_NOTIFICATION_POLICIES);
+        get: vi.fn(
+            () =>
+                new Promise((resolve) => {
+                    if (options.switchReadMs)
+                        setTimeout(() => resolve(switches), options.switchReadMs);
+                    else resolve(switches);
+                }),
+        ),
+    };
+    const service = new NotificationService(
+        settings as unknown as AppSettingsService,
+        [channel],
+        DEFAULT_NOTIFICATION_POLICIES,
+    );
     return {
         service,
         send,
+        settings,
         setSwitches: (next) => {
             switches = next;
         },
@@ -104,6 +117,33 @@ describe('NotificationService', () => {
         it('sends the event to the enabled channels', async () => {
             const { service, send } = build();
             service.publish(started());
+            await vi.advanceTimersByTimeAsync(0);
+            expect(send).toHaveBeenCalledTimes(1);
+        });
+
+        it('sends the events in the order they were published, a slow switch read included', async () => {
+            const { service, send } = build({ switchReadMs: 50 });
+            service.publish(started());
+            service.publish({
+                type: NotificationEventType.CLEANUP_FAILED,
+                scope: 'tournaments',
+                message: 'boom',
+            });
+            service.publish(completed());
+            await vi.advanceTimersByTimeAsync(500);
+            expect(send).toHaveBeenCalledTimes(3);
+            const texts = send.mock.calls.map(([text]) => text);
+            expect(texts[1]).toContain('Échec');
+            expect(texts[0]).not.toContain('Échec');
+            expect(texts[2]).not.toContain('Échec');
+            expect(texts[0]).not.toBe(texts[2]);
+        });
+
+        it('keeps sending after a decision failed', async () => {
+            const { service, send, settings } = build();
+            settings.get.mockRejectedValueOnce(new Error('db down'));
+            service.publish(started());
+            service.publish(completed());
             await vi.advanceTimersByTimeAsync(0);
             expect(send).toHaveBeenCalledTimes(1);
         });

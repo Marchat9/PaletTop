@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { AppSettingKey } from 'src/enum/app-setting.enum';
 import { AppSettingsService } from 'src/modules/app-settings/app-settings.service';
+import { errorMessage } from 'src/utils/error-message.util';
 import { NOTIFICATION_CHANNELS, NotificationChannel } from './notification-channel';
 import {
     NotificationEvent,
@@ -46,6 +47,8 @@ export class NotificationService implements OnModuleDestroy {
     private readonly logger = new Logger(NotificationService.name);
     private readonly pending = new Map<string, PendingEvent>();
     private readonly bursts = new Map<string, BurstState>();
+    /** Chains the decisions, so that a message reading its switch cannot be overtaken. */
+    private decisions: Promise<unknown> = Promise.resolve();
 
     constructor(
         private readonly settings: AppSettingsService,
@@ -64,7 +67,7 @@ export class NotificationService implements OnModuleDestroy {
                 void this.deliver(event);
             }
         } catch (error) {
-            this.logger.error(`Notification « ${event.type} » ignorée : ${describeError(error)}`);
+            this.logger.error(`Notification « ${event.type} » ignorée : ${errorMessage(error)}`);
         }
     }
 
@@ -98,12 +101,21 @@ export class NotificationService implements OnModuleDestroy {
 
     private async deliver(event: NotificationEvent): Promise<void> {
         try {
-            if (!(await this.isSwitchedOn(event.type))) return;
-            const text = this.applyBurstProtection(event);
+            // Reading a switch takes a query: without the chain, an event that has none to read
+            // would be sent before the ones published earlier.
+            const decided = this.decisions.then(() => this.decide(event));
+            this.decisions = decided.catch(() => null);
+            const text = await decided;
             if (text) await this.send(text);
         } catch (error) {
-            this.logger.error(`Notification « ${event.type} » ignorée : ${describeError(error)}`);
+            this.logger.error(`Notification « ${event.type} » ignorée : ${errorMessage(error)}`);
         }
+    }
+
+    /** The text to send, or null when a switch is off or the event is held back as part of a burst. */
+    private async decide(event: NotificationEvent): Promise<string | null> {
+        if (!(await this.isSwitchedOn(event.type))) return null;
+        return this.applyBurstProtection(event);
     }
 
     private async isSwitchedOn(type: NotificationEventType): Promise<boolean> {
@@ -164,13 +176,9 @@ export class NotificationService implements OnModuleDestroy {
         results.forEach((result, index) => {
             if (result.status === 'rejected') {
                 this.logger.error(
-                    `Envoi par « ${enabled[index].name} » en échec : ${describeError(result.reason)}`,
+                    `Envoi par « ${enabled[index].name} » en échec : ${errorMessage(result.reason)}`,
                 );
             }
         });
     }
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }

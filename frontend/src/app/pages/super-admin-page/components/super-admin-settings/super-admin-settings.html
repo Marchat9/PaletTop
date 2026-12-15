@@ -198,6 +198,7 @@
           <div class="setting-rule">
             <app-switch
               [label]="rule.label"
+              [description]="rule.description"
               [disabled]="!cleanup.enabled"
               [checked]="rule.rule.enabled"
               (checkedChange)="onTournamentCleanupRuleChange(rule.name, { enabled: $event })"
@@ -217,7 +218,7 @@
             @if (rule.maxFutureDays !== null) {
               <div class="setting-field">
                 <label class="setting-label" for="cleanup-draft-max-future">
-                  Date prévue au-delà de (jours)
+                  Date prévue dans plus de (jours)
                 </label>
                 <app-input-number
                   id="cleanup-draft-max-future"

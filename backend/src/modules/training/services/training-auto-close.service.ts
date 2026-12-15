@@ -1,4 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { NotificationService } from 'src/modules/notifications/notification.service';
+import { errorMessage } from 'src/utils/error-message.util';
 import { Transactional } from 'typeorm-transactional';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { Subscription } from 'rxjs';
@@ -33,6 +36,7 @@ export class TrainingAutoCloseService implements OnModuleInit, OnModuleDestroy {
         private readonly trainingRealtimeGateway: TrainingRealtimeGateway,
         private readonly trainingRoundRepo: TrainingRoundRepository,
         private readonly clubRankingCache: TrainingClubRankingCache,
+        private readonly notifications: NotificationService,
     ) {}
 
     async onModuleInit(): Promise<void> {
@@ -65,10 +69,20 @@ export class TrainingAutoCloseService implements OnModuleInit, OnModuleDestroy {
     }
 
     async runAutoClose(): Promise<void> {
+        try {
+            await this.closeIdleSessions();
+        } catch (error) {
+            this.notifyFailure(errorMessage(error));
+            throw error;
+        }
+    }
+
+    private async closeIdleSessions(): Promise<void> {
         const config = await this.appSettingsService.get(AppSettingKey.TRAINING_AUTO_CLOSE);
         const expired = await this.trainingSessionRepo.findExpiredOpen(config.idleHours);
 
         const outcomes: AutoCloseOutcome[] = [];
+        const failures: string[] = [];
         for (const session of expired) {
             try {
                 outcomes.push(await this.closeIdleSession(session));
@@ -76,15 +90,28 @@ export class TrainingAutoCloseService implements OnModuleInit, OnModuleDestroy {
                 // Rolled back alone: the other sessions are still closed, this one is retried on
                 // the next run.
                 this.logger.error(`Auto-close failed for ${sessionLogLabel(session)}`, error);
+                failures.push(`${sessionLogLabel(session)} : ${errorMessage(error)}`);
             }
         }
-        for (const line of autoCloseLogLines(outcomes, config.idleHours)) {
+        const lines = autoCloseLogLines(outcomes, config.idleHours);
+        for (const line of lines) {
             this.logger.log(line);
         }
 
         const closable = outcomes
             .filter((outcome) => outcome.kind !== 'leftOpen')
             .map((outcome) => outcome.session);
+        // With nothing but failures, the sum-up would read « aucune séance à clôturer ».
+        if (outcomes.length || !failures.length) {
+            this.notifications.publish({
+                type: closable.length
+                    ? NotificationEventType.CLEANUP_DELETED
+                    : NotificationEventType.CLEANUP_NOTHING,
+                scope: 'training_auto_close',
+                lines,
+            });
+        }
+        if (failures.length) this.notifyFailure(failures.join('\n'));
         if (!closable.length) return;
         for (const session of closable) {
             this.clubRankingCache.invalidate(session.training?.id);
@@ -96,6 +123,14 @@ export class TrainingAutoCloseService implements OnModuleInit, OnModuleDestroy {
         for (const session of reloaded) {
             this.trainingRealtimeGateway.emitSessionUpdatedFrom(session);
         }
+    }
+
+    private notifyFailure(message: string): void {
+        this.notifications.publish({
+            type: NotificationEventType.CLEANUP_FAILED,
+            scope: 'training_auto_close',
+            message,
+        });
     }
 
     /**
