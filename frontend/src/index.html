@@ -2,14 +2,38 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8" />
-    <title>PaletTop | L'art du Palet</title>
+    <!-- Saved theme applied before the first paint: the prerendered home is written in the default
+         one and would otherwise show it until the app has started. Same key as AppConfigEffects. -->
+    <script>
+      try {
+        var theme = localStorage.getItem('app-theme');
+        if (theme) {
+          document.documentElement.setAttribute('data-theme', theme);
+        }
+      } catch (e) {
+        // Storage blocked by the browser: the default theme stays.
+      }
+    </script>
+    <title>Tournoi de palet gratuit en ligne et suivi club | PaletTop</title>
     <base href="/" />
     <meta
       name="description"
-      content="PaletTop : créez et gérez vos tournois et entraînements de palet."
+      content="Application gratuite pour organiser un concours de palet : poules, scores et classement en direct, entraînements de club. Dons acceptés."
     />
+    <meta property="og:type" content="website" />
     <meta property="og:site_name" content="PaletTop" />
-    <meta property="og:title" content="PaletTop" />
+    <meta
+      property="og:title"
+      content="Tournoi de palet gratuit en ligne et suivi club | PaletTop"
+    />
+    <meta
+      property="og:description"
+      content="Organisez un concours de palet et suivez les entraînements de votre club. Gratuit, dons acceptés."
+    />
+    <meta property="og:image" content="${SITE_URL}/assets/images/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script src="assets/env.js"></script>
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -22,11 +46,17 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;700;900&family=Manrope:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;700;900&family=Manrope:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- The icon fonts only hold the icons listed in icon_names (sorted): the full ones weigh
+         2.6 MB. An icon missing from the list shows up as its name in plain text. -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=abc,account_circle_off,account_tree,add,add_box,add_circle,add_moderator,admin_panel_settings,airline_seat_recline_normal,all_inclusive,android,arrow_back,badge,balance,bar_chart,block,bug_report,calculate,calendar_month,cancel,celebration,check,check_box,check_box_outline_blank,check_circle,chevron_right,chips,close,code,crown,csv,dark_mode,delete,description,diversity_3,done,done_all,download,draft,draw,duo,edit,edit_note,email,emoji_events,emoji_people,error,event,event_available,event_busy,event_repeat,expand_less,expand_more,explore,eyebrow,favorite,filter,filter_list,flag,folder_open,format_list_numbered,function,group,group_add,group_remove,groups,handshake,help,highlight,history,home,host,hourglass_empty,hourglass_top,how_to_reg,image,info,insights,install_desktop,install_mobile,ios,ios_share,keep,key,keyboard_arrow_down,keyboard_arrow_up,label,launch,leaderboard,light,light_mode,link,list,list_alt,local_fire_department,location_city,lock,lock_clock,login,mail,menu,merge,message,military_tech,mode,more_vert,my_location,note,notes,notifications,notifications_active,notifications_off,open_in_new,overview,password,pattern,pending,pending_actions,people,person,person_add,person_off,person_remove,picture_as_pdf,play_arrow,play_circle,podium,preview,privacy,progress_activity,public,query_stats,radio,radio_button_unchecked,refresh,remove,replay,resize,restart_alt,restore,route,rule,save,schedule,school,score,scoreboard,search,send,settings,share,shield,shield_person,show_chart,shuffle,simulation,skeleton,skip_next,social_leaderboard,source,sports,sports_esports,sports_handball,sports_kabaddi,sports_score,stadium,start,step,steps,strategy,swap_horiz,swap_vert,swipe,switch,swords,sync,system_update,tab,table,table_restaurant,table_view,tabs,tag,target,timer,title,toolbar,tour,tune,undo,upload_file,uppercase,verified,visibility,visibility_off,volunteer_activism,warning,waving_hand,window,workspace_premium&display=swap"
       rel="stylesheet"
     />
     <link
-      href="https://fonts.googleapis.com/css2?family=Epilogue:wght@400;700;900&family=Manrope:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&icon_names=abc,account_circle_off,account_tree,add,add_box,add_circle,add_moderator,admin_panel_settings,airline_seat_recline_normal,all_inclusive,android,arrow_back,badge,balance,bar_chart,block,bug_report,calculate,calendar_month,cancel,celebration,check,check_box,check_box_outline_blank,check_circle,chevron_right,chips,close,code,crown,csv,dark_mode,delete,description,diversity_3,done,done_all,download,draft,draw,duo,edit,edit_note,email,emoji_events,emoji_people,error,event,event_available,event_busy,event_repeat,expand_less,expand_more,explore,eyebrow,favorite,filter,filter_list,flag,folder_open,format_list_numbered,function,group,group_add,group_remove,groups,handshake,help,highlight,history,home,host,hourglass_empty,hourglass_top,how_to_reg,image,info,insights,install_desktop,install_mobile,ios,ios_share,keep,key,keyboard_arrow_down,keyboard_arrow_up,label,launch,leaderboard,light,light_mode,link,list,list_alt,local_fire_department,location_city,lock,lock_clock,login,mail,menu,merge,message,military_tech,mode,more_vert,my_location,note,notes,notifications,notifications_active,notifications_off,open_in_new,overview,password,pattern,pending,pending_actions,people,person,person_add,person_off,person_remove,picture_as_pdf,play_arrow,play_circle,podium,preview,privacy,progress_activity,public,query_stats,radio,radio_button_unchecked,refresh,remove,replay,resize,restart_alt,restore,route,rule,save,schedule,school,score,scoreboard,search,send,settings,share,shield,shield_person,show_chart,shuffle,simulation,skeleton,skip_next,social_leaderboard,source,sports,sports_esports,sports_handball,sports_kabaddi,sports_score,stadium,start,step,steps,strategy,swap_horiz,swap_vert,swipe,switch,swords,sync,system_update,tab,table,table_restaurant,table_view,tabs,tag,target,timer,title,toolbar,tour,tune,undo,upload_file,uppercase,verified,visibility,visibility_off,volunteer_activism,warning,waving_hand,window,workspace_premium&display=swap"
       rel="stylesheet"
     />
 
@@ -39,6 +69,19 @@
         "name": "PaletTop",
         "alternateName": "Palet Top",
         "url": "${SITE_URL}/"
+      }
+    </script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "PaletTop",
+        "applicationCategory": "SportsApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "fr",
+        "description": "Application gratuite de gestion de tournois de palet et de suivi des entraînements de club.",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
       }
     </script>
     <script>

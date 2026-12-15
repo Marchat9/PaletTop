@@ -3,6 +3,7 @@ import { Injectable, signal } from '@angular/core';
 @Injectable({ providedIn: 'root' })
 export class IconFontService {
   public readonly loaded = signal(false);
+  public readonly fallbackEnabled: boolean = true;
 
   constructor() {
     if (!('fonts' in document)) {

@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { DOCUMENT, inject, Injectable } from '@angular/core';
 import { Subject } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
@@ -7,15 +7,13 @@ export class AppVisibilityService {
   readonly resumed$ = this.resumed.asObservable();
 
   constructor() {
-    if (typeof window === 'undefined') {
-      return;
-    }
-
+    const document = inject(DOCUMENT);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         this.resumed.next();
       }
     });
-    window.addEventListener('online', () => this.resumed.next());
+    // No window at build time.
+    document.defaultView?.addEventListener('online', () => this.resumed.next());
   }
 }

@@ -5,6 +5,7 @@ import {
   Component,
   DestroyRef,
   Signal,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -107,7 +108,8 @@ export class Navigation {
   );
 
   readonly currentRoute = signal('');
-  readonly isMobile = signal(false);
+  /** Unknown until the browser has measured the window: both menus are drawn, CSS shows one. */
+  readonly isMobile = signal<boolean | null>(null);
 
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
@@ -135,7 +137,8 @@ export class Navigation {
         this.currentRoute.set(this.router.url);
       });
 
-    if (typeof window !== 'undefined') {
+    // Runs in the browser only.
+    afterNextRender(() => {
       const setMode = () => {
         this.isMobile.set(window.innerWidth < this.mobileBpPx);
       };
@@ -143,7 +146,7 @@ export class Navigation {
       setMode();
       window.addEventListener('resize', setMode);
       this.destroyRef.onDestroy(() => window.removeEventListener('resize', setMode));
-    }
+    });
   }
 
   /**
@@ -156,7 +159,7 @@ export class Navigation {
       return;
     }
 
-    const isMobile = this.isMobile();
+    const isMobile = this.isMobile() === true;
     const positionStrategy = isMobile
       ? // The clearance above the navigation bar comes from the position, not from a padding: the
         // panel would otherwise cover the bar without showing anything there, and would swallow

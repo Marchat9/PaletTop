@@ -32,6 +32,11 @@ export class App {
   private readonly appVisibility = inject(AppVisibilityService);
 
   constructor() {
+    // Prerendering at build time stops here. NgRx effects are already left out of it: this covers
+    // the rest of the startup (direct calls, timers, browser APIs).
+    if (typeof window === 'undefined') {
+      return;
+    }
     // Public settings (e.g. score calculations offered per mode) are read by several pages.
     this.store.dispatch(loadPublicSettings());
     this.watchAppVersion();

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { HOME_TITLE } from './app-title-strategy';
 import { superAdminConnectedGuard } from './guards/super-admin-connected.guard';
 import { trainingAdminGuard } from './guards/training-admin.guard';
 import { unsavedChangesGuard } from './guards/unsaved-configuration.guard';
@@ -148,6 +149,7 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'accueil' },
   {
     path: 'accueil',
+    title: HOME_TITLE,
     loadComponent: () => import('./pages/home-page/home-page').then((m) => m.HomePageComponent),
   },
 
@@ -157,6 +159,7 @@ export const routes: Routes = [
 
   {
     path: 'friendly-match',
+    title: 'Compter les points au palet | PaletTop',
     loadComponent: () =>
       import('./pages/friendly-match-page/friendly-match-page').then(
         (m) => m.FriendlyMatchPageComponent,

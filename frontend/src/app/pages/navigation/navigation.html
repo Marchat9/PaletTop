@@ -3,7 +3,7 @@
     [title]="appName"
     [links]="navItems"
     [activeKey]="activeNavKey()"
-    [showLinks]="!isMobile()"
+    [showLinks]="isMobile() !== true"
     [theme]="theme()"
     [notificationBadge]="notificationBadge()"
     [burgerMenuItem]="burgerMenuItem()"
@@ -13,14 +13,14 @@
     (itemSelected)="onNavItemSelected($event)"
   />
 
-  <main class="nav-main" [class.nav-main--mobile]="isMobile()">
+  <main class="nav-main">
     <router-outlet />
   </main>
 
   <app-bottom-nav
     [items]="navItems"
     [activeKey]="activeNavKey()"
-    [visible]="isMobile()"
+    [visible]="isMobile() !== false"
     (itemSelected)="onNavItemSelected($event)"
   />
 </div>

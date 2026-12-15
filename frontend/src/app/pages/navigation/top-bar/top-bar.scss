@@ -65,6 +65,11 @@
     @media (width < 1024px) {
       gap: 0.9rem;
     }
+
+    // Before the app starts; then the template removes it (`limitMobileSizePx`).
+    @media (width < 768px) {
+      display: none;
+    }
   }
 
   .actions {

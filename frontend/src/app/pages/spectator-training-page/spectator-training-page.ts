@@ -217,7 +217,7 @@ export class SpectatorTrainingPage {
       .map((participant) => participant.name)
       .sort((a, b) => a.localeCompare(b, 'fr', { numeric: true, sensitivity: 'base' })),
   );
-  public readonly spectatorUrl = signal(typeof window === 'undefined' ? '' : window.location.href);
+  public readonly spectatorUrl = signal(window.location.href);
 
   // ======= Automatic pagination (desktop) =======
   public readonly matchPageSize = signal(6);
@@ -286,12 +286,10 @@ export class SpectatorTrainingPage {
 
     this.destroyRef.onDestroy(() => this.store.dispatch(leaveTrainingSession()));
 
-    if (typeof window !== 'undefined') {
-      const setMode = () => this.isMobile.set(window.innerWidth < environment.limitMobileSizePx);
-      setMode();
-      window.addEventListener('resize', setMode);
-      this.destroyRef.onDestroy(() => window.removeEventListener('resize', setMode));
-    }
+    const setMode = () => this.isMobile.set(window.innerWidth < environment.limitMobileSizePx);
+    setMode();
+    window.addEventListener('resize', setMode);
+    this.destroyRef.onDestroy(() => window.removeEventListener('resize', setMode));
   }
 
   public togglePodium(show: boolean): void {

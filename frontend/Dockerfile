@@ -37,6 +37,9 @@ FROM nginxinc/nginx-unprivileged:alpine AS production
 # unprivileged nginx user (uid 101).
 USER root
 RUN apk add --no-cache tzdata
+# The welcome page of the base image: the build has no index.html to overwrite it, so it would be
+# served at /index.html, and being root-owned it would fail the startup script.
+RUN rm -rf /usr/share/nginx/html/*
 USER 101
 
 COPY --from=build --chown=nginx:nginx /app/dist/PaletTop/browser /usr/share/nginx/html

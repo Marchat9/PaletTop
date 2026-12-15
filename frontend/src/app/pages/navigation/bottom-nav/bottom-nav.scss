@@ -12,6 +12,11 @@
   background: var(--color-surface);
   border-top: 1px solid rgb(80 69 56 / 30%);
 
+  // Before the app starts; then the template removes it (`limitMobileSizePx`).
+  @media (width >= 768px) {
+    display: none;
+  }
+
   @media (width < 360px) {
     gap: 2px;
     padding: 0.25rem 0.2rem 0.5rem;

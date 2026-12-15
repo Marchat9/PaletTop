@@ -21,6 +21,9 @@ export class Icon {
 
   private readonly iconFont = inject(IconFontService);
   public readonly loaded = this.iconFont.loaded;
+  public readonly fallbackGlyph = computed(() =>
+    this.iconFont.fallbackEnabled ? this.fallback() : '',
+  );
 
   public readonly fontClass = computed(() =>
     this.variant() === 'rounded' ? 'material-symbols-rounded' : 'material-symbols-outlined',
