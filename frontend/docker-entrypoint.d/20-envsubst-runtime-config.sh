@@ -10,7 +10,7 @@ envsubst '${API_BASE_URL}' < "$HTML_DIR/assets/env.js" > /tmp/env.js
 mv /tmp/env.js "$HTML_DIR/assets/env.js"
 
 # Public URL of the site (ex: https://palettop.fr), written into the pages for the crawlers.
-# Unset, the share image tags (the image needs an absolute URL) are removed and the JSON-LD url falls back
+# Unset, the share image and card tags (the image needs an absolute URL) are removed and the JSON-LD url falls back
 # to window.location.origin at runtime.
 # Files are rewritten in place (cat >), not renamed: the nginx user owns them but not their
 # root-owned folder, where it cannot create or rename a file.
@@ -25,7 +25,7 @@ for page in index.csr.html accueil/index.html; do
             sed -i "s#</head>#<link rel=\"canonical\" href=\"${SITE_URL}/accueil\"></head>#" /tmp/page.html
         fi
     else
-        sed '/property="og:image/d' "$HTML_DIR/$page" > /tmp/page.html
+        sed -e '/property="og:image/d' -e '/name="twitter:card"/d' "$HTML_DIR/$page" > /tmp/page.html
     fi
     cat /tmp/page.html > "$HTML_DIR/$page"
 
