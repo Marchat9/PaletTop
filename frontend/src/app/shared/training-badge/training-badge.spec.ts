@@ -1,3 +1,5 @@
+import { By } from '@angular/platform-browser';
+import { MatTooltip } from '@angular/material/tooltip';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { TrainingBadgeDto } from 'src/app/store/training/training.models';
@@ -14,6 +16,20 @@ function setup(badge: TrainingBadgeDto, variant: 'mini' | 'full' = 'full') {
   fixture.componentRef.setInput('variant', variant);
   fixture.detectChanges();
   return fixture.nativeElement as HTMLElement;
+}
+
+function tooltipOf(badge: TrainingBadgeDto, variant: 'mini' | 'full', selector: string) {
+  const fixture = TestBed.createComponent(TrainingBadge);
+  fixture.componentRef.setInput('badge', badge);
+  fixture.componentRef.setInput('variant', variant);
+  fixture.detectChanges();
+  const debug = fixture.debugElement.query(By.css(selector));
+  const directive = fixture.debugElement.query(By.directive(MatTooltip));
+  return {
+    element: debug.nativeElement as HTMLElement,
+    directive,
+    tooltip: directive?.injector.get(MatTooltip),
+  };
 }
 
 describe('TrainingBadge', () => {
@@ -51,6 +67,28 @@ describe('TrainingBadge', () => {
     expect(mini.classList).toContain('bronze');
     expect(mini.getAttribute('aria-label')).toBe('En feu · bronze');
     expect(element.querySelector('.name')).toBeNull();
+  });
+
+  it('binds the tooltip to the medal in mini, focusable and without a native title', () => {
+    const badge: TrainingBadgeDto = { key: 'streak', tier: 0, value: 3, next: 5 };
+    const { element, directive, tooltip } = tooltipOf(badge, 'mini', '.mini');
+
+    expect(directive.nativeElement).toBe(element);
+    expect(tooltip.message).toBe(trainingBadgeTooltip(badge));
+    expect(tooltip.tooltipClass).toBe('training-badge-tooltip');
+    expect(element.getAttribute('tabindex')).toBe('0');
+    expect(element.getAttribute('aria-label')).toBe('En feu · bronze');
+    expect(element.hasAttribute('title')).toBe(false);
+  });
+
+  it('binds the tooltip to the badge in full, and says what unlocks a locked one', () => {
+    const badge: TrainingBadgeDto = { key: 'unbeaten', tier: -1, value: 0, next: 1 };
+    const { element, directive, tooltip } = tooltipOf(badge, 'full', '.badge');
+
+    expect(directive.nativeElement).toBe(element);
+    expect(tooltip.message).toBe(trainingBadgeTooltip(badge));
+    expect(tooltip.message.startsWith('Invaincu · À débloquer')).toBe(true);
+    expect(element.getAttribute('tabindex')).toBe('0');
   });
 });
 

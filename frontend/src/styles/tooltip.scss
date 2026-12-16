@@ -1,0 +1,8 @@
+// Badge tooltip: several lines (name, rule, progress), so it must wrap and keep its line breaks.
+.mat-mdc-tooltip.training-badge-tooltip {
+  .mdc-tooltip__surface {
+    white-space: pre-line;
+    text-align: left;
+    max-width: min(20rem, 90vw);
+  }
+}

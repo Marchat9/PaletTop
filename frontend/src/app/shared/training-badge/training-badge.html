@@ -4,12 +4,22 @@
     [class]="tier().className"
     role="img"
     [attr.aria-label]="ariaLabel()"
-    [attr.title]="ariaLabel()"
+    tabindex="0"
+    [matTooltip]="tooltip()"
+    matTooltipClass="training-badge-tooltip"
   >
     <app-icon [name]="definition().icon" iconClass="medal-icon" [ariaHidden]="true" />
   </span>
 } @else {
-  <div class="badge" [class]="tier().className" role="group" [attr.aria-label]="ariaLabel()">
+  <div
+    class="badge"
+    [class]="tier().className"
+    role="group"
+    [attr.aria-label]="ariaLabel()"
+    tabindex="0"
+    [matTooltip]="tooltip()"
+    matTooltipClass="training-badge-tooltip"
+  >
     <span class="medal">
       <app-icon [name]="definition().icon" iconClass="medal-icon" [ariaHidden]="true" />
       @if (tier().level; as level) {

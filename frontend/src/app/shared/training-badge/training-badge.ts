@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { MatTooltip } from '@angular/material/tooltip';
 import {
   TrainingBadgeDto,
   TrainingBadgeKey,
@@ -117,7 +118,7 @@ export function trainingBadgeTooltip(badge: TrainingBadgeDto): string {
  */
 @Component({
   selector: 'app-training-badge',
-  imports: [Icon],
+  imports: [Icon, MatTooltip],
   templateUrl: './training-badge.html',
   styleUrl: './training-badge.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
