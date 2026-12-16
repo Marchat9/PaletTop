@@ -39,7 +39,7 @@ describe('TrainingBadge', () => {
     expect(element.querySelector('.badge')?.classList).toContain('silver');
     expect(element.querySelector('.name')?.textContent?.trim()).toBe('Duo de choc');
     expect(element.querySelector('.description')?.textContent?.trim()).toBe(
-      'Victoires avec ton partenaire le plus fréquent',
+      'Victoires avec le partenaire le plus gagnant',
     );
     expect(element.querySelector('.level')?.textContent?.trim()).toBe('II');
     expect(element.querySelector('.progress')?.textContent?.trim()).toBe('5 / 10');
@@ -108,7 +108,7 @@ describe('trainingBadgeTooltip', () => {
     expect(trainingBadgeTooltip({ key: 'streak', tier: 1, value: 6, next: 8 }).split('\n')).toEqual(
       [
         'En feu · Argent (II)',
-        "Meilleure série de victoires d'affilée, tout l'historique du club. Une défaite remet la série à zéro, mais ton record est conservé.",
+        "Meilleure série de victoires consécutives, sur tout l'historique du club. Une défaite remet la série à zéro, mais le record est conservé.",
         'Actuel : 6 · encore 2 pour passer Or (8)',
       ],
     );
@@ -142,6 +142,15 @@ describe('trainingBadgeTooltip', () => {
   it('states for every badge that it counts the whole club history', () => {
     for (const definition of Object.values(TRAINING_BADGE_DEFINITIONS)) {
       expect(definition.rule).toContain("tout l'historique du club");
+    }
+  });
+
+  it('words every rule and description neutrally, as the badge also shows another member', () => {
+    const secondPerson = /\b(tu|ton|ta|tes)\b/i;
+
+    for (const definition of Object.values(TRAINING_BADGE_DEFINITIONS)) {
+      expect(definition.rule).not.toMatch(secondPerson);
+      expect(definition.description).not.toMatch(secondPerson);
     }
   });
 });

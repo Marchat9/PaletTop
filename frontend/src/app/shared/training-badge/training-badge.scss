@@ -37,6 +37,9 @@
   height: 1.35rem;
   border-radius: 50%;
   color: var(--color-on-medal);
+  // Beats the inline `touch-action: none` MatTooltip sets on touch devices: a swipe must still
+  // scroll the page (a long press opens the tooltip, panning cancels it).
+  touch-action: pan-x pan-y !important;
 
   ::ng-deep .medal-icon {
     font-size: 0.85rem;
@@ -56,6 +59,9 @@
   border: 1px solid var(--color-border-subtle);
   background: var(--color-surface-container-low);
   text-align: center;
+  // Beats the inline `touch-action: none` MatTooltip sets on touch devices: a swipe must still
+  // scroll the page (a long press opens the tooltip, panning cancels it).
+  touch-action: pan-x pan-y !important;
 
   .medal {
     position: relative;
