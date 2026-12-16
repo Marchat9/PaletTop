@@ -1,7 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { TrainingBadgeDto } from 'src/app/store/training/training.models';
-import { TrainingBadge, trainingBadgeTitle } from './training-badge';
+import {
+  TRAINING_BADGE_DEFINITIONS,
+  TrainingBadge,
+  trainingBadgeTitle,
+  trainingBadgeTooltip,
+} from './training-badge';
 
 function setup(badge: TrainingBadgeDto, variant: 'mini' | 'full' = 'full') {
   const fixture = TestBed.createComponent(TrainingBadge);
@@ -18,7 +23,7 @@ describe('TrainingBadge', () => {
     expect(element.querySelector('.badge')?.classList).toContain('silver');
     expect(element.querySelector('.name')?.textContent?.trim()).toBe('Duo de choc');
     expect(element.querySelector('.description')?.textContent?.trim()).toBe(
-      'Victoires avec le même partenaire',
+      'Victoires avec ton partenaire le plus fréquent',
     );
     expect(element.querySelector('.level')?.textContent?.trim()).toBe('II');
     expect(element.querySelector('.progress')?.textContent?.trim()).toBe('5 / 10');
@@ -57,5 +62,48 @@ describe('trainingBadgeTitle', () => {
     expect(trainingBadgeTitle({ key: 'king', tier: 2, value: 5, next: null })).toBe(
       'Roi de la soirée III',
     );
+  });
+});
+
+describe('trainingBadgeTooltip', () => {
+  it('explains a silver badge and what is left for gold', () => {
+    expect(trainingBadgeTooltip({ key: 'streak', tier: 1, value: 6, next: 8 }).split('\n')).toEqual(
+      [
+        'En feu · Argent (II)',
+        "Meilleure série de victoires d'affilée, tout l'historique du club. Une défaite remet la série à zéro, mais ton record est conservé.",
+        'Actuel : 6 · encore 2 pour passer Or (8)',
+      ],
+    );
+  });
+
+  it('names the next tier of a bronze badge', () => {
+    const lines = trainingBadgeTooltip({ key: 'marathon', tier: 0, value: 30, next: 50 }).split(
+      '\n',
+    );
+
+    expect(lines[0]).toBe('Marathonien · Bronze (I)');
+    expect(lines.at(-1)).toBe('Actuel : 30 · encore 20 pour passer Argent (50)');
+  });
+
+  it('says what unlocks a locked badge', () => {
+    const lines = trainingBadgeTooltip({ key: 'unbeaten', tier: -1, value: 0, next: 1 }).split(
+      '\n',
+    );
+
+    expect(lines[0]).toBe('Invaincu · À débloquer');
+    expect(lines.at(-1)).toBe('Actuel : 0 · encore 1 pour débloquer Bronze (1)');
+  });
+
+  it('says the top level is reached at gold', () => {
+    const lines = trainingBadgeTooltip({ key: 'king', tier: 2, value: 5, next: null }).split('\n');
+
+    expect(lines[0]).toBe('Roi de la soirée · Or (III)');
+    expect(lines.at(-1)).toBe('Actuel : 5 · niveau max atteint');
+  });
+
+  it('states for every badge that it counts the whole club history', () => {
+    for (const definition of Object.values(TRAINING_BADGE_DEFINITIONS)) {
+      expect(definition.rule).toContain("tout l'historique du club");
+    }
   });
 });
