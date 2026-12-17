@@ -1,0 +1,85 @@
+:host {
+  display: block;
+}
+
+.season-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  app-button {
+    display: block;
+  }
+
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    .depth-1 {
+      margin-left: 1.1rem;
+    }
+
+    .depth-2 {
+      margin-left: 2.2rem;
+    }
+  }
+
+  .season-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.7rem;
+    border: 1px solid var(--color-border-subtle);
+    background: var(--color-hover-surface-soft);
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      border-color 150ms ease,
+      background 150ms ease;
+
+    &:hover,
+    &.selected {
+      border-color: var(--color-primary);
+      background: var(--color-surface-container-high);
+    }
+
+    .text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+    }
+
+    .name {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      font-size: 0.75rem;
+      color: var(--color-on-surface-variant);
+    }
+
+    // The chevron shows that a row opens its detail: only on the two-screen (mobile) layout.
+    ::ng-deep .chevron {
+      color: var(--color-primary);
+      font-size: 1.4rem;
+
+      @media (width >= 768px) {
+        display: none;
+      }
+    }
+  }
+}

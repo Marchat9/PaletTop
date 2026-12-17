@@ -43,7 +43,7 @@ const previousSummary: TrainingSessionSummaryDto = {
   name: null,
   date: new Date('2026-03-05').toISOString(),
   status: 'CLOSED',
-  participantsCount: 10,
+  participantsCount: 10, countsInStats: true,
 };
 
 function buildPreviousSession(): TrainingSessionAdminDto {

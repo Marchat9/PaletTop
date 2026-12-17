@@ -1,0 +1,104 @@
+<div class="season-detail">
+  <div class="detail-header">
+    <h3 class="detail-title">{{ title() }}</h3>
+    @if (canDelete()) {
+      <app-button
+        class="delete-button"
+        title="Supprimer"
+        icon="delete"
+        variant="error"
+        [disabled]="loading()"
+        (clicked)="deleteRequested.emit()"
+      />
+    }
+  </div>
+
+  @if (readOnly()) {
+    <app-inline-notice>{{ automaticNotice() }}</app-inline-notice>
+  } @else {
+    <div class="fields">
+      <div class="field-group">
+        <label class="field-label" for="season-name">Nom</label>
+        <app-input-text
+          id="season-name"
+          icon="label"
+          placeholder="Ex. : Championnat interne"
+          [value]="name()"
+          (valueChange)="onNameChange($event)"
+        />
+      </div>
+
+      <div class="dates">
+        <div class="field-group">
+          <span class="field-label">Début</span>
+          <app-input-date
+            [value]="startDate()"
+            [required]="true"
+            (valueChange)="onStartChange($event)"
+            (invalidChange)="onStartInvalidChange($event)"
+          />
+        </div>
+        <div class="field-group">
+          <span class="field-label">Fin</span>
+          <app-input-date
+            [value]="endDate()"
+            [minDate]="startDate()"
+            [required]="true"
+            (valueChange)="onEndChange($event)"
+            (invalidChange)="onEndInvalidChange($event)"
+          />
+        </div>
+      </div>
+      @if (dateError(); as message) {
+        <p class="field-error" role="alert">{{ message }}</p>
+      }
+    </div>
+  }
+
+  @if (!creating()) {
+    <div class="sessions-header">
+      <span class="field-label">Séances de la période</span>
+      <span class="count">{{ countLine() }}</span>
+    </div>
+
+    @if (sessionRows().length === 0) {
+      <p class="empty">Aucune séance sur cette période.</p>
+    } @else {
+      <ul class="sessions">
+        @for (row of sessionRows(); track row.code) {
+          <li class="session-row" [class.excluded]="!row.counts">
+            <span class="date">{{ row.date | date: 'EEEE dd/MM/yyyy' }}</span>
+            <span class="participants">{{ row.participants }}</span>
+            <app-switch
+              label="Compter"
+              [checked]="row.counts"
+              (checkedChange)="onCountsInStatsChange(row.code, $event)"
+            />
+          </li>
+        }
+      </ul>
+    }
+
+    <app-inline-notice>
+      Une séance décochée ne compte dans aucune saison (classement, badges, stats des joueurs). Ses
+      matchs restent consultables.
+    </app-inline-notice>
+  }
+
+  @if (error(); as message) {
+    <app-inline-notice tone="alert" role="alert">{{ message }}</app-inline-notice>
+  }
+
+  @if (!readOnly()) {
+    <div class="actions">
+      <app-button
+        title="Enregistrer"
+        icon="check"
+        variant="primary"
+        [loading]="loading()"
+        [disabled]="!canSave()"
+        (clicked)="onSave()"
+      />
+    </div>
+  }
+</div>

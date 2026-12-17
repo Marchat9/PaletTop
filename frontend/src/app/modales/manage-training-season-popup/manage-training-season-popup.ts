@@ -1,61 +1,57 @@
-import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { Overlay } from '@angular/cdk/overlay';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   output,
   Signal,
   signal,
+  untracked,
 } from '@angular/core';
-import { Button } from 'src/app/shared/button/button';
+import { openConfirmation } from 'src/app/modales/confirmation-popup/open-confirmation';
 import { Icon } from 'src/app/shared/icon/icon';
-import { InlineNotice } from 'src/app/shared/inline-notice/inline-notice';
-import { InputDate } from 'src/app/shared/input-date/input-date';
-import { InputText } from 'src/app/shared/input-text/input-text';
-import { Switch } from 'src/app/shared/switch/switch';
-import { StartManualSeasonInput, TrainingSeasonDto } from 'src/app/store/training/training.models';
 import {
-  addDays,
-  dayToLocalDate,
-  frenchDay,
-  localDateToDay,
-  oneYearBefore,
-  schoolYear,
-} from 'src/app/utils/paris-date.util';
-import { defaultManualSeasonName } from 'src/app/utils/training-season.util';
+  TrainingSeasonDto,
+  TrainingSeasonInput,
+  TrainingSessionSummaryDto,
+} from 'src/app/store/training/training.models';
+import { parisDay } from 'src/app/utils/paris-date.util';
+import { arrangeSeasons } from 'src/app/utils/training-season.util';
+import { SeasonDetail, SessionCountsInStatsChange } from './components/season-detail/season-detail';
+import { SeasonList } from './components/season-list/season-list';
 
 export interface ManageTrainingSeasonData {
-  /** True when the training is on automatic seasons. */
-  automatic: boolean;
-  /** The season running today (the newest one). */
-  current: TrainingSeasonDto;
-  /** Every season, most recent first: names the new manual season when its name is left empty. */
-  seasons: TrainingSeasonDto[];
+  /** Every season of the club (the popup follows the store: a request refreshes it). */
+  seasons: Signal<TrainingSeasonDto[]>;
+  /** Every session of the club. */
+  sessions: Signal<TrainingSessionSummaryDto[]>;
   /** Paris day (`YYYY-MM-DD`). */
   today: string;
-  /** Automatic season that resumes today when the manual one stops. */
-  resumedSeasonName: string;
-  /** True while the page sends the season request. */
+  /** True while the page sends a season request. */
   loading: Signal<boolean>;
-  /** Why the server refused the request sent from this popup; null otherwise. */
+  /** Why the server refused the last season request; null otherwise. */
   error: Signal<string | null>;
 }
 
 export type ManageTrainingSeasonRequest =
-  { kind: 'manual'; input: StartManualSeasonInput } | { kind: 'automatic' };
+  | { kind: 'create'; input: TrainingSeasonInput }
+  | { kind: 'update'; seasonId: string; input: TrainingSeasonInput }
+  | { kind: 'delete'; seasonId: string };
 
-/** What the primary button does with the switch as it is. */
-type SeasonChange = 'manual' | 'automatic' | 'none';
+type PendingKind = ManageTrainingSeasonRequest['kind'];
 
 /**
- * Season settings of a training: automatic seasons (1 September → 31 August), or a manual season
- * with a start and an optional end. Hands the choice to the page, which sends it and closes the
- * popup once it went through; a refusal is shown here, the form left as it was.
+ * Seasons of a club: the list of every season and the detail of the one picked. Two columns on a
+ * wide screen, two screens (the list, then the detail) on a narrow one. Hands every request to the
+ * page, which sends it; the popup stays open and follows the seasons the page gets back.
  */
 @Component({
   selector: 'app-manage-training-season-popup',
-  imports: [Button, Icon, InlineNotice, InputDate, InputText, Switch],
+  imports: [Icon, SeasonDetail, SeasonList],
   templateUrl: './manage-training-season-popup.html',
   styleUrl: './manage-training-season-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,159 +59,201 @@ type SeasonChange = 'manual' | 'automatic' | 'none';
 export class ManageTrainingSeasonPopup {
   private readonly dialogRef = inject(DialogRef<void>);
   private readonly data = inject<ManageTrainingSeasonData>(DIALOG_DATA);
+  private readonly dialog = inject(Dialog);
+  private readonly overlay = inject(Overlay);
+  private readonly breakpointObserver = inject(BreakpointObserver);
 
-  protected readonly current = this.data.current;
-  protected readonly today = frenchDay(this.data.today);
-  protected readonly resumedSeasonName = this.data.resumedSeasonName;
-  /** The automatic season running or resuming today ends on 31 August. */
-  protected readonly automaticSeasonEnd = `31/08/${schoolYear(this.data.today) + 1}`;
-  protected readonly currentStart = frenchDay(this.data.current.from);
-  /** A manual season started today has nothing to keep: it is deleted, not stopped. */
-  protected readonly currentStartsToday = this.data.current.from >= this.data.today;
-  protected readonly currentStopDay = frenchDay(addDays(this.data.today, -1));
-  /** A manual season starts one year back at most (the server refuses earlier). */
-  private readonly earliestStart = oneYearBefore(this.data.today);
-  protected readonly minStartDate = dayToLocalDate(this.earliestStart);
-  protected readonly maxStartDate = dayToLocalDate(this.data.today);
+  protected readonly today = this.data.today;
   protected readonly loading = this.data.loading;
-  /** Set by any edit: the refusal was about the form as it was, it goes as soon as it changes. */
-  private readonly refusalDismissed = signal(false);
-  /** Why the server refused the last request, until the admin edits the form or sends it again. */
-  protected readonly requestError = computed(() =>
-    this.refusalDismissed() ? null : this.data.error(),
-  );
+  protected readonly arranged = computed(() => arrangeSeasons(this.data.seasons()));
 
-  /** The season change chosen: the page sends it. */
+  /** Id of the season shown; null while a new one is being written. */
+  protected readonly selectedId = signal<string | null>(this.defaultSeasonId());
+  protected readonly creating = signal(false);
+  /** Narrow screens only: which of the two screens shows. */
+  protected readonly screen = signal<'list' | 'detail'>('list');
+  /** The detail holds name or dates not sent yet. */
+  protected readonly dirty = signal(false);
+  /** Why the server refused the last request, until the form is edited or sent again. */
+  protected readonly requestError = computed(() => (this.errorDismissed() ? null : this.data.error()));
+  private readonly errorDismissed = signal(false);
+
+  protected readonly selectedSeason = computed(() => {
+    const id = this.selectedId();
+    return this.data.seasons().find((season) => season.id === id) ?? null;
+  });
+  /** Sessions whose Paris day is in the saved period of the season shown. */
+  protected readonly periodSessions = computed(() => {
+    const season = this.selectedSeason();
+    if (!season) {
+      return [];
+    }
+    return this.data
+      .sessions()
+      .filter((session) => {
+        const day = parisDay(session.date);
+        return day >= season.from && day < season.to;
+      })
+      .sort((first, second) => second.date.localeCompare(first.date));
+  });
+
   public readonly seasonRequested = output<ManageTrainingSeasonRequest>();
+  public readonly countsInStatsChanged = output<SessionCountsInStatsChange>();
 
-  public readonly automaticOn = signal(this.data.automatic);
-  /** Left empty, the server names the season: the placeholder shows that name. */
-  public readonly name = signal('');
-  /** Null while the start field is empty or unreadable: the season cannot start without one. */
-  public readonly startsOn = signal<string | null>(this.data.today);
-  public readonly endsOn = signal<string | null>(null);
-  /**
-   * The field holds a text that is not a usable date (unreadable, out of range, or a required start
-   * emptied): it shows why, and the season cannot start.
-   */
-  private readonly startUnreadable = signal(false);
-  private readonly endUnreadable = signal(false);
+  private pending: { kind: PendingKind; idsBefore: Set<string> } | null = null;
+  private wasLoading = false;
 
-  protected readonly namePlaceholder = computed(() =>
-    defaultManualSeasonName(this.data.seasons, this.startsOn() ?? this.data.today),
-  );
-
-  protected readonly change = computed<SeasonChange>(() => {
-    if (!this.automaticOn()) {
-      return 'manual';
-    }
-    return this.data.automatic ? 'none' : 'automatic';
-  });
-  protected readonly primaryLabel = computed(() =>
-    this.change() === 'manual' ? 'Démarrer la saison' : 'Repasser en automatique',
-  );
-  protected readonly startDate = computed(() => {
-    const start = this.startsOn();
-    return start ? dayToLocalDate(start) : undefined;
-  });
-  protected readonly endDate = computed(() => {
-    const end = this.endsOn();
-    return end ? dayToLocalDate(end) : undefined;
-  });
-
-  public readonly startError = computed(() => {
-    const start = this.startsOn();
-    if (start && start > this.data.today) {
-      return 'Le début ne peut pas être dans le futur.';
-    }
-    if (start && start < this.earliestStart) {
-      return `Le début ne peut pas être avant le ${frenchDay(this.earliestStart)}.`;
-    }
-    return null;
-  });
-  public readonly endError = computed(() => {
-    const start = this.startsOn();
-    const end = this.endsOn();
-    return start && end && end < start ? 'La fin ne peut pas précéder le début.' : null;
-  });
-  protected readonly canSubmit = computed(() => {
-    if (this.loading()) {
-      return false;
-    }
-    switch (this.change()) {
-      case 'manual':
-        return (
-          !!this.startsOn() &&
-          !this.startError() &&
-          !this.endError() &&
-          !this.startUnreadable() &&
-          !this.endUnreadable()
-        );
-      case 'automatic':
-        return true;
-      case 'none':
-        return false;
-    }
-  });
-
-  public onAutomaticChange(checked: boolean): void {
-    this.refusalDismissed.set(true);
-    this.automaticOn.set(checked);
-    // The date fields are recreated empty of any typed text: their errors go with it, and a start
-    // left empty or unreadable goes back to today.
-    this.startUnreadable.set(false);
-    this.endUnreadable.set(false);
-    if (!this.startsOn()) {
-      this.startsOn.set(this.data.today);
-    }
-  }
-
-  public onNameChange(value: string): void {
-    this.refusalDismissed.set(true);
-    this.name.set(value);
-  }
-
-  public onStartChange(date: Date | null): void {
-    this.refusalDismissed.set(true);
-    this.startsOn.set(date ? localDateToDay(date) : null);
-  }
-
-  public onEndChange(date: Date | null): void {
-    this.refusalDismissed.set(true);
-    this.endsOn.set(date ? localDateToDay(date) : null);
-  }
-
-  public onStartInvalidChange(invalid: boolean): void {
-    this.startUnreadable.set(invalid);
-  }
-
-  public onEndInvalidChange(invalid: boolean): void {
-    this.endUnreadable.set(invalid);
-  }
-
-  public onCancel(): void {
-    this.dialogRef.close();
-  }
-
-  public onSubmit(): void {
-    const startsOn = this.startsOn();
-    if (!this.canSubmit() || !startsOn) {
-      return;
-    }
-    // A new answer is awaited: its refusal, if any, shows again.
-    this.refusalDismissed.set(false);
-    if (this.change() === 'automatic') {
-      this.seasonRequested.emit({ kind: 'automatic' });
-      return;
-    }
-    this.seasonRequested.emit({
-      kind: 'manual',
-      input: {
-        startsOn,
-        endsOn: this.endsOn(),
-        // Left empty, the server names it after the season it starts in.
-        name: this.name().trim() || null,
-      },
+  constructor() {
+    // A request that went through: a new season is shown, a deleted one sends back to the list.
+    effect(() => {
+      const loading = this.data.loading();
+      const error = this.data.error();
+      const seasons = this.data.seasons();
+      untracked(() => {
+        if (loading) {
+          this.wasLoading = true;
+          return;
+        }
+        if (!this.wasLoading || !this.pending) {
+          return;
+        }
+        this.wasLoading = false;
+        const { kind, idsBefore } = this.pending;
+        this.pending = null;
+        if (error) {
+          return;
+        }
+        this.dirty.set(false);
+        if (kind === 'create') {
+          this.creating.set(false);
+          this.selectedId.set(seasons.find((season) => !idsBefore.has(season.id))?.id ?? null);
+        } else if (kind === 'delete') {
+          this.selectedId.set(this.defaultSeasonId());
+          this.screen.set('list');
+        }
+      });
     });
+  }
+
+  public onSelect(id: string): void {
+    this.leaveDetail(() => {
+      this.creating.set(false);
+      this.selectedId.set(id);
+      this.errorDismissed.set(true);
+      this.dirty.set(false);
+      this.screen.set('detail');
+    });
+  }
+
+  public onAdd(): void {
+    this.leaveDetail(() => {
+      this.creating.set(true);
+      this.selectedId.set(null);
+      this.errorDismissed.set(true);
+      this.dirty.set(false);
+      this.screen.set('detail');
+    });
+  }
+
+  public onBack(): void {
+    this.leaveDetail(() => {
+      this.creating.set(false);
+      this.dirty.set(false);
+      this.screen.set('list');
+    });
+  }
+
+  public onClose(): void {
+    this.leaveDetail(() => this.dialogRef.close());
+  }
+
+  public onSaved(input: TrainingSeasonInput): void {
+    const season = this.selectedSeason();
+    this.errorDismissed.set(false);
+    this.send(
+      season ? { kind: 'update', seasonId: season.id, input } : { kind: 'create', input },
+    );
+  }
+
+  public onDeleteRequested(): void {
+    const season = this.selectedSeason();
+    if (!season) {
+      return;
+    }
+    openConfirmation(
+      this.dialog,
+      this.overlay,
+      {
+        title: 'Supprimer cette saison ?',
+        message: `La saison « ${season.name} » sera supprimée.`,
+        icon: 'delete',
+        confirmLabel: 'Supprimer',
+        destructive: true,
+        points: [
+          'Les séances et leurs matchs ne sont pas touchés.',
+          'Le classement et les statistiques de cette saison disparaissent.',
+          'Les autres saisons ne changent pas.',
+        ],
+      },
+      this.isMobile(),
+    ).closed.subscribe((confirmed) => {
+      if (confirmed) {
+        this.errorDismissed.set(false);
+        this.send({ kind: 'delete', seasonId: season.id });
+      }
+    });
+  }
+
+  public onDirtyChange(dirty: boolean): void {
+    this.dirty.set(dirty);
+    if (dirty) {
+      this.errorDismissed.set(true);
+    }
+  }
+
+  private send(request: ManageTrainingSeasonRequest): void {
+    this.pending = {
+      kind: request.kind,
+      idsBefore: new Set(this.data.seasons().map((season) => season.id)),
+    };
+    this.wasLoading = false;
+    this.seasonRequested.emit(request);
+  }
+
+  /** Runs `leave` at once, or once the admin agreed to drop the edits not sent yet. */
+  private leaveDetail(leave: () => void): void {
+    if (!this.dirty()) {
+      leave();
+      return;
+    }
+    openConfirmation(
+      this.dialog,
+      this.overlay,
+      {
+        title: 'Abandonner les modifications ?',
+        message: 'Le nom ou les dates modifiés n’ont pas été enregistrés.',
+        icon: 'warning',
+        confirmLabel: 'Abandonner',
+        cancelLabel: 'Continuer la saisie',
+      },
+      this.isMobile(),
+    ).closed.subscribe((confirmed) => {
+      if (confirmed) {
+        leave();
+      }
+    });
+  }
+
+  private isMobile(): boolean {
+    return this.breakpointObserver.isMatched('(max-width: 767.98px)');
+  }
+
+  /** The season of today: where the admin most likely wants to look first. */
+  private defaultSeasonId(): string | null {
+    const seasons = this.data.seasons();
+    const current = seasons.find(
+      (season) => !season.manual && season.from <= this.data.today && this.data.today < season.to,
+    );
+    return (current ?? seasons[0])?.id ?? null;
   }
 }

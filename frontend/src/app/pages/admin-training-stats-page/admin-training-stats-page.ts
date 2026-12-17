@@ -31,7 +31,12 @@ import {
 } from 'src/app/store/training/training.selectors';
 import { loadMemberStats } from 'src/app/store/training/training.stats.actions';
 import { normalizeCode } from 'src/app/utils/code-format.util';
-import { ALL_SEASONS_ID, ALL_SEASONS_LABEL } from 'src/app/utils/training-season.util';
+import { parisDay } from 'src/app/utils/paris-date.util';
+import {
+  ALL_SEASONS_ID,
+  ALL_SEASONS_LABEL,
+  seasonSelectOptions,
+} from 'src/app/utils/training-season.util';
 
 /** Statistics of one member of the club, for the admin: member and period to pick. */
 @Component({
@@ -83,7 +88,7 @@ export class AdminTrainingStatsPage implements OnInit {
     (this.training()?.members ?? []).map((member) => ({ value: member.id, label: member.name })),
   );
   public readonly periodOptions = computed<InputSelectOption[]>(() => [
-    ...(this.stats()?.seasons ?? []).map((season) => ({ value: season.id, label: season.name })),
+    ...seasonSelectOptions(this.stats()?.seasons ?? [], parisDay(new Date())),
     { value: ALL_SEASONS_ID, label: ALL_SEASONS_LABEL },
   ]);
   public readonly selectedPeriod = computed(() => {

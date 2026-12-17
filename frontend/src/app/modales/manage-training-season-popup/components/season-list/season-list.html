@@ -1,0 +1,26 @@
+<div class="season-list">
+  <app-button title="Ajouter une saison" icon="add" variant="primary" (clicked)="addRequested.emit()" />
+
+  <ul class="rows">
+    @for (row of rows(); track row.id) {
+      <li class="depth-{{ row.depth }}">
+        <button
+          type="button"
+          class="season-row"
+          [class.selected]="row.selected"
+          [attr.aria-current]="row.selected ? 'true' : null"
+          (click)="selected.emit(row.id)"
+        >
+          <span class="text">
+            <span class="name">
+              {{ row.name }}
+              <app-status-pill [tone]="row.tone">{{ row.statusLabel }}</app-status-pill>
+            </span>
+            <span class="subtitle">{{ row.subtitle }}</span>
+          </span>
+          <app-icon name="chevron_right" iconClass="chevron" [ariaHidden]="true" />
+        </button>
+      </li>
+    }
+  </ul>
+</div>
