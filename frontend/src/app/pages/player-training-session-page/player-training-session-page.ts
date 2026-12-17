@@ -1,5 +1,4 @@
 import { selectTrainingParticipantAwaitingResync } from 'src/app/store/training/training.selectors';
-import { isSessionCode } from 'src/app/utils/code-format.util';
 import { isSessionFinished } from 'src/app/store/training/training.models';
 import {
   ChangeDetectionStrategy,
@@ -28,7 +27,6 @@ import { BackLink } from 'src/app/shared/back-link/back-link';
 import { Icon } from 'src/app/shared/icon/icon';
 import { PlayerMatchCard } from 'src/app/shared/player-match-card/player-match-card';
 import { PlayerMatchHistory } from 'src/app/shared/player-match-history/player-match-history';
-import { JoinTrainingPopup } from 'src/app/modales/join-training-popup/join-training-popup';
 import { Nullable } from 'src/app/models/nullable.model';
 import { PageState } from 'src/app/shared/page-state/page-state';
 import { PlayerFinalRank } from 'src/app/shared/player-final-rank/player-final-rank';
@@ -40,6 +38,7 @@ import {
 import { PlayerTeammates } from 'src/app/shared/player-teammates/player-teammates';
 import { onResyncRequested } from 'src/app/utils/resync-on-reconnect.util';
 import {
+  loadTrainingClubView,
   loadTrainingParticipantCurrentMatch,
   loadTrainingParticipantHistory,
 } from 'src/app/store/training/training.actions';
@@ -74,6 +73,9 @@ import {
   selectStartTrainingMatchError,
   selectStartTrainingMatchLoading,
   selectTrainingClubLeaderboard,
+  selectTrainingClubView,
+  selectTrainingClubViewError,
+  selectTrainingClubViewIsLoading,
   selectTrainingLeaderboard,
   selectTrainingParticipantCurrentMatch,
   selectTrainingParticipantCurrentMatchError,
@@ -109,6 +111,9 @@ import {
   toPlayerMatchView,
 } from './player-training-session-page.utils';
 
+/** What the club view says of this session for the player. */
+type PlayerClubAccess = 'loading' | 'error' | 'not-registered' | 'registered';
+
 @Component({
   selector: 'app-player-training-session-page',
   imports: [
@@ -137,8 +142,10 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly locale = inject(LOCALE_ID);
 
+  /** The player signs in to their club: the session code alone says which session to play. */
+  private readonly clubCode = signal<string | null>(null);
+  private readonly memberCode = signal<string | null>(null);
   public readonly sessionCode = signal<string | null>(null);
-  public readonly participantCode = signal<string | null>(null);
   // Training whose admin page sent the player here, if any.
   private readonly adminTrainingCode = signal<string | null>(null);
 
@@ -150,6 +157,9 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   private liveBaseline: LiveStatsBaseline = NO_LIVE_STATS_BASELINE;
 
   // Selects
+  private readonly clubView = this.store.selectSignal(selectTrainingClubView);
+  private readonly clubViewLoading = this.store.selectSignal(selectTrainingClubViewIsLoading);
+  public readonly clubViewError = this.store.selectSignal(selectTrainingClubViewError);
   private readonly currentMatchState = this.store.selectSignal(
     selectTrainingParticipantCurrentMatch,
   );
@@ -190,6 +200,33 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
     liveStatsCheckpoint(this.session()?.status ?? null, this.rounds()),
   );
   private readonly seenBadges = this.store.selectSignal(selectSeenTrainingBadges);
+
+  /**
+   * The player's code in this session, read from their club view (it may differ from their member
+   * code). Not before the view of this page is back: the one in memory may be another member's.
+   */
+  public readonly participantCode = computed(() => {
+    const sessionCode = this.sessionCode();
+    if (!sessionCode || this.clubViewLoading()) {
+      return null;
+    }
+    const session = this.clubView()?.sessions.find((candidate) => candidate.code === sessionCode);
+    return session?.participated ? session.participantCode : null;
+  });
+
+  /** Where the club view leaves the page: still loading, refused, or the player is not registered. */
+  public readonly clubAccess = computed<PlayerClubAccess>(() => {
+    if (this.clubViewError()) {
+      return 'error';
+    }
+    if (this.clubViewLoading() || !this.clubView()) {
+      return 'loading';
+    }
+    return this.participantCode() ? 'registered' : 'not-registered';
+  });
+
+  public readonly notRegisteredMessage =
+    "Tu n'es pas inscrit à cette séance. Demande à l'organisateur de t'inscrire.";
 
   /** The admin who plays: the link alone is not enough, it must match their saved access. */
   public readonly canBackToAdmin = computed(() => {
@@ -444,18 +481,21 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const clubCode = params.get('clubCode');
+      const memberCode = params.get('memberCode');
       const sessionCode = params.get('sessionCode');
-      const participantCode = params.get('participantCode');
 
-      // Numeric codes (6-digit session, or 4 for the older ones; 4-digit participant): without
-      // them, the page has nothing to show.
-      if (!isSessionCode(sessionCode) || participantCode?.length !== 4) {
+      // Without the codes, the page has nothing to show.
+      if (!clubCode || !memberCode || !sessionCode) {
         this.router.navigate(['/player/training']);
         return;
       }
 
+      this.clubCode.set(clubCode);
+      this.memberCode.set(memberCode);
       this.sessionCode.set(sessionCode);
-      this.participantCode.set(participantCode);
+      // Gives the player's code in this session: the rest of the page loads from it.
+      this.store.dispatch(loadTrainingClubView({ clubCode, memberCode }));
     });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -477,21 +517,11 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
 
   /** Wrong link: let the player type their codes again instead of leaving them on a dead end. */
   public retypeCodes(): void {
-    this.dialog
-      .open<{ clubCode: string; memberCode: string }>(JoinTrainingPopup, {
-        panelClass: 'dialog-panel',
-        backdropClass: 'dialog-backdrop',
-      })
-      .closed.subscribe((codes) => {
-        if (codes) {
-          // Same route with other params: go through the home page so the page is rebuilt.
-          void this.router
-            .navigateByUrl('/accueil', { skipLocationChange: true })
-            .then(() =>
-              this.router.navigate(['/player/training', codes.clubCode, codes.memberCode]),
-            );
-        }
-      });
+    this.router.navigate(['/player/training']);
+  }
+
+  public backToClub(): void {
+    this.router.navigate(['/player/training', this.clubCode(), this.memberCode()]);
   }
 
   public goHome(): void {
@@ -542,7 +572,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   }
 
   public openStats(): void {
-    this.router.navigate(['/player/training', this.sessionCode(), this.participantCode(), 'stats']);
+    this.router.navigate(['/player/training', this.clubCode(), this.memberCode(), 'stats']);
   }
 
   /** The « Séance » and « Club » tiles open their leaderboard. */

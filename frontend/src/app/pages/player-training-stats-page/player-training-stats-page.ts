@@ -21,11 +21,10 @@ import {
   selectMemberStatsLoading,
   selectOwnStatsSeasonId,
 } from 'src/app/store/training/training.selectors';
-import { loadOwnStats } from 'src/app/store/training/training.stats.actions';
-import { isSessionCode } from 'src/app/utils/code-format.util';
+import { loadClubMemberStats } from 'src/app/store/training/training.stats.actions';
 import { ALL_SEASONS_ID, ALL_SEASONS_LABEL } from 'src/app/utils/training-season.util';
 
-/** The player's own statistics, reached from their session page with their codes. */
+/** The player's own statistics, reached from their club page with the club and member codes. */
 @Component({
   selector: 'app-player-training-stats-page',
   imports: [BackLink, Icon, InputSelect, PlayerHeader, Skeleton, TrainingMemberStats],
@@ -39,8 +38,8 @@ export class PlayerTrainingStatsPage implements OnInit {
   private readonly router = inject(Router);
   private readonly store = inject(Store);
 
-  private readonly sessionCode = signal<string | null>(null);
-  private readonly participantCode = signal<string | null>(null);
+  private readonly clubCode = signal<string | null>(null);
+  private readonly memberCode = signal<string | null>(null);
 
   // Selects
   public readonly stats = this.store.selectSignal(selectMemberStats);
@@ -74,36 +73,31 @@ export class PlayerTrainingStatsPage implements OnInit {
 
   ngOnInit(): void {
     this.activatedRoute.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      const sessionCode = params.get('sessionCode');
-      const participantCode = params.get('participantCode');
-      // Same codes as the session page: without them, there is nothing to show.
-      if (
-        !sessionCode ||
-        !participantCode ||
-        !isSessionCode(sessionCode) ||
-        participantCode.length !== 4
-      ) {
+      const clubCode = params.get('clubCode');
+      const memberCode = params.get('memberCode');
+      // Same codes as the club page: without them, there is nothing to show.
+      if (!clubCode || !memberCode) {
         this.router.navigate(['/player/training']);
         return;
       }
-      this.sessionCode.set(sessionCode);
-      this.participantCode.set(participantCode);
-      this.store.dispatch(loadOwnStats({ sessionCode, participantCode }));
+      this.clubCode.set(clubCode);
+      this.memberCode.set(memberCode);
+      this.store.dispatch(loadClubMemberStats({ clubCode, memberCode }));
     });
   }
 
   // ========= Actions =========
 
-  public backToSession(): void {
-    this.router.navigate(['/player/training', this.sessionCode(), this.participantCode()]);
+  public backToClub(): void {
+    this.router.navigate(['/player/training', this.clubCode(), this.memberCode()]);
   }
 
   public changePeriod(seasonId: string): void {
-    const sessionCode = this.sessionCode();
-    const participantCode = this.participantCode();
-    if (!seasonId || !sessionCode || !participantCode) {
+    const clubCode = this.clubCode();
+    const memberCode = this.memberCode();
+    if (!seasonId || !clubCode || !memberCode) {
       return;
     }
-    this.store.dispatch(loadOwnStats({ sessionCode, participantCode, seasonId }));
+    this.store.dispatch(loadClubMemberStats({ clubCode, memberCode, seasonId }));
   }
 }

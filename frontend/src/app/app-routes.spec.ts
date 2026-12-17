@@ -10,4 +10,40 @@ describe('routes', () => {
     expect(indexOf('spectateur/training')).toBeGreaterThanOrEqual(0);
     expect(indexOf('spectateur/training')).toBeLessThan(indexOf('spectateur/:tournamentCode'));
   });
+
+  describe('player training', () => {
+    /** Paths of the routes a URL matches, a `:param` taking any segment (the `**` fallback left out). */
+    const matchingPaths = (url: string) => {
+      const segments = url.split('/').filter(Boolean);
+      return routes
+        .map((route) => route.path ?? '')
+        .filter((path) => {
+          const parts = path.split('/').filter(Boolean);
+          return (
+            path !== '**' &&
+            parts.length === segments.length &&
+            parts.every((part, index) => part.startsWith(':') || part === segments[index])
+          );
+        });
+    };
+
+    it('no longer declares the session code routes', () => {
+      const paths = routes.map((route) => route.path);
+
+      expect(paths).not.toContain('player/training/:sessionCode/:participantCode');
+      expect(paths).not.toContain('player/training/:sessionCode/:participantCode/stats');
+    });
+
+    it('reaches the session and the statistics from the club and member codes', () => {
+      expect(matchingPaths('/player/training/PALET-LYON/6195/session/123456')).toEqual([
+        'player/training/:clubCode/:memberCode/session/:sessionCode',
+      ]);
+      expect(matchingPaths('/player/training/PALET-LYON/6195/stats')).toEqual([
+        'player/training/:clubCode/:memberCode/stats',
+      ]);
+      expect(matchingPaths('/player/training/PALET-LYON/6195')).toEqual([
+        'player/training/:clubCode/:memberCode',
+      ]);
+    });
+  });
 });
