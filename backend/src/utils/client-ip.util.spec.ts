@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getClientIp, resolveClientIp } from './client-ip.util';
+import { getClientIp, getSocketIp, resolveClientIp } from './client-ip.util';
 
 describe('resolveClientIp', () => {
     it('uses CF-Connecting-IP when present', () => {
@@ -36,5 +36,21 @@ describe('getClientIp', () => {
 
     it('falls back to the connection IP without the header', () => {
         expect(getClientIp({ headers: {}, ip: '10.0.0.1' })).toBe('10.0.0.1');
+    });
+});
+
+describe('getSocketIp', () => {
+    it('prefers the edge network header of the handshake', () => {
+        const client = {
+            handshake: { headers: { 'cf-connecting-ip': '203.0.113.7' }, address: '10.0.0.1' },
+        };
+        expect(getSocketIp(client as never)).toBe('203.0.113.7');
+    });
+
+    it('falls back to the handshake address, then to unknown', () => {
+        expect(getSocketIp({ handshake: { headers: {}, address: '10.0.0.1' } } as never)).toBe(
+            '10.0.0.1',
+        );
+        expect(getSocketIp({} as never)).toBe('unknown');
     });
 });

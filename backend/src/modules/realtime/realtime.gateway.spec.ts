@@ -91,12 +91,19 @@ describe('resolveConnectionTarget', () => {
 
 describe('RealtimeGateway connection tracking', () => {
     function makeSocket(id: string, auth: Record<string, string>): Socket {
-        return { id, handshake: { auth } } as unknown as Socket;
+        return {
+            id,
+            handshake: {
+                auth,
+                headers: { 'cf-connecting-ip': '203.0.113.7' },
+                address: '10.0.0.1',
+            },
+        } as unknown as Socket;
     }
 
-    it('counts the connections of each tournament and training session separately', () => {
+    it('logs the connections of each tournament and training session separately, with the IP', () => {
         const { gateway } = makeGateway(null);
-        const debug = vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
+        const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
 
         const player = makeSocket('client-1', { tournamentCode: 'ABC123' });
         const trainee = makeSocket('client-2', { sessionCode: '7599' });
@@ -107,14 +114,120 @@ describe('RealtimeGateway connection tracking', () => {
         gateway.handleDisconnect(trainee);
         gateway.handleDisconnect(otherTrainee);
 
-        expect(debug.mock.calls.map(([message]) => message)).toEqual([
-            "[WS] New connection (client-1) to tournament 'ABC123'. 1 current connections.",
-            "[WS] New connection (client-2) to training session '7599'. 1 current connections.",
-            "[WS] New connection (client-3) to training session '7599'. 2 current connections.",
-            "[WS] Disconnection (client-2) from training session '7599'. 1 current connections.",
-            "[WS] Disconnection (client-3) from training session '7599'. 0 current connections.",
+        const ip = '203.0.113.7';
+        expect(log.mock.calls.map(([payload]) => payload)).toEqual([
+            {
+                event: 'ws.connect',
+                socketId: 'client-1',
+                target: 'tournament:ABC123',
+                ip,
+                connections: 1,
+            },
+            {
+                event: 'ws.connect',
+                socketId: 'client-2',
+                target: 'training-session:7599',
+                ip,
+                connections: 1,
+            },
+            {
+                event: 'ws.connect',
+                socketId: 'client-3',
+                target: 'training-session:7599',
+                ip,
+                connections: 2,
+            },
+            {
+                event: 'ws.disconnect',
+                socketId: 'client-2',
+                target: 'training-session:7599',
+                ip,
+                connections: 1,
+            },
+            {
+                event: 'ws.disconnect',
+                socketId: 'client-3',
+                target: 'training-session:7599',
+                ip,
+                connections: 0,
+            },
         ]);
-        debug.mockRestore();
+        log.mockRestore();
+    });
+});
+
+describe('RealtimeGateway join events', () => {
+    function clientWithIp(): Socket {
+        return {
+            ...makeClient(),
+            disconnect: vi.fn(),
+            handshake: {
+                auth: {},
+                headers: { 'cf-connecting-ip': '203.0.113.7' },
+                address: '10.0.0.1',
+            },
+        } as unknown as Socket;
+    }
+    function gatewayFor(tournament: object | null, authFails = false) {
+        const tournamentRepo = { findOneBy: vi.fn().mockResolvedValue(tournament) };
+        const auth = {
+            findWithAdminAuth: authFails
+                ? vi.fn().mockRejectedValue(new Error('no'))
+                : vi.fn().mockResolvedValue(tournament),
+        };
+        return new RealtimeGateway(tournamentRepo as never, auth as never);
+    }
+
+    it('logs ws.join with the role, the room and the IP, and never the password or team code', async () => {
+        const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+        const tournament = { code: 'ABC', teams: [{ code: 'TEAM1' }] };
+
+        await gatewayFor(tournament).handleJoinTournament(
+            { tournamentCode: 'ABC', password: 'pw-secret' },
+            clientWithIp(),
+        );
+        await gatewayFor(tournament).handleJoinTournament(
+            { tournamentCode: 'ABC', teamCode: 'TEAM1' },
+            clientWithIp(),
+        );
+        await gatewayFor(tournament).handleJoinTournament(
+            { tournamentCode: 'ABC' },
+            clientWithIp(),
+        );
+
+        const joins = log.mock.calls.map(([payload]) => payload);
+        expect(joins).toMatchObject([
+            { event: 'ws.join', role: 'admin', room: 'tournament:ABC', ip: '203.0.113.7' },
+            { event: 'ws.join', role: 'joueur', room: 'tournament:ABC', ip: '203.0.113.7' },
+            { event: 'ws.join', role: 'spectateur', room: 'tournament:ABC', ip: '203.0.113.7' },
+        ]);
+        expect(JSON.stringify(joins)).not.toContain('pw-secret');
+        expect(JSON.stringify(joins)).not.toContain('TEAM1');
+        log.mockRestore();
+    });
+
+    it('logs a failed join at warn with the IP, and the forced disconnect', async () => {
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const client = clientWithIp();
+        const gateway = gatewayFor({ code: 'ABC', teams: [] }, true);
+
+        for (let i = 0; i < MAX_FAILED_JOINS_PER_SOCKET; i++) {
+            await gateway.handleJoinTournament({ tournamentCode: 'ABC', password: 'bad' }, client);
+        }
+
+        const events = warn.mock.calls.map(([payload]) => payload);
+        expect(events).toHaveLength(MAX_FAILED_JOINS_PER_SOCKET + 1);
+        expect(events[0]).toMatchObject({
+            event: 'ws.join_failed',
+            target: 'tournament:ABC',
+            ip: '203.0.113.7',
+        });
+        expect(events[events.length - 1]).toMatchObject({
+            event: 'ws.join_failed',
+            disconnected: true,
+        });
+        expect(JSON.stringify(events)).not.toContain('bad');
+        warn.mockRestore();
     });
 });
 

@@ -1,4 +1,5 @@
 import { Request } from 'express';
+import { Socket } from 'socket.io';
 
 /** Header the edge network sets with the real client IP; the only place its name is written. */
 const CLIENT_IP_HEADER = 'cf-connecting-ip';
@@ -38,4 +39,12 @@ export function resolveClientIp(
 /** The real IP of the caller of a request, see `resolveClientIp`. */
 export function getClientIp(request: Pick<Request, 'headers' | 'ip'>): string {
     return resolveClientIp(request.headers[CLIENT_IP_HEADER], request.ip);
+}
+
+/** The real IP of a websocket client, read from its handshake like `getClientIp` does for HTTP. */
+export function getSocketIp(client: Pick<Socket, 'handshake'>): string {
+    return resolveClientIp(
+        client.handshake?.headers?.[CLIENT_IP_HEADER],
+        client.handshake?.address,
+    );
 }
