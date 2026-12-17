@@ -129,7 +129,7 @@ export class RankingService {
             sessions.flatMap((s) => s.matches),
             team.id,
         );
-        this.logger.log(`Team ${teamCode} retrieved for tournament ${tournamentCode}`);
+        this.logger.log(`Team retrieved for tournament ${tournamentCode}`);
         return toPlayerTeamDto(toTeamDto(team), status);
     }
 

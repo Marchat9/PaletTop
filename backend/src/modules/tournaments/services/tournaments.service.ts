@@ -548,7 +548,7 @@ export class TournamentsService {
         }
 
         const saved = await this.refusingTakenNames(() => this.teamRepo.save([team]));
-        this.logger.log(`Team ${team.code} updated`);
+        this.logger.log(`Team ${team.id} updated`);
         return saved[0];
     }
 
@@ -559,6 +559,6 @@ export class TournamentsService {
         }
 
         await this.teamRepo.remove(team);
-        this.logger.log(`Team ${team.code} deleted`);
+        this.logger.log(`Team ${teamId} deleted`);
     }
 }

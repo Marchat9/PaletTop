@@ -52,7 +52,7 @@ export class ScoreService {
         const updated = await this.matchRepo.findByIdWithSession(matchId);
         if (!updated) throw new NotFoundException('Match introuvable après démarrage.');
 
-        this.logger.log(`Match ${matchId} started (tournament: ${code}, team: ${teamCode})`);
+        this.logger.log(`Match ${matchId} started (tournament: ${code})`);
         this.gateway.emitMatchUpdated(
             code,
             updated.teamA.code,
