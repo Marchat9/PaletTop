@@ -1,7 +1,7 @@
 import { By } from '@angular/platform-browser';
 import { MatTooltip } from '@angular/material/tooltip';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TrainingBadgeDto } from 'src/app/store/training/training.models';
 import {
   TRAINING_BADGE_DEFINITIONS,
@@ -90,6 +90,25 @@ describe('TrainingBadge', () => {
     expect(tooltip.message.startsWith('Invaincu · À débloquer')).toBe(true);
     expect(element.getAttribute('tabindex')).toBe('0');
   });
+  it.each([
+    ['mini', '.mini'],
+    ['full', '.badge'],
+  ] as const)(
+    'opens the tooltip on a tap in %s, which Material does not do on touch',
+    (variant, selector) => {
+      const { element, tooltip } = tooltipOf(
+        { key: 'streak', tier: 0, value: 3, next: 5 },
+        variant,
+        selector,
+      );
+      const show = vi.spyOn(tooltip, 'show');
+
+      element.click();
+
+      expect(tooltip.touchGestures).toBe('off');
+      expect(show).toHaveBeenCalledOnce();
+    },
+  );
 });
 
 describe('trainingBadgeTitle', () => {

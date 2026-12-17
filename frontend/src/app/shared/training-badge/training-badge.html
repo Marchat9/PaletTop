@@ -7,6 +7,8 @@
     tabindex="0"
     [matTooltip]="tooltip()"
     matTooltipClass="training-badge-tooltip"
+    matTooltipTouchGestures="off"
+    (click)="showTooltip()"
   >
     <app-icon [name]="definition().icon" iconClass="medal-icon" [ariaHidden]="true" />
   </span>
@@ -19,6 +21,8 @@
     tabindex="0"
     [matTooltip]="tooltip()"
     matTooltipClass="training-badge-tooltip"
+    matTooltipTouchGestures="off"
+    (click)="showTooltip()"
   >
     <span class="medal">
       <app-icon [name]="definition().icon" iconClass="medal-icon" [ariaHidden]="true" />

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, viewChild } from '@angular/core';
 import { MatTooltip } from '@angular/material/tooltip';
 import {
   TrainingBadgeDto,
@@ -131,8 +131,19 @@ export class TrainingBadge {
   protected readonly tier = computed(() => TIERS[this.badge().tier]);
   protected readonly ariaLabel = computed(() => `${this.definition().name} · ${this.tier().label}`);
   protected readonly tooltip = computed(() => trainingBadgeTooltip(this.badge()));
+  private readonly tooltipTrigger = viewChild(MatTooltip);
+
   protected readonly progress = computed(() => {
     const { value, next } = this.badge();
     return next === null ? `${value} · niveau max` : `${value} / ${next}`;
   });
+
+  /**
+   * A tap opens the tooltip (Material only opens it on a long press, and then fails to reopen it).
+   * A touch outside closes it: the overlay already handles that. With a mouse the hover has
+   * opened it, and showing an open tooltip does nothing.
+   */
+  protected showTooltip(): void {
+    this.tooltipTrigger()?.show();
+  }
 }
