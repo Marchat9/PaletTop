@@ -170,10 +170,15 @@ import {
   loadOwnStatsUnavailable,
   manageSeasonFailure,
   manageSeasonSuccess,
-  resumeAutomaticSeasons,
-  startManualSeason,
+  createSeason,
+  deleteSeason,
+  setSessionCountsInStats,
+  setSessionCountsInStatsFailure,
+  setSessionCountsInStatsSuccess,
+  updateSeason,
 } from './training.stats.actions';
 import {
+  selectClubRanking,
   selectCurrentTrainingAdminInformations,
   selectCurrentTrainingParticipantInformations,
   selectOwnStatsSeasonId,
@@ -182,6 +187,7 @@ import {
   selectTrainingParticipantCurrentMatch,
   selectTrainingRounds,
 } from './training.selectors';
+import { ALL_SEASONS_ID } from 'src/app/utils/training-season.util';
 import { newId } from 'src/app/utils/unique-id.util';
 import { environment } from '@environment';
 
@@ -849,13 +855,13 @@ export class TrainingEffects {
     ),
   );
 
-  startManualSeason$ = createEffect(() =>
+  createSeason$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(startManualSeason),
+      ofType(createSeason),
       withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
       concatMap(([{ input }, adminInfo]) =>
         this.trainingStatsService
-          .startManualSeason(adminInfo?.code ?? '', adminInfo?.password ?? '', input)
+          .createSeason(adminInfo?.code ?? '', adminInfo?.password ?? '', input)
           .pipe(
             map((seasons) => manageSeasonSuccess({ seasons })),
             catchError((error) => of(manageSeasonFailure({ error: convertErrorToString(error) }))),
@@ -864,13 +870,13 @@ export class TrainingEffects {
     ),
   );
 
-  resumeAutomaticSeasons$ = createEffect(() =>
+  updateSeason$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(resumeAutomaticSeasons),
+      ofType(updateSeason),
       withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
-      concatMap(([, adminInfo]) =>
+      concatMap(([{ seasonId, input }, adminInfo]) =>
         this.trainingStatsService
-          .resumeAutomaticSeasons(adminInfo?.code ?? '', adminInfo?.password ?? '')
+          .updateSeason(adminInfo?.code ?? '', adminInfo?.password ?? '', seasonId, input)
           .pipe(
             map((seasons) => manageSeasonSuccess({ seasons })),
             catchError((error) => of(manageSeasonFailure({ error: convertErrorToString(error) }))),
@@ -879,12 +885,64 @@ export class TrainingEffects {
     ),
   );
 
-  // The seasons come back most recent first: the ranking switches to the newest one, the season
-  // just started (or the current automatic one).
+  deleteSeason$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(deleteSeason),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      concatMap(([{ seasonId }, adminInfo]) =>
+        this.trainingStatsService
+          .deleteSeason(adminInfo?.code ?? '', adminInfo?.password ?? '', seasonId)
+          .pipe(
+            map((seasons) => manageSeasonSuccess({ seasons })),
+            catchError((error) => of(manageSeasonFailure({ error: convertErrorToString(error) }))),
+          ),
+      ),
+    ),
+  );
+
+  // The ranking stays on the season it shows when that season still exists; a season deleted (or
+  // an unknown one) sends it back to the default season.
   reloadClubRankingAfterSeasonChange$ = createEffect(() =>
     this.actions$.pipe(
       ofType(manageSeasonSuccess),
-      map(({ seasons }) => loadClubRanking({ seasonId: seasons[0]?.id })),
+      withLatestFrom(this.store.select(selectClubRanking)),
+      map(([{ seasons }, ranking]) => {
+        const shown = ranking?.seasonId;
+        const stillThere = shown === ALL_SEASONS_ID || seasons.some((season) => season.id === shown);
+        return loadClubRanking({ seasonId: shown && stillThere ? shown : undefined });
+      }),
+    ),
+  );
+
+  setSessionCountsInStats$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(setSessionCountsInStats),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      concatMap(([{ sessionCode, countsInStats }, adminInfo]) =>
+        this.trainingService
+          .setSessionCountsInStats(sessionCode, adminInfo?.password ?? '', countsInStats)
+          .pipe(
+            map(() => setSessionCountsInStatsSuccess()),
+            catchError((error) =>
+              of(
+                setSessionCountsInStatsFailure({
+                  sessionCode,
+                  previous: !countsInStats,
+                  error: convertErrorToString(error),
+                }),
+              ),
+            ),
+          ),
+      ),
+    ),
+  );
+
+  // The ranking moves with the switch: same season again.
+  reloadClubRankingAfterCountsInStatsChange$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(setSessionCountsInStatsSuccess),
+      withLatestFrom(this.store.select(selectClubRanking)),
+      map(([, ranking]) => loadClubRanking({ seasonId: ranking?.seasonId })),
     ),
   );
 
@@ -1027,6 +1085,7 @@ export class TrainingEffects {
         validateTrainingMatchFailure,
         adminUpdateTrainingScoreFailure,
         loadClubRankingFailure,
+        setSessionCountsInStatsFailure,
         // No manageSeasonFailure: the season popup shows it, open on the form it refused.
         loadMemberStatsFailure,
       ),

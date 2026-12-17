@@ -10,7 +10,7 @@ import {
 function ranking(seasonId = '2026-09-01'): TrainingClubRankingDto {
   return {
     seasons: [
-      { id: '2026-09-01', name: 'Saison 2026-2027', from: '2026-09-01', to: null, manual: false },
+      { id: '2026-09-01', name: 'Saison 2026-2027', from: '2026-09-01', to: '2027-09-01', manual: false },
       {
         id: '2025-09-01',
         name: 'Saison 2025-2026',
@@ -20,7 +20,6 @@ function ranking(seasonId = '2026-09-01'): TrainingClubRankingDto {
       },
     ],
     seasonId,
-    automatic: true,
     sessionCount: 8,
     lastSessionDate: '2026-10-21',
     entries: [

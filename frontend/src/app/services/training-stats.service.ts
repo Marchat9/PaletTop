@@ -3,19 +3,11 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import {
-  StartManualSeasonInput,
   TrainingClubRankingDto,
   TrainingMemberStatsDto,
   TrainingSeasonDto,
+  TrainingSeasonInput,
 } from 'src/app/store/training/training.models';
-
-/** Body of a manual season: the optional fields are left out rather than sent as null. */
-interface StartManualSeasonBody {
-  password: string;
-  startsOn: string;
-  endsOn?: string;
-  name?: string;
-}
 
 @Injectable({
   providedIn: 'root',
@@ -36,30 +28,40 @@ export class TrainingStatsService {
     );
   }
 
-  /** Returns every season of the training, most recent first. */
-  public startManualSeason(
+  /** Returns every season of the training. */
+  public createSeason(
     code: string,
     password: string,
-    input: StartManualSeasonInput,
+    input: TrainingSeasonInput,
   ): Observable<TrainingSeasonDto[]> {
-    const body: StartManualSeasonBody = { password, startsOn: input.startsOn };
-    if (input.endsOn) {
-      body.endsOn = input.endsOn;
-    }
-    if (input.name) {
-      body.name = input.name;
-    }
     return this.http.post<TrainingSeasonDto[]>(
       `${this.apiBaseUrl}/trainings/${encodeURIComponent(code)}/seasons`,
-      body,
+      { password, ...input },
     );
   }
 
-  /** Returns every season of the training, most recent first. */
-  public resumeAutomaticSeasons(code: string, password: string): Observable<TrainingSeasonDto[]> {
-    return this.http.post<TrainingSeasonDto[]>(
-      `${this.apiBaseUrl}/trainings/${encodeURIComponent(code)}/seasons/automatic`,
-      { password },
+  /** Returns every season of the training. */
+  public updateSeason(
+    code: string,
+    password: string,
+    seasonId: string,
+    input: TrainingSeasonInput,
+  ): Observable<TrainingSeasonDto[]> {
+    return this.http.patch<TrainingSeasonDto[]>(
+      `${this.apiBaseUrl}/trainings/${encodeURIComponent(code)}/seasons/${encodeURIComponent(seasonId)}`,
+      { password, ...input },
+    );
+  }
+
+  /** Returns every season of the training. */
+  public deleteSeason(
+    code: string,
+    password: string,
+    seasonId: string,
+  ): Observable<TrainingSeasonDto[]> {
+    return this.http.delete<TrainingSeasonDto[]>(
+      `${this.apiBaseUrl}/trainings/${encodeURIComponent(code)}/seasons/${encodeURIComponent(seasonId)}`,
+      { body: { password } },
     );
   }
 

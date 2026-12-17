@@ -124,8 +124,11 @@ import {
   loadOwnStatsUnavailable,
   manageSeasonFailure,
   manageSeasonSuccess,
-  resumeAutomaticSeasons,
-  startManualSeason,
+  createSeason,
+  deleteSeason,
+  setSessionCountsInStats,
+  setSessionCountsInStatsFailure,
+  updateSeason,
 } from './training.stats.actions';
 import {
   isSessionFinished,
@@ -619,6 +622,7 @@ export const trainingReducer = createReducer(
           date: session.date,
           status: session.status,
           participantsCount: session.participants.length,
+          countsInStats: true,
         },
         ...state.sessions.data,
       ],
@@ -1279,7 +1283,7 @@ export const trainingReducer = createReducer(
     memberStatsErrorStatus: status,
     memberStats: { ...state.memberStats, isLoading: false, error },
   })),
-  on(startManualSeason, resumeAutomaticSeasons, (state) => ({
+  on(createSeason, updateSeason, deleteSeason, (state) => ({
     ...state,
     manageSeason: { data: null, isLoading: true, error: null },
   })),
@@ -1292,8 +1296,32 @@ export const trainingReducer = createReducer(
     manageSeason: { data: null, isLoading: false, error },
   })),
 
+  // The switch flips at once; the failure puts it back.
+  on(setSessionCountsInStats, (state, { sessionCode, countsInStats }) => ({
+    ...state,
+    sessions: withCountsInStats(state.sessions, sessionCode, countsInStats),
+  })),
+  on(setSessionCountsInStatsFailure, (state, { sessionCode, previous }) => ({
+    ...state,
+    sessions: withCountsInStats(state.sessions, sessionCode, previous),
+  })),
+
   on(disconnectTrainingAdministrator, (state) => ({
     ...state,
     adminInformations: null,
   })),
 );
+
+function withCountsInStats(
+  sessions: TrainingState['sessions'],
+  sessionCode: string,
+  countsInStats: boolean,
+): TrainingState['sessions'] {
+  return {
+    ...sessions,
+    data:
+      sessions.data?.map((session) =>
+        session.code === sessionCode ? { ...session, countsInStats } : session,
+      ) ?? null,
+  };
+}

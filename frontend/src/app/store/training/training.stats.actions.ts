@@ -1,9 +1,9 @@
 import { createAction, props } from '@ngrx/store';
 import {
-  StartManualSeasonInput,
   TrainingClubRankingDto,
   TrainingMemberStatsDto,
   TrainingSeasonDto,
+  TrainingSeasonInput,
 } from './training.models';
 
 // The training code and the admin password come from the admin training state.
@@ -24,11 +24,18 @@ export const loadClubRankingFailure = createAction(
 // -------------------------------------------------------
 
 // --------- Seasons (admin) ---------
-export const startManualSeason = createAction(
-  '[Training Stats] Start Manual Season',
-  props<{ input: StartManualSeasonInput }>(),
+export const createSeason = createAction(
+  '[Training Stats] Create Season',
+  props<{ input: TrainingSeasonInput }>(),
 );
-export const resumeAutomaticSeasons = createAction('[Training Stats] Resume Automatic Seasons');
+export const updateSeason = createAction(
+  '[Training Stats] Update Season',
+  props<{ seasonId: string; input: TrainingSeasonInput }>(),
+);
+export const deleteSeason = createAction(
+  '[Training Stats] Delete Season',
+  props<{ seasonId: string }>(),
+);
 export const manageSeasonSuccess = createAction(
   '[Training Stats] Manage Season Success',
   props<{ seasons: TrainingSeasonDto[] }>(),
@@ -36,6 +43,20 @@ export const manageSeasonSuccess = createAction(
 export const manageSeasonFailure = createAction(
   '[Training Stats] Manage Season Failure',
   props<{ error: string }>(),
+);
+
+// --------- Sessions left out of the statistics (admin) ---------
+export const setSessionCountsInStats = createAction(
+  '[Training Stats] Set Session Counts In Stats',
+  props<{ sessionCode: string; countsInStats: boolean }>(),
+);
+export const setSessionCountsInStatsSuccess = createAction(
+  '[Training Stats] Set Session Counts In Stats Success',
+);
+/** `previous` is the value the switch goes back to. */
+export const setSessionCountsInStatsFailure = createAction(
+  '[Training Stats] Set Session Counts In Stats Failure',
+  props<{ sessionCode: string; previous: boolean; error: string }>(),
 );
 // -------------------------------------------------------
 
