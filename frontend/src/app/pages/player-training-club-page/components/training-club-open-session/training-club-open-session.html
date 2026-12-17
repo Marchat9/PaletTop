@@ -1,0 +1,7 @@
+<article class="open-session">
+  <div class="info">
+    <app-status-pill tone="ongoing">Ouverte</app-status-pill>
+    <p class="label">{{ label() }}</p>
+  </div>
+  <app-button title="Rejoindre" icon="login" (clicked)="joined.emit(session())" />
+</article>

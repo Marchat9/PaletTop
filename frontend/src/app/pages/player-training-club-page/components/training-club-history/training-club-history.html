@@ -1,0 +1,16 @@
+<app-card>
+  <ul class="history">
+    @for (row of rows(); track row.code) {
+      <li class="row" [class.not-played]="!row.participated">
+        <span class="label">{{ row.label }}</span>
+        @if (row.participated) {
+          @if (row.result) {
+            <span class="result" [class.positive]="row.positive">{{ row.result }}</span>
+          }
+        } @else {
+          <span class="result">Pas inscrit</span>
+        }
+      </li>
+    }
+  </ul>
+</app-card>

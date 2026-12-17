@@ -1,0 +1,38 @@
+<section class="player-training-club-page">
+  @if (isLoading() && !view()) {
+    <app-page-state tone="loading" message="Chargement de votre club…" />
+  } @else if (error()) {
+    <app-page-state tone="error" [message]="error()!">
+      <app-button title="Ressaisir mes codes" icon="edit" (clicked)="retypeCodes()" />
+    </app-page-state>
+  } @else if (view(); as club) {
+    <header class="club-header">
+      <p class="eyebrow">Mon club · {{ club.clubName }}</p>
+      <h1 class="member-name">{{ club.memberName }}</h1>
+    </header>
+
+    <section class="block">
+      <h2 class="block-title">Séances ouvertes</h2>
+      @for (session of openSessions(); track session.code) {
+        <app-training-club-open-session [session]="session" (joined)="join($event)" />
+      } @empty {
+        <p class="empty">Aucune séance ouverte pour le moment.</p>
+      }
+    </section>
+
+    <section class="block">
+      <h2 class="block-title">Mon historique</h2>
+      @if (pastSessions().length) {
+        <app-training-club-history [sessions]="pastSessions()" />
+      } @else {
+        <p class="empty">Aucune séance pour l'instant.</p>
+      }
+    </section>
+
+    <button class="stats-link" type="button" (click)="openStats()">
+      <app-icon name="bar_chart" iconClass="stats-icon" [ariaHidden]="true" />
+      <span class="stats-label">Mes statistiques</span>
+      <app-icon name="chevron_right" [ariaHidden]="true" />
+    </button>
+  }
+</section>
