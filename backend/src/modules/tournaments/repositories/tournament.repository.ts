@@ -253,8 +253,13 @@ export class TournamentRepository {
         return this.repo.find();
     }
 
+    /**
+     * The tournament and its configuration, without its teams: `Tournament.teams` is eager, and
+     * joining them (plus the DISTINCT wrapper TypeORM adds to a joined `LIMIT 1`) made this lookup
+     * slow on big tournaments. Load them with `findWithRelations` when they are needed.
+     */
     findByCode(code: string): Promise<Tournament | null> {
-        return this.repo.findOneBy({ code });
+        return this.repo.findOne({ where: { code }, loadEagerRelations: false });
     }
 
     /**
