@@ -4,6 +4,10 @@ import { NextFunction, Request, Response } from 'express';
 import { getClientIp } from 'src/utils/client-ip.util';
 import { getRequestContext, runWithRequestContext } from './request-context';
 
+// Probes called in a loop (the Docker healthcheck every 10 s, a metrics scraper): while they
+// succeed they would be most of the log, so they are written at debug.
+const PROBE_ROUTES = new Set(['/health', '/metrics']);
+
 export function levelForStatus(status: number): 'info' | 'warn' | 'error' {
     if (status >= 500) {
         return 'error';
@@ -36,7 +40,8 @@ export class AccessLogMiddleware implements NestMiddleware {
                         ? `${req.baseUrl}${req.route.path}`
                         : 'unmatched';
                 const status = res.statusCode;
-                const level = levelForStatus(status);
+                const level =
+                    PROBE_ROUTES.has(route) && status < 400 ? 'debug' : levelForStatus(status);
                 const payload = {
                     event: 'http.request',
                     message: `${req.method} ${route} ${status} ${durationMs}ms`,
@@ -49,7 +54,9 @@ export class AccessLogMiddleware implements NestMiddleware {
                     role: context.role,
                     code: context.code ?? paramValue(req, 'code') ?? paramValue(req, 'sessionCode'),
                 };
-                if (level === 'error') {
+                if (level === 'debug') {
+                    this.logger.debug(payload);
+                } else if (level === 'error') {
                     this.logger.error(payload);
                 } else if (level === 'warn') {
                     this.logger.warn(payload);

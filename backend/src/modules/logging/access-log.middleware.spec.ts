@@ -6,7 +6,7 @@ import { AccessLogMiddleware, levelForStatus } from './access-log.middleware';
 import { getRequestContext, setRequestRole } from './request-context';
 
 interface Logged {
-    level: 'log' | 'warn' | 'error';
+    level: 'log' | 'warn' | 'error' | 'debug';
     payload: Record<string, unknown>;
 }
 
@@ -33,7 +33,7 @@ describe('AccessLogMiddleware', () => {
 
     beforeEach(() => {
         logged = [];
-        for (const level of ['log', 'warn', 'error'] as const) {
+        for (const level of ['log', 'warn', 'error', 'debug'] as const) {
             vi.spyOn(Logger.prototype, level).mockImplementation((payload: unknown) => {
                 logged.push({ level, payload: payload as Record<string, unknown> });
             });
@@ -103,6 +103,13 @@ describe('AccessLogMiddleware', () => {
         run(makeRequest(), makeResponse(429));
         run(makeRequest(), makeResponse(500));
         expect(logged.map((entry) => entry.level)).toEqual(['warn', 'error']);
+    });
+
+    it('logs the successful probes (health, metrics) at debug so they do not flood the logs', () => {
+        run(makeRequest({ route: { path: '/health' } }), makeResponse(200));
+        run(makeRequest({ route: { path: '/metrics' } }), makeResponse(200));
+        run(makeRequest({ route: { path: '/health' } }), makeResponse(503));
+        expect(logged.map((entry) => entry.level)).toEqual(['debug', 'debug', 'error']);
     });
 
     it('levelForStatus', () => {
