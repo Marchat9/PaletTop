@@ -87,19 +87,29 @@ describe('JsonLogger (pretty)', () => {
     it('writes a readable line for a message', () => {
         const { logger, lines } = makeLogger('info', false);
         logger.log('hi', 'Ctx');
-        expect(lines[0]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} INFO  \[Ctx\] hi$/);
+        expect(lines[0]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} INFO {2}\[Ctx\] hi$/);
     });
 
     it('writes the event then key=value, skipping empty values', () => {
         const { logger, lines } = makeLogger('info', false);
-        logger.warn({ event: 'auth.failed', scope: 'tournament', ip: '1.2.3.4', code: null }, 'Ctx');
-        expect(lines[0]).toMatch(/ WARN  \[Ctx\] auth\.failed {2}scope=tournament ip=1\.2\.3\.4$/);
+        logger.warn(
+            { event: 'auth.failed', scope: 'tournament', ip: '1.2.3.4', code: null },
+            'Ctx',
+        );
+        expect(lines[0]).toMatch(
+            / WARN {2}\[Ctx\] auth\.failed {2}scope=tournament ip=1\.2\.3\.4$/,
+        );
     });
 
     it('shows the message and keeps the event in the tail', () => {
         const { logger, lines } = makeLogger('info', false);
-        logger.log({ event: 'http.request', message: 'GET /x 200 12ms', status: 200 }, 'HttpAccess');
-        expect(lines[0]).toMatch(/\[HttpAccess\] GET \/x 200 12ms {2}event=http\.request status=200$/);
+        logger.log(
+            { event: 'http.request', message: 'GET /x 200 12ms', status: 200 },
+            'HttpAccess',
+        );
+        expect(lines[0]).toMatch(
+            /\[HttpAccess\] GET \/x 200 12ms {2}event=http\.request status=200$/,
+        );
     });
 
     it('quotes values with spaces and redacts secrets', () => {

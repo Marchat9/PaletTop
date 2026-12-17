@@ -43,7 +43,10 @@ bootstrap().catch(async (error: unknown) => {
     // The app may not exist yet: the structured logger is set explicitly so the failure is
     // written like every other line.
     Logger.overrideLogger(jsonLogger);
-    new Logger('Bootstrap').error('Bootstrap error', error instanceof Error ? error.stack : String(error));
+    new Logger('Bootstrap').error(
+        'Bootstrap error',
+        error instanceof Error ? error.stack : String(error),
+    );
     // Awaited before exiting, or the message would never leave.
     await notifyStartupFailure(error);
     process.exit(1);

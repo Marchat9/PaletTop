@@ -99,7 +99,12 @@ export class JsonLogger implements LoggerService {
         const request = getRequestContext();
         const fields: Fields = {
             ...(request
-                ? { requestId: request.requestId, ip: request.ip, role: request.role, code: request.code }
+                ? {
+                      requestId: request.requestId,
+                      ip: request.ip,
+                      role: request.role,
+                      code: request.code,
+                  }
                 : {}),
             ...(message !== null && typeof message === 'object'
                 ? (message as Fields)
@@ -118,7 +123,8 @@ export class JsonLogger implements LoggerService {
     private pretty(date: Date, level: LogLevelName, context: string | undefined, fields: Fields) {
         const { message, event, ...rest } = fields;
         const text = typeof message === 'string' ? message : typeof event === 'string' ? event : '';
-        const tail: Fields = typeof message === 'string' && event !== undefined ? { event, ...rest } : rest;
+        const tail: Fields =
+            typeof message === 'string' && event !== undefined ? { event, ...rest } : rest;
         const pairs = Object.entries(tail)
             .filter(([, value]) => value !== null && value !== undefined)
             .map(([key, value]) => `${key}=${prettyValue(value)}`);

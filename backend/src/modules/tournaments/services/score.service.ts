@@ -17,6 +17,7 @@ import { RawScoreUpdateResult, ScoreUpdateResult } from '../responses/score.dto'
 import { PlayerMatchDto } from '../responses/player-match.dto';
 import { computeRanking } from '../utils/pool-ranking.utils';
 import { ExpectedScore, isSameScore, staleScoreError } from 'src/utils/score-conflict.util';
+import { setRequestRole } from 'src/modules/logging/request-context';
 
 const NOT_VALIDATED = [MatchStatus.PENDING, MatchStatus.ONGOING, MatchStatus.ENDED];
 
@@ -155,6 +156,7 @@ export class ScoreService {
         if (!isTeamA && !isTeamB) {
             throw new BadRequestException('Code équipe invalide pour ce match.');
         }
+        setRequestRole('joueur', tournamentCode);
 
         const expectedOpponent = isTeamA ? match.teamB?.code : match.teamA?.code;
         if (opponentTeamCode !== expectedOpponent) {
@@ -378,6 +380,7 @@ export class ScoreService {
             throw new BadRequestException('Code équipe invalide pour ce match.');
         }
 
+        setRequestRole('joueur', code);
         return { match, tournament };
     }
 

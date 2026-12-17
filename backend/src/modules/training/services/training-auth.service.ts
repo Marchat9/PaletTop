@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Training } from 'src/entities/training.entity';
 import { AdminPasswordService } from 'src/modules/admin-password/admin-password.service';
 import { TrainingRepository } from '../repositories/training.repository';
+import { setRequestRole } from 'src/modules/logging/request-context';
 
 @Injectable()
 export class TrainingAuthService {
@@ -23,9 +24,10 @@ export class TrainingAuthService {
             ? await this.trainingRepo.findForAdmin(code, withMembers)
             : null;
         if (!training) {
-            this.logger.warn(`Admin auth failed for training ${code}`);
+            this.logger.warn({ event: 'auth.failed', scope: 'training', code });
             throw new NotFoundException('Entraînement introuvable ou mot de passe invalide');
         }
+        setRequestRole('admin', code);
         return training;
     }
 }

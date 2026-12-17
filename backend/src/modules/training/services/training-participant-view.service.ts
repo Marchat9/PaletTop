@@ -7,6 +7,7 @@ import { TrainingRoundRepository } from '../repositories/training-round.reposito
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 import { TrainingCurrentMatchDto } from '../responses/training-current-match.dto';
 import { TrainingMatchDto, toTrainingMatchDto } from '../responses/training-round.dto';
+import { setRequestRole } from 'src/modules/logging/request-context';
 
 @Injectable()
 export class TrainingParticipantViewService {
@@ -88,6 +89,7 @@ export class TrainingParticipantViewService {
             this.logger.warn(`Invalid participant code for training session ${sessionCode}`);
             throw new NotFoundException('Code participant invalide pour cette séance.');
         }
+        setRequestRole('joueur', sessionCode);
         return { session, participant };
     }
 }

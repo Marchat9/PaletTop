@@ -13,6 +13,7 @@ import { TrainingSessionAuthService } from './training-session-auth.service';
 import { TrainingLeaderboardService } from './training-leaderboard.service';
 import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingRealtimeGateway } from '../training-realtime.gateway';
+import { setRequestRole } from 'src/modules/logging/request-context';
 
 const NOT_VALIDATED = [MatchStatus.PENDING, MatchStatus.ONGOING, MatchStatus.ENDED];
 
@@ -396,6 +397,7 @@ export class TrainingScoreService {
             );
         }
 
+        setRequestRole('joueur', sessionCode);
         return { match, session };
     }
 }

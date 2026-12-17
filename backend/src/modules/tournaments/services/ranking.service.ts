@@ -11,6 +11,7 @@ import { PlayerTeamDto, toPlayerTeamDto } from '../responses/player-team.dto';
 import { GlobalRankingEntry } from '../responses/ranking.dto';
 import { SessionRepository } from '../repositories/session.repository';
 import { TournamentStrategyFactory } from '../strategies/tournament-strategy.factory';
+import { setRequestRole } from 'src/modules/logging/request-context';
 
 @Injectable()
 export class RankingService {
@@ -95,6 +96,7 @@ export class RankingService {
 
         const team = tournament.teams.find((t) => t.code === teamCode);
         if (!team) throw new NotFoundException('Équipe introuvable');
+        setRequestRole('joueur', tournamentCode);
 
         const openSession = await this.sessionRepo.findOpenByTournament(tournament.id);
         if (!openSession) return null;
@@ -118,6 +120,7 @@ export class RankingService {
 
         const team = tournament.teams.find((t) => t.code === teamCode);
         if (!team) throw new NotFoundException('Équipe introuvable.');
+        setRequestRole('joueur', tournamentCode);
 
         const sessions = await this.sessionRepo.findAllByTournament(tournament.id);
         const strategy = this.strategyFactory.create(tournament.configuration.competitionMode);
@@ -134,6 +137,7 @@ export class RankingService {
         const historyByTeamCode = await this.getAllTeamsHistory(tournamentCode);
         const history = historyByTeamCode.get(teamCode);
         if (history === undefined) throw new NotFoundException('Équipe introuvable');
+        setRequestRole('joueur', tournamentCode);
         return history;
     }
 
