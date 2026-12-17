@@ -729,7 +729,7 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
       const data = dialogMock.open.mock.calls[0][1].data;
       expect(data.title).toBe('Annuler le round 2 ?');
       expect(data.points).toContain(
-        'Le round 1 redevient le round en cours : vous pouvez corriger ses scores.',
+        'Le round 1 redevient le round en cours : ses scores validés sont conservés et modifiables.',
       );
       expect(data.notice).toBeUndefined();
       expect(data.destructive).toBe(true);

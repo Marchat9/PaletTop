@@ -784,7 +784,7 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       points: [
         `Le round ${round.roundNumber} est supprimé.`,
         round.roundNumber > 1
-          ? `Le round ${round.roundNumber - 1} redevient le round en cours.`
+          ? `Le round ${round.roundNumber - 1} redevient le round en cours : ses scores validés sont conservés et modifiables.`
           : 'La séance revient avant le premier round.',
         'Vous pourrez ensuite lancer un nouveau round.',
       ],

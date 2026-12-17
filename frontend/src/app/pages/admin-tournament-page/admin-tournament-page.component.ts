@@ -774,7 +774,7 @@ export class AdminTournamentPageComponent implements OnInit {
       message: 'Voici ce qui va se passer :',
       points: [
         `Le round ${round.sessionNumber} est supprimé.`,
-        `Le round ${round.sessionNumber - 1} redevient le round en cours : vous pouvez corriger ses scores.`,
+        `Le round ${round.sessionNumber - 1} redevient le round en cours : ses scores validés sont conservés et modifiables.`,
         'Vous pourrez ensuite lancer un nouveau round.',
       ],
       notice:
