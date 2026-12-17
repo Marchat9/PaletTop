@@ -2,6 +2,7 @@ import { createReducer, on } from '@ngrx/store';
 import {
   wsMatchUpdated,
   wsRankingUpdated,
+  wsSessionCancelled,
   wsSessionUpdated,
   wsTeamsUpdated,
   wsTournamentUpdated,
@@ -72,6 +73,13 @@ export const spectatorReducer = createReducer(
         : [...state.sessions, session],
     };
   }),
+  // The deleted round goes, the one before comes back open.
+  on(wsSessionCancelled, (state, { cancelled }) => ({
+    ...state,
+    sessions: state.sessions
+      .filter((s) => s.sessionNumber !== cancelled.sessionNumber)
+      .map((s) => (s.id === cancelled.previousSession.id ? cancelled.previousSession : s)),
+  })),
   on(wsMatchUpdated, (state, { match }) => ({
     ...state,
     sessions: state.sessions.map((session) =>

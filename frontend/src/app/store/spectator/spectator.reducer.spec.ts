@@ -6,6 +6,7 @@ import {
   wsMatchUpdated,
   wsRankingUpdated,
   wsTeamsUpdated,
+  wsSessionCancelled,
   wsSessionUpdated,
   wsTournamentUpdated,
 } from 'src/app/store/realtime/realtime.actions';
@@ -158,6 +159,16 @@ describe('spectatorReducer', () => {
       wsSessionUpdated({ session: NEW_SESSION }),
     );
     expect(state.sessions).toEqual([SESSION, NEW_SESSION]);
+  });
+
+  it('drops a cancelled round and shows the reopened one before it on wsSessionCancelled', () => {
+    const CLOSED: MatchesSessionDto = { ...SESSION, status: SessionStatus.CLOSED };
+    const NEXT: MatchesSessionDto = { ...SESSION, id: 'session-2', sessionNumber: 2 };
+    const state = spectatorReducer(
+      { ...initialSpectatorState, sessions: [CLOSED, NEXT] },
+      wsSessionCancelled({ cancelled: { sessionNumber: 2, previousSession: SESSION } }),
+    );
+    expect(state.sessions).toEqual([SESSION]);
   });
 
   it('merges live match fields while preserving group/poolNumber/team code on wsMatchUpdated', () => {
