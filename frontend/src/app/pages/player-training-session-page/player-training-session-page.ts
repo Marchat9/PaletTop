@@ -478,7 +478,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   /** Wrong link: let the player type their codes again instead of leaving them on a dead end. */
   public retypeCodes(): void {
     this.dialog
-      .open<{ sessionCode: string; participantCode: string }>(JoinTrainingPopup, {
+      .open<{ clubCode: string; memberCode: string }>(JoinTrainingPopup, {
         panelClass: 'dialog-panel',
         backdropClass: 'dialog-backdrop',
       })
@@ -488,7 +488,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
           void this.router
             .navigateByUrl('/accueil', { skipLocationChange: true })
             .then(() =>
-              this.router.navigate(['/player/training', codes.sessionCode, codes.participantCode]),
+              this.router.navigate(['/player/training', codes.clubCode, codes.memberCode]),
             );
         }
       });

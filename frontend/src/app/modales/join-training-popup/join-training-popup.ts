@@ -1,4 +1,4 @@
-import { isSessionCode, SESSION_CODE_LENGTH } from 'src/app/utils/code-format.util';
+import { isValidCode, normalizeCode } from 'src/app/utils/code-format.util';
 import { DialogRef } from '@angular/cdk/dialog';
 import {
   ChangeDetectionStrategy,
@@ -12,84 +12,69 @@ import { Store } from '@ngrx/store';
 import { Button } from 'src/app/shared/button/button';
 import { CodeNumberInputComponent } from 'src/app/shared/code-number-input/code-number-input';
 import { Icon } from 'src/app/shared/icon/icon';
+import { InputText } from 'src/app/shared/input-text/input-text';
+import { loadTrainingClubView, resetTraining } from 'src/app/store/training/training.actions';
 import {
-  loadTrainingParticipantCurrentMatch,
-  resetTraining,
-} from 'src/app/store/training/training.actions';
-import {
-  selectCurrentTrainingParticipantInformations,
-  selectTrainingParticipantCurrentMatch,
-  selectTrainingParticipantCurrentMatchError,
-  selectTrainingParticipantCurrentMatchIsLoading,
+  selectSavedTrainingClubAccess,
+  selectTrainingClubView,
+  selectTrainingClubViewError,
+  selectTrainingClubViewIsLoading,
 } from 'src/app/store/training/training.selectors';
 
 @Component({
   selector: 'app-join-training-popup',
-  imports: [Button, CodeNumberInputComponent, Icon],
+  imports: [Button, CodeNumberInputComponent, Icon, InputText],
   templateUrl: './join-training-popup.html',
   styleUrl: './join-training-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class JoinTrainingPopup {
   private readonly store = inject(Store);
-  private readonly dialogRef = inject(DialogRef<{ sessionCode: string; participantCode: string }>);
+  private readonly dialogRef = inject(DialogRef<{ clubCode: string; memberCode: string }>);
 
-  // Codes of the last session joined on this device: prefilled so the player only has to confirm.
-  private readonly savedCodes = this.store.selectSignal(
-    selectCurrentTrainingParticipantInformations,
-  )();
-  readonly initialSessionCode = this.savedCodes?.sessionCode ?? '';
-  readonly initialParticipantCode = this.savedCodes?.participantCode ?? '';
+  // Codes used last on this device: prefilled so the player only has to confirm.
+  private readonly savedAccess = this.store.selectSignal(selectSavedTrainingClubAccess)();
+  readonly initialClubCode = this.savedAccess?.clubCode ?? '';
+  readonly initialMemberCode = this.savedAccess?.memberCode ?? '';
 
-  //------
-  readonly sessionCode = signal(this.initialSessionCode);
-  readonly sessionCodeLength = SESSION_CODE_LENGTH;
-  private readonly participantCode = signal(this.initialParticipantCode);
-  //------
-  readonly isUnknownSession = signal(false);
+  readonly clubCode = signal(this.initialClubCode);
+  private readonly memberCode = signal(this.initialMemberCode);
+  readonly isUnknownClub = signal(false);
 
-  readonly isCodeComplete = computed(() => this.participantCode().length === 4);
-  readonly canJoin = computed(
-    () => isSessionCode(this.sessionCode().trim()) && this.isCodeComplete(),
-  );
+  readonly isCodeComplete = computed(() => this.memberCode().length === 4);
+  readonly canJoin = computed(() => isValidCode(this.clubCode()) && this.isCodeComplete());
 
-  // Selectors for training participant view state
-  readonly currentMatch = this.store.selectSignal(selectTrainingParticipantCurrentMatch);
-  readonly trainingError = this.store.selectSignal(selectTrainingParticipantCurrentMatchError);
-  readonly trainingLoading = this.store.selectSignal(
-    selectTrainingParticipantCurrentMatchIsLoading,
-  );
+  // Selectors for the club view state
+  private readonly clubView = this.store.selectSignal(selectTrainingClubView);
+  private readonly clubViewError = this.store.selectSignal(selectTrainingClubViewError);
+  readonly clubViewLoading = this.store.selectSignal(selectTrainingClubViewIsLoading);
 
   constructor() {
     this.store.dispatch(resetTraining());
-    this.isUnknownSession.set(false);
 
-    // Listen to training participant view state changes
     effect(() => {
-      const isLoading = this.trainingLoading();
-      const data = this.currentMatch();
-      const error = this.trainingError();
+      const isLoading = this.clubViewLoading();
+      const view = this.clubView();
+      const error = this.clubViewError();
 
-      // If the session/participant code pair is valid
-      if (!isLoading && data && !error) {
+      // The club and player codes match a member
+      if (!isLoading && view && !error) {
         this.dialogRef.close({
-          sessionCode: this.sessionCode().trim(),
-          participantCode: this.participantCode(),
+          clubCode: normalizeCode(this.clubCode()),
+          memberCode: this.memberCode(),
         });
-      }
-      // If there's an error loading the training session
-      else if (!isLoading && error) {
-        this.isUnknownSession.set(true);
+      } else if (!isLoading && error) {
+        this.isUnknownClub.set(true);
       }
     });
   }
 
-  onSessionCodeChange(code: string): void {
-    this.sessionCode.set(code);
+  onClubCodeChange(code: string): void {
+    this.clubCode.set(code);
   }
 
   onCodeChange(code: string): void {
-    this.participantCode.set(code);
+    this.memberCode.set(code);
   }
 
   onCancel(): void {
@@ -98,11 +83,11 @@ export class JoinTrainingPopup {
 
   onJoin(): void {
     if (this.canJoin()) {
-      this.isUnknownSession.set(false);
+      this.isUnknownClub.set(false);
       this.store.dispatch(
-        loadTrainingParticipantCurrentMatch({
-          sessionCode: this.sessionCode().trim(),
-          participantCode: this.participantCode(),
+        loadTrainingClubView({
+          clubCode: normalizeCode(this.clubCode()),
+          memberCode: this.memberCode(),
         }),
       );
     }

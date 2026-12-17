@@ -51,16 +51,14 @@ export const ADMIN_TRAINING_CONNECTION: ConnectionPageConfig<{ trainingCode: str
 };
 
 export const PLAYER_TRAINING_CONNECTION: ConnectionPageConfig<{
-  sessionCode: string;
-  participantCode: string;
+  clubCode: string;
+  memberCode: string;
 }> = {
   popup: () =>
     import('src/app/modales/join-training-popup/join-training-popup').then(
       (m) => m.JoinTrainingPopup,
     ),
-  target: ({ sessionCode, participantCode }) => [
-    `/player/training/${sessionCode}/${participantCode}`,
-  ],
+  target: ({ clubCode, memberCode }) => ['/player/training', clubCode, memberCode],
 };
 
 export const SPECTATOR_TRAINING_CONNECTION: ConnectionPageConfig<{ sessionCode: string }> = {

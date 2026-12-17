@@ -2,17 +2,22 @@ import { DialogModule, DialogRef } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { loadTrainingParticipantCurrentMatch } from 'src/app/store/training/training.actions';
-import { TrainingParticipantSession } from 'src/app/store/training/training.models';
+import { loadTrainingClubView } from 'src/app/store/training/training.actions';
+import { TrainingClubViewDto } from 'src/app/store/training/training.models';
 import {
-  selectCurrentTrainingParticipantInformations,
-  selectTrainingParticipantCurrentMatch,
-  selectTrainingParticipantCurrentMatchError,
-  selectTrainingParticipantCurrentMatchIsLoading,
+  selectSavedTrainingClubAccess,
+  selectTrainingClubView,
+  selectTrainingClubViewError,
+  selectTrainingClubViewIsLoading,
 } from 'src/app/store/training/training.selectors';
 import { JoinTrainingPopup } from './join-training-popup';
 
-function setup(savedCodes: TrainingParticipantSession | null = null) {
+interface SavedAccess {
+  clubCode: string;
+  memberCode: string;
+}
+
+function setup(saved: SavedAccess | null = null) {
   const dialogRef = { close: vi.fn() } as unknown as DialogRef;
 
   TestBed.configureTestingModule({
@@ -21,10 +26,10 @@ function setup(savedCodes: TrainingParticipantSession | null = null) {
       { provide: DialogRef, useValue: dialogRef },
       provideMockStore({
         selectors: [
-          { selector: selectTrainingParticipantCurrentMatch, value: null },
-          { selector: selectTrainingParticipantCurrentMatchError, value: null },
-          { selector: selectTrainingParticipantCurrentMatchIsLoading, value: false },
-          { selector: selectCurrentTrainingParticipantInformations, value: savedCodes },
+          { selector: selectTrainingClubView, value: null },
+          { selector: selectTrainingClubViewError, value: null },
+          { selector: selectTrainingClubViewIsLoading, value: false },
+          { selector: selectSavedTrainingClubAccess, value: saved },
         ],
       }),
     ],
@@ -38,50 +43,85 @@ function setup(savedCodes: TrainingParticipantSession | null = null) {
 }
 
 describe('JoinTrainingPopup', () => {
-  it('prefills the codes of the last session joined on this device', () => {
-    const { fixture, store } = setup({ sessionCode: '123456', participantCode: '5678' });
+  it('prefills the club and player codes saved on this device', () => {
+    const { fixture, store } = setup({ clubCode: 'PALET-LYON', memberCode: '6195' });
     const dispatchSpy = vi.spyOn(store, 'dispatch');
 
-    // 6 boxes for the session code, 4 for the participant code.
-    const inputs = Array.from(
+    const clubInput = fixture.nativeElement.querySelector('input.input-text') as HTMLInputElement;
+    expect(clubInput.value).toBe('PALET-LYON');
+    const digits = Array.from(
       fixture.nativeElement.querySelectorAll('input.code-input') as NodeListOf<HTMLInputElement>,
     ).map((input) => input.value);
-    expect(inputs).toEqual(['1', '2', '3', '4', '5', '6', '5', '6', '7', '8']);
+    expect(digits).toEqual(['6', '1', '9', '5']);
 
     fixture.componentInstance.onJoin();
     expect(dispatchSpy).toHaveBeenCalledWith(
-      loadTrainingParticipantCurrentMatch({ sessionCode: '123456', participantCode: '5678' }),
+      loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195' }),
     );
   });
 
-  it('creates the component', () => {
-    const { fixture } = setup();
-    expect(fixture.componentInstance).toBeTruthy();
-  });
-
-  it('dispatches loadTrainingParticipantCurrentMatch with the trimmed session code and participant code on join', () => {
+  it('dispatches loadTrainingClubView with the normalised club code on join', () => {
     const { fixture, store } = setup();
     const dispatchSpy = vi.spyOn(store, 'dispatch');
 
-    fixture.componentInstance.onSessionCodeChange('  1234  ');
+    fixture.componentInstance.onClubCodeChange('  palet-lyon ');
     fixture.componentInstance.onCodeChange('5678');
     fixture.componentInstance.onJoin();
 
     expect(dispatchSpy).toHaveBeenCalledWith(
-      loadTrainingParticipantCurrentMatch({ sessionCode: '1234', participantCode: '5678' }),
+      loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '5678' }),
     );
   });
 
-  it('does not dispatch when the participant code is incomplete', () => {
+  it('does not dispatch when the player code is incomplete', () => {
     const { fixture, store } = setup();
     const dispatchSpy = vi.spyOn(store, 'dispatch');
 
-    fixture.componentInstance.onSessionCodeChange('1234');
+    fixture.componentInstance.onClubCodeChange('PALET-LYON');
     fixture.componentInstance.onCodeChange('12');
     fixture.componentInstance.onJoin();
 
+    expect(fixture.componentInstance.canJoin()).toBe(false);
     expect(dispatchSpy).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: loadTrainingParticipantCurrentMatch.type }),
+      expect.objectContaining({ type: loadTrainingClubView.type }),
+    );
+  });
+
+  it('does not dispatch when the club code is invalid', () => {
+    const { fixture, store } = setup();
+    const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+    fixture.componentInstance.onClubCodeChange('PALET/LYON');
+    fixture.componentInstance.onCodeChange('1234');
+    fixture.componentInstance.onJoin();
+
+    expect(fixture.componentInstance.canJoin()).toBe(false);
+    expect(dispatchSpy).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: loadTrainingClubView.type }),
+    );
+  });
+
+  it('closes with the normalised club code and the player code once the club view loads', () => {
+    const { fixture, store, dialogRef } = setup();
+    fixture.componentInstance.onClubCodeChange(' palet-lyon ');
+    fixture.componentInstance.onCodeChange('6195');
+    fixture.componentInstance.onJoin();
+
+    store.overrideSelector(selectTrainingClubView, { clubName: 'Palet Lyon' } as TrainingClubViewDto);
+    store.refreshState();
+    fixture.detectChanges();
+
+    expect(dialogRef.close).toHaveBeenCalledWith({ clubCode: 'PALET-LYON', memberCode: '6195' });
+  });
+
+  it('shows an error when the club view fails to load', () => {
+    const { fixture, store } = setup();
+    store.overrideSelector(selectTrainingClubViewError, 'not found');
+    store.refreshState();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.error-container')?.textContent).toContain(
+      'Code club ou code joueur incorrect',
     );
   });
 

@@ -2,7 +2,7 @@
   <div class="popup-header">
     <h2 class="popup-title">
       <app-icon name="school" iconClass="icon" [ariaHidden]="true" />
-      <span>Rejoindre un <span class="highlight">entraînement</span></span>
+      <span>Accéder à mon <span class="highlight">club</span></span>
     </h2>
     <button class="popup-close" type="button" aria-label="Fermer" (click)="onCancel()">
       <app-icon name="close" />
@@ -12,43 +12,44 @@
   <p class="popup-subtitle">Saisissez vos identifiants fournis par votre référent.</p>
 
   <div class="field-group">
-    <label class="field-label">Code de séance</label>
-    <app-code-number-input
-      [digitCount]="sessionCodeLength"
-      [initialCode]="initialSessionCode"
-      (codeChange)="onSessionCodeChange($event)"
-      (completed)="participantCode.focus()"
-      (overflow)="participantCode.fill($event)"
-    ></app-code-number-input>
+    <label class="field-label" for="club-code">Code du club</label>
+    <app-input-text
+      id="club-code"
+      placeholder="Ex: PALET-LYON"
+      autocomplete="off"
+      icon="label"
+      [value]="initialClubCode"
+      [autofocus]="!initialClubCode"
+      [uppercase]="true"
+      (valueChange)="onClubCodeChange($event)"
+    ></app-input-text>
     <p class="field-help">
       <app-icon name="info" [ariaHidden]="true" />
-      Identifiant numérique à {{ sessionCodeLength }} chiffres permettant d'identifier la session
-      d'entraînement.
+      Code de votre club, fourni par l'organisateur.
     </p>
   </div>
 
   <div class="field-group">
-    <label class="field-label">Code Participant</label>
+    <label class="field-label">Code joueur</label>
     <app-code-number-input
-      #participantCode
       [digitCount]="4"
-      [initialCode]="initialParticipantCode"
+      [initialCode]="initialMemberCode"
       (codeChange)="onCodeChange($event)"
     ></app-code-number-input>
     <p class="field-help">
       <app-icon name="info" [ariaHidden]="true" />
-      Identifiant numérique à 4 chiffres permettant de vous identifier en tant que participant.
+      Votre code à 4 chiffres, le même pour toutes les séances du club.
     </p>
   </div>
 
-  @if (isUnknownSession()) {
+  @if (isUnknownClub()) {
     <div class="error-container">
       <span class="message">
         <app-icon name="error" [ariaHidden]="true" />
-        Code de séance ou code participant incorrect
+        Code club ou code joueur incorrect
       </span>
       <span class="description">
-        Veuillez vérifier le code saisi ou contacter le référent d'entraînement pour plus
+        Veuillez vérifier les codes saisis ou contacter l'organisateur de votre club pour plus
         d'informations.
       </span>
     </div>
@@ -57,10 +58,10 @@
   <div class="actions">
     <app-button title="Annuler" variant="secondary" (clicked)="onCancel()"></app-button>
     <app-button
-      title="Rejoindre"
+      title="Accéder au club"
       variant="primary"
       icon="login"
-      [loading]="trainingLoading()"
+      [loading]="clubViewLoading()"
       [disabled]="!canJoin()"
       (clicked)="onJoin()"
     ></app-button>
