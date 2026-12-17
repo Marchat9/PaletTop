@@ -95,18 +95,31 @@ export function trainingBadgeTitle(badge: TrainingBadgeDto): string {
   return level ? `${name} ${level}` : name;
 }
 
+/** What the value is called on the progress line: a record or a total, not a current counter. */
+const PROGRESS_LABELS: Record<TrainingBadgeKey, string> = {
+  streak: 'Record',
+  king: 'Total',
+  assiduous: 'Total',
+  unbeaten: 'Total',
+  perfect: 'Total',
+  duo: 'Meilleur duo',
+  social: 'Total',
+  marathon: 'Total',
+};
+
 /** What the badge counts, how, and what is left to reach the next tier (three lines). */
 export function trainingBadgeTooltip(badge: TrainingBadgeDto): string {
   const { name, rule } = TRAINING_BADGE_DEFINITIONS[badge.key];
   const { displayName, level } = TIERS[badge.tier];
   const title = displayName ? `${name} · ${displayName} (${level})` : `${name} · À débloquer`;
+  const label = PROGRESS_LABELS[badge.key];
   let progress: string;
   if (badge.next === null) {
-    progress = `Actuel : ${badge.value} · niveau max atteint`;
+    progress = `${label} : ${badge.value} · niveau max atteint`;
   } else {
     const verb = displayName ? 'passer' : 'débloquer';
     const nextName = TIERS[(badge.tier + 1) as TrainingBadgeTier].displayName;
-    progress = `Actuel : ${badge.value} · encore ${badge.next - badge.value} pour ${verb} ${nextName} (${badge.next})`;
+    progress = `${label} : ${badge.value} / ${badge.next} pour ${verb} ${nextName}`;
   }
   return [title, rule, progress].join('\n');
 }

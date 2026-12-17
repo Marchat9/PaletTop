@@ -128,7 +128,7 @@ describe('trainingBadgeTooltip', () => {
       [
         'En feu · Argent (II)',
         "Meilleure série de victoires consécutives, sur tout l'historique du club. Une défaite remet la série à zéro, mais le record est conservé.",
-        'Actuel : 6 · encore 2 pour passer Or (8)',
+        'Record : 6 / 8 pour passer Or',
       ],
     );
   });
@@ -139,7 +139,7 @@ describe('trainingBadgeTooltip', () => {
     );
 
     expect(lines[0]).toBe('Marathonien · Bronze (I)');
-    expect(lines.at(-1)).toBe('Actuel : 30 · encore 20 pour passer Argent (50)');
+    expect(lines.at(-1)).toBe('Total : 30 / 50 pour passer Argent');
   });
 
   it('says what unlocks a locked badge', () => {
@@ -148,14 +148,28 @@ describe('trainingBadgeTooltip', () => {
     );
 
     expect(lines[0]).toBe('Invaincu · À débloquer');
-    expect(lines.at(-1)).toBe('Actuel : 0 · encore 1 pour débloquer Bronze (1)');
+    expect(lines.at(-1)).toBe('Total : 0 / 1 pour débloquer Bronze');
+  });
+
+  it('calls the streak a record and the duo its best, since neither is a running total', () => {
+    const last = (badge: TrainingBadgeDto) => trainingBadgeTooltip(badge).split('\n').at(-1);
+
+    expect(last({ key: 'streak', tier: 0, value: 4, next: 5 })).toBe(
+      'Record : 4 / 5 pour passer Argent',
+    );
+    expect(last({ key: 'streak', tier: 2, value: 9, next: null })).toBe(
+      'Record : 9 · niveau max atteint',
+    );
+    expect(last({ key: 'duo', tier: 0, value: 4, next: 5 })).toBe(
+      'Meilleur duo : 4 / 5 pour passer Argent',
+    );
   });
 
   it('says the top level is reached at gold', () => {
     const lines = trainingBadgeTooltip({ key: 'king', tier: 2, value: 5, next: null }).split('\n');
 
     expect(lines[0]).toBe('Roi de la soirée · Or (III)');
-    expect(lines.at(-1)).toBe('Actuel : 5 · niveau max atteint');
+    expect(lines.at(-1)).toBe('Total : 5 · niveau max atteint');
   });
 
   it('states for every badge that it counts the whole club history', () => {
