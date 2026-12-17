@@ -50,6 +50,10 @@ docker compose up --build        # From the repo root: PostgreSQL + backend + fr
 - DB config in `src/database/typeorm.config.ts` with two modes:
   - **Normal**: migrations run automatically, no schema sync
   - **dev-bdd** (`APP_ENV=dev-bdd`): drops and recreates schema on startup (for rapid iteration — do not use against data you want to keep)
+- Logs (`src/modules/logging/`): `JsonLogger` writes one line per event on stdout (`LOG_LEVEL`,
+  `LOG_FORMAT_JSON`), `AccessLogMiddleware` logs every HTTP request (it must stay a middleware:
+  interceptors miss the 429 and the guard rejections). Auth checks call `setRequestRole(role, code)`
+  so the access line carries who called. Never `console.*`, never a body, password or code in a log
 - Migration files go in `src/database/migrations/`
 - Env vars: copy `backend/.env.example` to `backend/.env`
 
