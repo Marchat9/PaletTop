@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { MatchesSession } from 'src/entities/matches-session.entity';
+import { TournamentMatch } from 'src/entities/tounament-match.entity';
 import { MatchesSessionStatus } from 'src/enum/status.enum';
 
 @Injectable()
@@ -60,6 +61,27 @@ export class SessionRepository {
             ...session,
             ...newData,
         };
+    }
+
+    /** Back to OPEN, as if it had never been closed. */
+    async reopen(session: MatchesSession): Promise<MatchesSession> {
+        const newData: Partial<MatchesSession> = {
+            status: MatchesSessionStatus.OPEN,
+            closedAt: null,
+        };
+        await this.repo.update(session.id, newData);
+        return { ...session, ...newData };
+    }
+
+    /** The matches have a plain foreign key to their session: they go first. */
+    async deleteWithMatches(sessionId: string): Promise<void> {
+        await this.repo.manager
+            .createQueryBuilder()
+            .delete()
+            .from(TournamentMatch)
+            .where('session_id = :sessionId', { sessionId })
+            .execute();
+        await this.repo.delete(sessionId);
     }
 
     save(session: Partial<MatchesSession>): Promise<MatchesSession> {

@@ -16,6 +16,7 @@ import { corsOrigin } from 'src/utils/cors-origin.util';
 import { getSocketIp } from 'src/utils/client-ip.util';
 import { TeamRefDto } from '../tournaments/responses/team-ref.dto';
 import { TeamRostersDto } from '../tournaments/responses/team-roster.dto';
+import { SessionCancelledDto } from '../tournaments/responses/session-cancelled.dto';
 
 interface JoinTournamentPayload {
     tournamentCode: string;
@@ -225,6 +226,10 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
     emitSessionUpdated(code: string, session: unknown): void {
         this.server.to(`tournament:${code}`).emit('session:updated', { session });
+    }
+
+    emitSessionCancelled(code: string, cancelled: SessionCancelledDto): void {
+        this.server.to(`tournament:${code}`).emit('session:cancelled', cancelled);
     }
 
     emitTournamentUpdated(code: string, tournament: unknown): void {

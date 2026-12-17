@@ -4,6 +4,7 @@ import {
     Body,
     ConflictException,
     Controller,
+    Delete,
     forwardRef,
     Get,
     HttpException,
@@ -20,6 +21,7 @@ import { Tournament } from '../../../entities/tournament.entity';
 import { AddMultipleTeamsToTournamentDto } from '../dto/add-team-to-tournament.dto';
 import { AdminAccessDto } from '../dto/admin-access.dto';
 import { AdminQualifyingDto } from '../dto/admin-qualifying.dto';
+import { CancelSessionDto } from '../dto/cancel-session.dto';
 import { CreateTournamentDto } from '../dto/create-tournament.dto';
 import { JoinTournamentDto } from '../dto/join-tournament.dto';
 import { PlanPreviewDto } from '../dto/plan-preview.dto';
@@ -275,6 +277,21 @@ export class TournamentsController {
                     '23505': 'Le round suivant est déjà en cours de génération.',
                 },
             },
+        );
+    }
+
+    /** Deletes the latest round and reopens the one before it (see `cancelLastSession`). */
+    @Delete(':code/sessions/last')
+    async cancelLastSession(
+        @Param('code') code: string,
+        @Body() dto: CancelSessionDto,
+    ): Promise<AdminTournamentDto> {
+        return runGuarded(this.logger, "Erreur lors de l'annulation du round.", () =>
+            this.sessionService.cancelLastSession(
+                code,
+                dto.password,
+                dto.confirmLoseScores === true,
+            ),
         );
     }
 

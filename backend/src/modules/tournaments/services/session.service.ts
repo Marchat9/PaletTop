@@ -12,7 +12,7 @@ import { AppSettingsService } from 'src/modules/app-settings/app-settings.servic
 import { MatchesSession } from 'src/entities/matches-session.entity';
 import { TournamentMatch } from 'src/entities/tounament-match.entity';
 import { Tournament } from 'src/entities/tournament.entity';
-import { MatchesSessionStatus, TournamentStatus } from 'src/enum/status.enum';
+import { MatchesSessionStatus, MatchStatus, TournamentStatus } from 'src/enum/status.enum';
 import { RealtimeGateway } from 'src/modules/realtime/realtime.gateway';
 import { TournamentRepository } from 'src/modules/tournaments/repositories/tournament.repository';
 import {
@@ -329,6 +329,94 @@ export class SessionService {
         );
 
         return { currentSessionClosed, newSession, tournamentWithMatches };
+    }
+
+    /**
+     * Deletes the latest round, matches and scores included, and reopens the one before it. The
+     * admin then corrects a score of that round through the usual way, and draws the next round
+     * again. Only the latest round can go: replaying several would cost the players their time.
+     */
+    async cancelLastSession(
+        code: string,
+        password: string,
+        confirmLoseScores: boolean,
+    ): Promise<AdminTournamentDto> {
+        const tournament = await this.tournamentAuthService.findWithAdminAuth({ code }, password, {
+            withTeams: true,
+            withMatches: true,
+            withSessions: true,
+        });
+        if (tournament.status !== TournamentStatus.ACTIVE) {
+            throw new BadRequestException(
+                `Impossible d'annuler un round pour un tournoi en statut "${tournament.status}".`,
+            );
+        }
+
+        const sessions = [...tournament.matchsSessions].sort(
+            (a, b) => a.sessionNumber - b.sessionNumber,
+        );
+        const lastSession = sessions[sessions.length - 1];
+        const previousSession = sessions[sessions.length - 2];
+        if (!lastSession || !previousSession) {
+            throw new BadRequestException(
+                "Le premier round ne peut pas être annulé : il n'y a aucun round avant lui.",
+            );
+        }
+
+        const beganCount = lastSession.matches.filter(
+            (match) => !match.isBye && match.status !== MatchStatus.PENDING,
+        ).length;
+        if (beganCount > 0 && !confirmLoseScores) {
+            throw new BadRequestException(
+                `${beganCount} match(s) du round ${lastSession.sessionNumber} ont commencé : leurs scores seraient perdus. Confirmez pour annuler quand même.`,
+            );
+        }
+
+        const reopened = await this.writeSessionCancellation(lastSession, previousSession);
+        this.logger.log(
+            `Tournament ${tournament.code}: round ${lastSession.sessionNumber} cancelled (${beganCount} begun match(es) lost), round ${reopened.sessionNumber} reopened`,
+        );
+
+        // ======= Common steps (after commit) =======
+        const strategy = this.strategyFactory.create(tournament.configuration.competitionMode);
+        const refreshed = await this.tournamentAuthService.findWithAdminAuth({ code }, password, {
+            withTeams: true,
+            withMatches: true,
+            withSessions: true,
+            withPools: true,
+        });
+        const previousWithMatches =
+            refreshed.matchsSessions.find((s) => s.id === reopened.id) ?? reopened;
+
+        this.gateway.emitSessionCancelled(refreshed.code, {
+            sessionNumber: lastSession.sessionNumber,
+            previousSession: this.toSessionDto(strategy, refreshed, previousWithMatches),
+        });
+        // Teams of the deleted round are back to their previous match, history included.
+        await this.emitHistoryForSession(refreshed.code, lastSession);
+        this.rankingService.scheduleRankingUpdate(refreshed.code);
+
+        const statusAfterCancel = await this.buildTournamentStatus(strategy, refreshed);
+        this.gateway.emitTournamentUpdated(
+            refreshed.code,
+            toTournamentMetaDto(refreshed, statusAfterCancel),
+        );
+
+        return toAdminTournamentDto(
+            sanitizeTournament(refreshed),
+            statusAfterCancel,
+            await this.planService.buildPlan(refreshed, strategy),
+        );
+    }
+
+    /** Deleting the latest round and reopening the one before succeed or fail together. */
+    @Transactional()
+    private async writeSessionCancellation(
+        lastSession: MatchesSession,
+        previousSession: MatchesSession,
+    ): Promise<MatchesSession> {
+        await this.sessionRepo.deleteWithMatches(lastSession.id);
+        return this.sessionRepo.reopen(previousSession);
     }
 
     async completeTournament(code: string, password: string): Promise<AdminTournamentDto> {
