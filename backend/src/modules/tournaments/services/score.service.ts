@@ -154,12 +154,13 @@ export class ScoreService {
         const isTeamB = match.teamB?.code === teamCode;
 
         if (!isTeamA && !isTeamB) {
-            throw new BadRequestException('Code équipe invalide pour ce match.');
+            this.rejectTeamCode(tournamentCode);
         }
         setRequestRole('joueur', tournamentCode);
 
         const expectedOpponent = isTeamA ? match.teamB?.code : match.teamA?.code;
         if (opponentTeamCode !== expectedOpponent) {
+            this.logger.warn({ event: 'auth.failed', scope: 'team-code', code: tournamentCode });
             throw new BadRequestException('Code équipe adverse incorrect.');
         }
         // The player validates the score on their screen: one they never saw is not confirmed.
@@ -356,6 +357,12 @@ export class ScoreService {
         }
     }
 
+    /** A team code that does not belong to the match: logged without the code that was tried. */
+    private rejectTeamCode(tournamentCode: string): never {
+        this.logger.warn({ event: 'auth.failed', scope: 'team-code', code: tournamentCode });
+        throw new BadRequestException('Code équipe invalide pour ce match.');
+    }
+
     private async findMatchWithTeamAuth(
         code: string,
         matchId: string,
@@ -377,7 +384,7 @@ export class ScoreService {
         const isTeamA = match.teamA?.code === teamCode;
         const isTeamB = match.teamB?.code === teamCode;
         if (!isTeamA && !isTeamB) {
-            throw new BadRequestException('Code équipe invalide pour ce match.');
+            this.rejectTeamCode(code);
         }
 
         setRequestRole('joueur', code);

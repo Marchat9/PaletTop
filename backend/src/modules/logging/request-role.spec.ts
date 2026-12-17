@@ -1,6 +1,7 @@
 import { ExecutionContext, Logger } from '@nestjs/common';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SuperAdminAuthGuard } from 'src/modules/super-admin/super-admin-auth.guard';
+import { TournamentsService } from 'src/modules/tournaments/services/tournaments.service';
 import { RankingService } from 'src/modules/tournaments/services/ranking.service';
 import { ScoreService } from 'src/modules/tournaments/services/score.service';
 import { TournamentAuthService } from 'src/modules/tournaments/services/tournament-auth.service';
@@ -230,5 +231,79 @@ describe('player codes', () => {
             service.updateScore('1234', 'm1', '1111', 4, 3, { scoreA: 4, scoreB: 2 }),
         );
         expect(context).toMatchObject({ role: 'joueur', code: '1234' });
+    });
+});
+
+describe('invalid team codes', () => {
+    function tournamentsService(tournament: object | null) {
+        return new TournamentsService(
+            { findWithRelations: vi.fn().mockResolvedValue(tournament) } as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        );
+    }
+    const stored = () => ({
+        id: 'T1',
+        code: 'OPEN',
+        teams: [{ id: 'a', code: '1111', players: [] }],
+    });
+
+    it('join: a valid team code makes the caller a player', async () => {
+        const context = await inRequest(() =>
+            tournamentsService(stored()).findByTournamentCodeAndTeamCode('OPEN', '1111'),
+        );
+        expect(context).toMatchObject({ role: 'joueur', code: 'OPEN' });
+    });
+
+    it('join: a wrong team code logs auth.failed without the team code', async () => {
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const context = await inRequest(() =>
+            tournamentsService(stored()).findByTournamentCodeAndTeamCode('OPEN', '9999'),
+        );
+        expect(context).toMatchObject({ role: 'anonyme' });
+        expect(warn).toHaveBeenCalledWith(
+            expect.objectContaining({ event: 'auth.failed', scope: 'team-code', code: 'OPEN' }),
+        );
+        expect(JSON.stringify(warn.mock.calls)).not.toContain('9999');
+    });
+
+    function scoreService() {
+        const match = {
+            id: 'm1',
+            teamA: { code: 'AAAA' },
+            teamB: { code: 'BBBB' },
+            status: 'ENDED',
+            session: { status: 'OPEN' },
+        };
+        return new ScoreService(
+            { findByCode: vi.fn().mockResolvedValue({ id: 'T1' }) } as never,
+            { findByIdInTournament: vi.fn().mockResolvedValue(match) } as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        );
+    }
+
+    it('score: a wrong team code logs auth.failed without the team code', async () => {
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        await inRequest(() => scoreService().startMatch('CODE', 'm1', 'WRONG-1'));
+        await inRequest(() => scoreService().validateMatch('CODE', 'm1', 'WRONG-2', 'BBBB'));
+        await inRequest(() => scoreService().validateMatch('CODE', 'm1', 'AAAA', 'WRONG-3'));
+        const events = warn.mock.calls.map(([payload]) => payload);
+        expect(events).toHaveLength(3);
+        for (const event of events) {
+            expect(event).toMatchObject({ event: 'auth.failed', scope: 'team-code', code: 'CODE' });
+        }
+        expect(JSON.stringify(events)).not.toContain('WRONG');
     });
 });

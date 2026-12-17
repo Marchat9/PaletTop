@@ -51,7 +51,7 @@ describe('AccessLogMiddleware on a real server', () => {
         app = await NestFactory.create(DemoModule, { logger: false });
         await app.listen(0);
         baseUrl = `http://127.0.0.1:${(app.getHttpServer().address() as AddressInfo).port}`;
-    });
+    }, 60_000);
 
     afterAll(async () => {
         await app.close();

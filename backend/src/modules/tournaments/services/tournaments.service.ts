@@ -46,6 +46,7 @@ import { toTournamentMetaDto } from '../responses/admin-tournament.dto';
 import { TeamRostersDto, toTeamRosters } from '../responses/team-roster.dto';
 import { TournamentStatusInfo } from '../responses/tournament-status.dto';
 import { AdminPasswordService } from 'src/modules/admin-password/admin-password.service';
+import { setRequestRole } from 'src/modules/logging/request-context';
 
 @Injectable()
 export class TournamentsService {
@@ -280,11 +281,10 @@ export class TournamentsService {
         );
 
         if (!tournament || !tournament.teams.some((team: Team) => team.code === teamCode)) {
-            this.logger.warn(
-                `Tournament not found with code: ${tournamentCode} and team code: ${teamCode}`,
-            );
+            this.logger.warn({ event: 'auth.failed', scope: 'team-code', code: tournamentCode });
             throw new NotFoundException('Tournoi ou équipe introuvable');
         }
+        setRequestRole('joueur', tournamentCode);
 
         // The player's own team in full; the others reduced to what identifies them: neither their
         // code (the proof asked at validation) nor their players leave the server.
