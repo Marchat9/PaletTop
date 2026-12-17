@@ -1,5 +1,5 @@
 import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
-import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Training } from 'src/entities/training.entity';
 import { TrainingManualSeason } from 'src/entities/training-manual-season.entity';
@@ -12,32 +12,41 @@ import { TrainingSeasonsService } from './training-seasons.service';
 
 const TRAINING = { id: 'training-1', code: 'CLUB-1' } as Training;
 const AUTH_ERROR = 'Entraînement introuvable ou mot de passe invalide';
+const END_BEFORE_START = 'La fin de la saison ne peut pas précéder son début.';
 
 interface StoredSeason {
+    id: string;
     name: string;
     startsOn: string;
-    endsOn: string | null;
+    endsOn: string;
+    trainingId?: string;
 }
 
+const AUTUMN: StoredSeason = {
+    id: 'ms-autumn',
+    name: 'Champ interne automne',
+    startsOn: '2026-10-01',
+    endsOn: '2026-11-15',
+};
+
 function makeService(stored: StoredSeason[] = [], firstSessionDay: string | null = '2026-09-08') {
-    const rows = stored.map((season, index) => ({ id: `ms-${index}`, ...season }));
-    const store = (season: TrainingManualSeason) => {
-        const existing = rows.find((row) => row.id === season.id);
-        if (existing) Object.assign(existing, season);
-        else rows.push({ ...season, id: `ms-${rows.length}` });
-    };
+    const rows = stored.map((season) => ({ trainingId: TRAINING.id, ...season }));
     const manualSeasonRepo = {
         findByTraining: vi.fn(() =>
-            Promise.resolve(rows.map((row) => ({ ...row }) as TrainingManualSeason)),
+            Promise.resolve(rows.map((row) => ({ ...row }) as unknown as TrainingManualSeason)),
+        ),
+        findById: vi.fn((id: string, trainingId: string) =>
+            Promise.resolve(
+                (rows.find((row) => row.id === id && row.trainingId === trainingId) ??
+                    null) as unknown as TrainingManualSeason | null,
+            ),
         ),
         create: vi.fn((data: Partial<TrainingManualSeason>) => ({ ...data })),
         save: vi.fn((season: TrainingManualSeason) => {
-            store(season);
+            const existing = rows.find((row) => row.id === season.id);
+            if (existing) Object.assign(existing, season);
+            else rows.push({ trainingId: TRAINING.id, ...season, id: `ms-${rows.length}` });
             return Promise.resolve(season);
-        }),
-        saveAll: vi.fn((seasons: TrainingManualSeason[]) => {
-            seasons.forEach(store);
-            return Promise.resolve();
         }),
         remove: vi.fn((season: TrainingManualSeason) => {
             rows.splice(
@@ -84,13 +93,16 @@ describe('TrainingSeasonsService', () => {
     });
 
     describe('resolve', () => {
-        it('returns the newest season by default', async () => {
-            const { service } = makeService();
+        it('returns the automatic season of today when no season is asked for, not a custom one', async () => {
+            const { service } = makeService([AUTUMN]);
 
             const resolved = await service.resolve(TRAINING);
 
             expect(resolved.season?.id).toBe('2026-09-01');
-            expect(resolved.seasons.map((season) => season.name)).toEqual(['Saison 2026-2027']);
+            expect(resolved.seasons.map((season) => season.name)).toEqual([
+                'Champ interne automne',
+                'Saison 2026-2027',
+            ]);
         });
 
         it('returns the season containing the default day when no season is asked for', async () => {
@@ -110,259 +122,175 @@ describe('TrainingSeasonsService', () => {
             await expect(service.resolve(TRAINING, 'all')).resolves.toMatchObject({ season: null });
         });
 
-        it('refuses an unknown season', async () => {
+        it('finds a custom season by its id', async () => {
+            const { service } = makeService([AUTUMN]);
+
+            await expect(service.resolve(TRAINING, 'ms-autumn')).resolves.toMatchObject({
+                season: { id: 'ms-autumn', from: '2026-10-01', to: '2026-11-16' },
+            });
+        });
+
+        it('maps an old date id to the converted custom season starting that day', async () => {
+            const { service } = makeService([AUTUMN]);
+
+            await expect(service.resolve(TRAINING, '2026-10-01')).resolves.toMatchObject({
+                season: { id: 'ms-autumn' },
+            });
+        });
+
+        it('falls back to the default season for an unknown date id', async () => {
+            const { service } = makeService([AUTUMN]);
+
+            await expect(service.resolve(TRAINING, '2020-09-01')).resolves.toMatchObject({
+                season: { id: '2026-09-01' },
+            });
+        });
+
+        it('still refuses an unknown id that is not a date', async () => {
             const { service } = makeService();
 
-            await expect(service.resolve(TRAINING, '2020-09-01')).rejects.toThrow(
+            await expect(service.resolve(TRAINING, 'nope')).rejects.toThrow(
                 new BadRequestException('Saison introuvable.'),
             );
         });
     });
 
-    describe('startManualSeason', () => {
-        it('refuses a future start', async () => {
-            const { service, manualSeasonRepo } = makeService();
+    describe('createSeason', () => {
+        const INPUT = { name: 'Hiver', startsOn: '2026-12-01', endsOn: '2027-02-28' };
 
-            await expect(
-                service.startManualSeason('CLUB-1', 'secret', {
-                    startsOn: '2026-11-30',
-                    endsOn: null,
-                    name: 'Hiver',
-                }),
-            ).rejects.toBeInstanceOf(BadRequestException);
-            expect(manualSeasonRepo.saveAll).not.toHaveBeenCalled();
-        });
+        it('stores a season that overlaps an automatic one and invalidates the ranking cache', async () => {
+            const { service, manualSeasonRepo, invalidate } = makeService();
 
-        it('refuses a start more than one year back', async () => {
-            const { service, manualSeasonRepo } = makeService([], null);
+            const seasons = await service.createSeason('CLUB-1', 'secret', INPUT);
 
-            await expect(
-                service.startManualSeason('CLUB-1', 'secret', {
-                    startsOn: '2025-11-28',
-                    endsOn: null,
-                    name: 'Hiver',
-                }),
-            ).rejects.toThrow(
-                new BadRequestException(
-                    "Une saison ne peut pas commencer plus d'un an dans le passé : au plus tôt le 29/11/2025.",
-                ),
+            expect(manualSeasonRepo.save).toHaveBeenCalledWith(
+                expect.objectContaining({ ...INPUT, training: TRAINING }),
             );
-            expect(manualSeasonRepo.saveAll).not.toHaveBeenCalled();
+            expect(invalidate).toHaveBeenCalledWith('training-1');
+            expect(seasons.map((season) => season.name)).toEqual(['Hiver', 'Saison 2026-2027']);
+            expect(seasons[1].to).toBe('2027-09-01');
         });
 
-        it('accepts a start exactly one year back', async () => {
-            const { service, manualSeasonRepo } = makeService([], null);
-
-            await service.startManualSeason('CLUB-1', 'secret', {
-                startsOn: '2025-11-29',
-                endsOn: null,
-                name: 'Hiver',
-            });
-
-            expect(manualSeasonRepo.saveAll).toHaveBeenCalledWith([
-                expect.objectContaining({ name: 'Hiver', startsOn: '2025-11-29' }),
-            ]);
-        });
-
-        it('refuses an end before the start', async () => {
-            const { service, manualSeasonRepo } = makeService();
+        it('accepts a start in the future', async () => {
+            const { service } = makeService();
 
             await expect(
-                service.startManualSeason('CLUB-1', 'secret', {
-                    startsOn: '2026-10-01',
-                    endsOn: '2026-09-30',
-                    name: 'Hiver',
+                service.createSeason('CLUB-1', 'secret', {
+                    name: 'Janv 27',
+                    startsOn: '2027-01-04',
+                    endsOn: '2027-01-31',
                 }),
-            ).rejects.toBeInstanceOf(BadRequestException);
-            expect(manualSeasonRepo.saveAll).not.toHaveBeenCalled();
+            ).resolves.toHaveLength(2);
         });
 
-        it('refuses a start on or before the latest manual start', async () => {
-            const { service, manualSeasonRepo } = makeService([
-                { name: 'Automne', startsOn: '2026-10-01', endsOn: '2026-10-31' },
-            ]);
+        it('accepts a one-day season', async () => {
+            const { service } = makeService();
 
-            for (const startsOn of ['2026-10-01', '2026-09-15']) {
-                await expect(
-                    service.startManualSeason('CLUB-1', 'secret', {
-                        startsOn,
-                        endsOn: null,
-                        name: 'Hiver',
-                    }),
-                ).rejects.toThrow(
-                    new ConflictException(
-                        'Une nouvelle saison doit commencer après le 01/10/2026, début de la dernière saison manuelle.',
-                    ),
-                );
-            }
-            expect(manualSeasonRepo.saveAll).not.toHaveBeenCalled();
+            await expect(
+                service.createSeason('CLUB-1', 'secret', {
+                    name: 'Tournoi',
+                    startsOn: '2026-12-19',
+                    endsOn: '2026-12-19',
+                }),
+            ).resolves.toHaveLength(2);
         });
 
-        it('cuts the running manual season and adds the new one in a single write', async () => {
-            const { service, manualSeasonRepo } = makeService([
-                { name: 'Automne', startsOn: '2026-10-01', endsOn: null },
-            ]);
+        it('refuses an end before the start and writes nothing', async () => {
+            const { service, manualSeasonRepo, invalidate } = makeService();
 
-            await service.startManualSeason('CLUB-1', 'secret', {
-                startsOn: '2026-11-15',
-                endsOn: null,
-                name: 'Hiver',
-            });
-
-            expect(manualSeasonRepo.saveAll).toHaveBeenCalledTimes(1);
-            expect(manualSeasonRepo.saveAll).toHaveBeenCalledWith([
-                expect.objectContaining({ name: 'Automne', endsOn: '2026-11-14' }),
-                expect.objectContaining({ name: 'Hiver', startsOn: '2026-11-15', endsOn: null }),
-            ]);
+            await expect(
+                service.createSeason('CLUB-1', 'secret', {
+                    name: 'Hiver',
+                    startsOn: '2026-12-20',
+                    endsOn: '2026-12-15',
+                }),
+            ).rejects.toThrow(new BadRequestException(END_BEFORE_START));
             expect(manualSeasonRepo.save).not.toHaveBeenCalled();
+            expect(invalidate).not.toHaveBeenCalled();
         });
 
-        it('drops the club ranking of the training: its seasons changed', async () => {
-            const { service, invalidate } = makeService([]);
-
-            await service.startManualSeason('CLUB-1', 'secret', {
-                startsOn: '2026-11-15',
-                endsOn: null,
-                name: 'Hiver',
-            });
-
-            expect(invalidate).toHaveBeenCalledTimes(1);
-        });
-
-        it('ends the running manual season the day before', async () => {
-            const { service, rows } = makeService([
-                { name: 'Automne', startsOn: '2026-10-01', endsOn: null },
-            ]);
-
-            const seasons = await service.startManualSeason('CLUB-1', 'secret', {
-                startsOn: '2026-11-15',
-                endsOn: null,
-                name: 'Hiver',
-            });
-
-            expect(rows.find((row) => row.name === 'Automne')?.endsOn).toBe('2026-11-14');
-            expect(seasons.slice(0, 2)).toEqual([
-                { id: '2026-11-15', name: 'Hiver', from: '2026-11-15', to: null, manual: true },
-                {
-                    id: '2026-10-01',
-                    name: 'Automne',
-                    from: '2026-10-01',
-                    to: '2026-11-15',
-                    manual: true,
-                },
-            ]);
-        });
-
-        it('defaults the name to "<season> (2)", then (3) for the next one', async () => {
-            const { service, rows } = makeService();
-
-            await service.startManualSeason('CLUB-1', 'secret', {
-                startsOn: '2026-10-01',
-                endsOn: null,
-                name: null,
-            });
-            await service.startManualSeason('CLUB-1', 'secret', {
-                startsOn: '2026-11-01',
-                endsOn: null,
-                name: null,
-            });
-
-            expect(rows.map((row) => row.name)).toEqual([
-                'Saison 2026-2027 (2)',
-                'Saison 2026-2027 (3)',
-            ]);
-        });
-
-        it('refuses a wrong password', async () => {
+        it('refuses a wrong admin password', async () => {
             const { service, manualSeasonRepo } = makeService();
 
-            await expect(
-                service.startManualSeason('CLUB-1', 'wrong', {
-                    startsOn: '2026-10-01',
-                    endsOn: null,
-                    name: 'Hiver',
-                }),
-            ).rejects.toThrow(new NotFoundException(AUTH_ERROR));
-            expect(manualSeasonRepo.saveAll).not.toHaveBeenCalled();
+            await expect(service.createSeason('CLUB-1', 'wrong', INPUT)).rejects.toThrow(
+                AUTH_ERROR,
+            );
+            expect(manualSeasonRepo.save).not.toHaveBeenCalled();
         });
     });
 
-    describe('resumeAutomatic', () => {
-        it('ends the running manual season yesterday', async () => {
-            const { service, rows } = makeService([
-                { name: 'Automne', startsOn: '2026-10-01', endsOn: null },
-            ]);
+    describe('updateSeason', () => {
+        it('changes the name and the dates of a custom season', async () => {
+            const { service, rows, invalidate } = makeService([AUTUMN]);
 
-            const seasons = await service.resumeAutomatic('CLUB-1', 'secret');
-
-            expect(rows[0].endsOn).toBe('2026-11-28');
-            expect(seasons[0]).toEqual({
-                id: '2026-11-29',
-                name: 'Saison 2026-2027 (2)',
-                from: '2026-11-29',
-                to: null,
-                manual: false,
+            await service.updateSeason('CLUB-1', 'secret', 'ms-autumn', {
+                name: 'Automne',
+                startsOn: '2026-10-05',
+                endsOn: '2026-12-10',
             });
+
+            expect(rows[0]).toMatchObject({
+                name: 'Automne',
+                startsOn: '2026-10-05',
+                endsOn: '2026-12-10',
+            });
+            expect(invalidate).toHaveBeenCalledWith('training-1');
         });
 
-        it('names the resumed season after a default-named manual one: (2) then (3)', async () => {
+        it('refuses an end before the start', async () => {
+            const { service, manualSeasonRepo } = makeService([AUTUMN]);
+
+            await expect(
+                service.updateSeason('CLUB-1', 'secret', 'ms-autumn', {
+                    name: 'Automne',
+                    startsOn: '2026-10-05',
+                    endsOn: '2026-10-01',
+                }),
+            ).rejects.toThrow(new BadRequestException(END_BEFORE_START));
+            expect(manualSeasonRepo.save).not.toHaveBeenCalled();
+        });
+
+        it('refuses an automatic season id', async () => {
+            const { service } = makeService([AUTUMN]);
+
+            await expect(
+                service.updateSeason('CLUB-1', 'secret', '2026-09-01', {
+                    name: 'x',
+                    startsOn: '2026-09-01',
+                    endsOn: '2026-09-30',
+                }),
+            ).rejects.toThrow(new NotFoundException('Saison introuvable.'));
+        });
+
+        it('refuses a season of another training', async () => {
+            const { service } = makeService([{ ...AUTUMN, trainingId: 'training-2' }]);
+
+            await expect(
+                service.updateSeason('CLUB-1', 'secret', 'ms-autumn', {
+                    name: 'x',
+                    startsOn: '2026-10-01',
+                    endsOn: '2026-10-30',
+                }),
+            ).rejects.toThrow(NotFoundException);
+        });
+    });
+
+    describe('deleteSeason', () => {
+        it('removes a custom season, keeps the automatic ones and invalidates the cache', async () => {
+            const { service, rows, invalidate } = makeService([AUTUMN]);
+
+            const seasons = await service.deleteSeason('CLUB-1', 'secret', 'ms-autumn');
+
+            expect(rows).toHaveLength(0);
+            expect(seasons.map((season) => season.id)).toEqual(['2026-09-01']);
+            expect(invalidate).toHaveBeenCalledWith('training-1');
+        });
+
+        it('refuses an unknown season', async () => {
             const { service } = makeService();
 
-            await service.startManualSeason('CLUB-1', 'secret', {
-                startsOn: '2026-11-01',
-                endsOn: null,
-                name: null,
-            });
-            const seasons = await service.resumeAutomatic('CLUB-1', 'secret');
-
-            expect(seasons.map((season) => season.name)).toEqual([
-                'Saison 2026-2027 (3)',
-                'Saison 2026-2027 (2)',
-                'Saison 2026-2027',
-            ]);
-        });
-
-        it('deletes the running manual season when it started today', async () => {
-            const { service, manualSeasonRepo, rows } = makeService([
-                { name: 'Automne', startsOn: '2026-10-01', endsOn: '2026-11-28' },
-                { name: 'Hiver', startsOn: '2026-11-29', endsOn: null },
-            ]);
-
-            await service.resumeAutomatic('CLUB-1', 'secret');
-
-            expect(manualSeasonRepo.remove).toHaveBeenCalledTimes(1);
-            expect(rows.map((row) => row.name)).toEqual(['Automne']);
-        });
-
-        it('drops the club ranking when going back to automatic seasons', async () => {
-            const { service, invalidate } = makeService([
-                { name: 'Automne', startsOn: '2026-10-01', endsOn: null },
-            ]);
-
-            await service.resumeAutomatic('CLUB-1', 'secret');
-
-            expect(invalidate).toHaveBeenCalledTimes(1);
-        });
-
-        it('refuses when already automatic', async () => {
-            const { service, manualSeasonRepo } = makeService([
-                { name: 'Automne', startsOn: '2026-10-01', endsOn: '2026-10-31' },
-            ]);
-
-            await expect(service.resumeAutomatic('CLUB-1', 'secret')).rejects.toThrow(
-                new BadRequestException('Les saisons sont déjà automatiques.'),
-            );
-            expect(manualSeasonRepo.save).not.toHaveBeenCalled();
-            expect(manualSeasonRepo.remove).not.toHaveBeenCalled();
-        });
-
-        it('refuses a wrong password', async () => {
-            const { service } = makeService([
-                { name: 'Automne', startsOn: '2026-10-01', endsOn: null },
-            ]);
-
-            await expect(service.resumeAutomatic('CLUB-1', 'wrong')).rejects.toThrow(
-                new NotFoundException(AUTH_ERROR),
+            await expect(service.deleteSeason('CLUB-1', 'secret', 'ms-none')).rejects.toThrow(
+                NotFoundException,
             );
         });
     });

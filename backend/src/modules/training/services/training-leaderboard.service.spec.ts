@@ -498,7 +498,6 @@ describe('TrainingLeaderboardService club ranking by season', () => {
 
         expect(ranking.seasonId).toBe('2026-09-01');
         expect(ranking.seasons.map((season) => season.id)).toEqual(['2026-09-01', '2025-09-01']);
-        expect(ranking.automatic).toBe(true);
         expect(ranking.sessionCount).toBe(1);
         expect(ranking.lastSessionDate).toBe('2026-09-08');
         expect(ranking.entries.map((entry) => [entry.memberId, entry.wins])).toEqual([
@@ -519,13 +518,30 @@ describe('TrainingLeaderboardService club ranking by season', () => {
         ]);
     });
 
-    it('admin club ranking is not automatic while a manual season runs', async () => {
-        const service = makeService([{ name: 'Hiver', startsOn: '2026-11-01', endsOn: null }]);
+    it('admin club ranking still defaults to the automatic season while a custom one overlaps it', async () => {
+        const service = makeService([
+            { id: 'ms-1', name: 'Hiver', startsOn: '2026-11-01', endsOn: '2027-01-31' },
+        ]);
 
         const ranking = await service.getClubRankingForAdmin('CLUB-1', 'secret');
 
-        expect(ranking.automatic).toBe(false);
-        expect(ranking.seasonId).toBe('2026-11-01');
+        expect(ranking.seasonId).toBe('2026-09-01');
+        expect(ranking.seasons.map((season) => season.id)).toEqual([
+            'ms-1',
+            '2026-09-01',
+            '2025-09-01',
+        ]);
+        expect(ranking.sessionCount).toBe(1);
+    });
+
+    it('admin club ranking of a custom season only adds up the sessions of its period', async () => {
+        const service = makeService([
+            { id: 'ms-1', name: 'Hiver', startsOn: '2026-11-01', endsOn: '2027-01-31' },
+        ]);
+
+        const ranking = await service.getClubRankingForAdmin('CLUB-1', 'secret', 'ms-1');
+
+        expect(ranking.seasonId).toBe('ms-1');
         expect(ranking.entries).toEqual([]);
         expect(ranking.sessionCount).toBe(0);
         expect(ranking.lastSessionDate).toBeNull();

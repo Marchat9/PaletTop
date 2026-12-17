@@ -1,8 +1,9 @@
-import { Body, Controller, Logger, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Logger, Param, Patch, Post } from '@nestjs/common';
 import { UuidParam } from 'src/decorators/uuid-param.decorator';
 import { runGuarded } from 'src/utils/run-guarded.util';
 import { CreateTrainingSeasonDto } from '../dto/create-training-season.dto';
 import { TrainingPasswordDto } from '../dto/training-password.dto';
+import { UpdateTrainingSeasonDto } from '../dto/update-training-season.dto';
 import { TrainingStatsQueryDto } from '../dto/training-stats-query.dto';
 import { TrainingClubRankingDto } from '../responses/training-club-ranking.dto';
 import { TrainingMemberStatsDto } from '../responses/training-member-stats.dto';
@@ -22,33 +23,42 @@ export class TrainingStatsController {
     ) {}
 
     @Post(':code/seasons')
-    startManualSeason(
+    createSeason(
         @Param('code') code: string,
         @Body() dto: CreateTrainingSeasonDto,
     ): Promise<TrainingSeasonDto[]> {
-        return runGuarded(
-            this.logger,
-            'Erreur lors de la création de la saison.',
-            () =>
-                this.seasonsService.startManualSeason(code, dto.password, {
-                    startsOn: dto.startsOn,
-                    endsOn: dto.endsOn ?? null,
-                    name: dto.name || null,
-                }),
-            {
-                // Two seasons started on the same day at the same time.
-                pgErrorMessages: { '23505': 'Une saison commence déjà à cette date.' },
-            },
+        return runGuarded(this.logger, 'Erreur lors de la création de la saison.', () =>
+            this.seasonsService.createSeason(code, dto.password, {
+                name: dto.name,
+                startsOn: dto.startsOn,
+                endsOn: dto.endsOn,
+            }),
         );
     }
 
-    @Post(':code/seasons/automatic')
-    resumeAutomatic(
+    @Patch(':code/seasons/:seasonId')
+    updateSeason(
         @Param('code') code: string,
+        @UuidParam('seasonId') seasonId: string,
+        @Body() dto: UpdateTrainingSeasonDto,
+    ): Promise<TrainingSeasonDto[]> {
+        return runGuarded(this.logger, 'Erreur lors de la modification de la saison.', () =>
+            this.seasonsService.updateSeason(code, dto.password, seasonId, {
+                name: dto.name,
+                startsOn: dto.startsOn,
+                endsOn: dto.endsOn,
+            }),
+        );
+    }
+
+    @Delete(':code/seasons/:seasonId')
+    deleteSeason(
+        @Param('code') code: string,
+        @UuidParam('seasonId') seasonId: string,
         @Body() dto: TrainingPasswordDto,
     ): Promise<TrainingSeasonDto[]> {
-        return runGuarded(this.logger, 'Erreur lors du retour aux saisons automatiques.', () =>
-            this.seasonsService.resumeAutomatic(code, dto.password),
+        return runGuarded(this.logger, 'Erreur lors de la suppression de la saison.', () =>
+            this.seasonsService.deleteSeason(code, dto.password, seasonId),
         );
     }
 

@@ -10,7 +10,7 @@ const SEASON: TrainingSeason = {
     id: '2026-09-01',
     name: 'Saison 2',
     from: '2026-09-01',
-    to: null,
+    to: '2027-09-01',
     manual: true,
 };
 

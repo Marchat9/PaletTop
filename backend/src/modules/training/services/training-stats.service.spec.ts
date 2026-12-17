@@ -32,7 +32,7 @@ const THIS_SEASON: TrainingSeason = {
     id: '2026-09-01',
     name: 'Saison 2',
     from: '2026-09-01',
-    to: null,
+    to: '2027-09-01',
     manual: true,
 };
 
@@ -214,7 +214,7 @@ describe('TrainingStatsService.getMemberStats', () => {
         expect(stats).toMatchObject({
             memberId: 'ME',
             name: 'Name ME',
-            season: { id: THIS_SEASON.id, name: 'Saison 2', from: '2026-09-01', to: null },
+            season: { id: THIS_SEASON.id, name: 'Saison 2', from: '2026-09-01', to: '2027-09-01' },
             clubRank: 2,
             clubSize: 2,
             sessionsPlayed: 1,

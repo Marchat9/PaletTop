@@ -18,13 +18,9 @@ export class TrainingManualSeasonRepository {
         return this.repo.save(season);
     }
 
-    /** Saves these seasons in one transaction, in order: all of them or none. */
-    async saveAll(seasons: TrainingManualSeason[]): Promise<void> {
-        await this.repo.manager.transaction(async (manager) => {
-            for (const season of seasons) {
-                await manager.save(TrainingManualSeason, season);
-            }
-        });
+    /** A custom season of this training, null when the id is unknown or belongs to another one. */
+    findById(id: string, trainingId: string): Promise<TrainingManualSeason | null> {
+        return this.repo.findOne({ where: { id, training: { id: trainingId } } });
     }
 
     async remove(season: TrainingManualSeason): Promise<void> {
