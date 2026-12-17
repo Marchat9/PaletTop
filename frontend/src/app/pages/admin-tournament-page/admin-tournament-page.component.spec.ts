@@ -727,9 +727,11 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
       fixture.componentInstance.cancelSession();
 
       const data = dialogMock.open.mock.calls[0][1].data;
-      expect(data.title).toBe('Annuler le round 2');
-      expect(data.message).toContain('reviendra au round 1');
-      expect(data.message).not.toContain('perdus');
+      expect(data.title).toBe('Annuler le round 2 ?');
+      expect(data.points).toContain(
+        'Le round 1 redevient le round en cours : vous pouvez corriger ses scores.',
+      );
+      expect(data.notice).toBeUndefined();
       expect(data.destructive).toBe(true);
       expect(dispatchSpy).toHaveBeenCalledWith(cancelSession({ confirmLoseScores: false }));
     });
@@ -746,8 +748,8 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
 
       fixture.componentInstance.cancelSession();
 
-      expect(dialogMock.open.mock.calls[0][1].data.message).toContain(
-        '2 matchs ont déjà commencé : les scores saisis dans ce round seront perdus.',
+      expect(dialogMock.open.mock.calls[0][1].data.notice).toBe(
+        '2 matchs ont commencé : leurs scores seront perdus.',
       );
       expect(dispatchSpy).toHaveBeenCalledWith(cancelSession({ confirmLoseScores: true }));
     });
@@ -761,7 +763,9 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
 
       fixture.componentInstance.cancelSession();
 
-      expect(dispatchSpy).not.toHaveBeenCalledWith(expect.objectContaining({ type: cancelSession.type }));
+      expect(dispatchSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: cancelSession.type }),
+      );
     });
 
     it('cannot cancel the first round: there is nothing to go back to', () => {
@@ -772,7 +776,9 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
       fixture.componentInstance.cancelSession();
 
       expect(dialogMock.open).not.toHaveBeenCalled();
-      expect(dispatchSpy).not.toHaveBeenCalledWith(expect.objectContaining({ type: cancelSession.type }));
+      expect(dispatchSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: cancelSession.type }),
+      );
     });
 
     it('does nothing while a cancellation is loading', () => {

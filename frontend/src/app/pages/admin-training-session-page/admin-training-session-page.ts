@@ -778,18 +778,23 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
     const begunCount = round.matches.filter(
       (match) => !match.isBye && match.status !== 'PENDING',
     ).length;
-    const lostScores =
-      begunCount > 0
-        ? `${begunCount} ${begunCount > 1 ? 'matchs ont' : 'match a'} déjà commencé : les scores saisis dans ce round seront perdus. `
-        : '';
-    const backTo =
-      round.roundNumber > 1
-        ? `le round ${round.roundNumber - 1}`
-        : "l'état d'avant le premier round";
     const data: ConfirmationData = {
-      title: `Annuler le round ${round.roundNumber}`,
-      message: `${lostScores}Le round ${round.roundNumber} sera supprimé et la séance reviendra à ${backTo}. Vous pourrez ensuite lancer un nouveau round.`,
-      confirmLabel: 'Annuler le round',
+      title: `Annuler le round ${round.roundNumber} ?`,
+      message: 'Voici ce qui va se passer :',
+      points: [
+        `Le round ${round.roundNumber} est supprimé.`,
+        round.roundNumber > 1
+          ? `Le round ${round.roundNumber - 1} redevient le round en cours.`
+          : 'La séance revient avant le premier round.',
+        'Vous pourrez ensuite lancer un nouveau round.',
+      ],
+      notice:
+        begunCount > 0
+          ? `${begunCount} ${begunCount > 1 ? 'matchs ont commencé' : 'match a commencé'} : ${begunCount > 1 ? 'leurs scores seront perdus' : 'son score sera perdu'}.`
+          : undefined,
+      stacked: true,
+      cancelLabel: 'Non, garder le round',
+      confirmLabel: 'Oui, annuler le round',
       // The round and its matches are deleted, not just frozen.
       destructive: true,
     };

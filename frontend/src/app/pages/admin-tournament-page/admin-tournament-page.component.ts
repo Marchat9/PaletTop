@@ -769,14 +769,21 @@ export class AdminTournamentPageComponent implements OnInit {
     const beganCount = round.matches.filter(
       (match) => !match.isBye && match.status !== 'PENDING',
     ).length;
-    const lostScores =
-      beganCount > 0
-        ? `${beganCount} ${beganCount > 1 ? 'matchs ont' : 'match a'} déjà commencé : les scores saisis dans ce round seront perdus. `
-        : '';
     const data: ConfirmationData = {
-      title: `Annuler le round ${round.sessionNumber}`,
-      message: `${lostScores}Le round ${round.sessionNumber} sera supprimé et le tournoi reviendra au round ${round.sessionNumber - 1}, que vous pourrez corriger. Vous pourrez ensuite lancer un nouveau round.`,
-      confirmLabel: 'Annuler le round',
+      title: `Annuler le round ${round.sessionNumber} ?`,
+      message: 'Voici ce qui va se passer :',
+      points: [
+        `Le round ${round.sessionNumber} est supprimé.`,
+        `Le round ${round.sessionNumber - 1} redevient le round en cours : vous pouvez corriger ses scores.`,
+        'Vous pourrez ensuite lancer un nouveau round.',
+      ],
+      notice:
+        beganCount > 0
+          ? `${beganCount} ${beganCount > 1 ? 'matchs ont commencé' : 'match a commencé'} : ${beganCount > 1 ? 'leurs scores seront perdus' : 'son score sera perdu'}.`
+          : undefined,
+      stacked: true,
+      cancelLabel: 'Non, garder le round',
+      confirmLabel: 'Oui, annuler le round',
       // The round and its matches are deleted, not just frozen.
       destructive: true,
     };
