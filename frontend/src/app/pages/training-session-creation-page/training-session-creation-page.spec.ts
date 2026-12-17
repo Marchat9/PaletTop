@@ -40,6 +40,7 @@ function buildTraining(): AdminTrainingDto {
 
 const previousSummary: TrainingSessionSummaryDto = {
   code: '1111',
+  name: null,
   date: new Date('2026-03-05').toISOString(),
   status: 'CLOSED',
   participantsCount: 10,
@@ -49,6 +50,7 @@ function buildPreviousSession(): TrainingSessionAdminDto {
   return {
     id: 's0',
     code: '1111',
+    name: null,
     trainingCode: 'LAITON-2026',
     date: new Date('2026-03-05').toISOString(),
     status: 'CLOSED',

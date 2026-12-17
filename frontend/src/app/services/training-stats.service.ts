@@ -90,4 +90,17 @@ export class TrainingStatsService {
       { params },
     );
   }
+
+  /** A club member's statistics, read from the club and member codes. */
+  public getClubMemberStats(
+    clubCode: string,
+    memberCode: string,
+    seasonId?: string,
+  ): Observable<TrainingMemberStatsDto> {
+    const params = seasonId ? new HttpParams().set('seasonId', seasonId) : undefined;
+    return this.http.get<TrainingMemberStatsDto>(
+      `${this.apiBaseUrl}/trainings/${encodeURIComponent(clubCode)}/members/${encodeURIComponent(memberCode)}/stats`,
+      { params },
+    );
+  }
 }

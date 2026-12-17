@@ -57,6 +57,7 @@ function buildSession(): TrainingSessionPublicDto {
   return {
     id: 's1',
     code: '1234',
+    name: null,
     date: new Date().toISOString(),
     status: 'OPEN',
     playersPerTeam: 2,

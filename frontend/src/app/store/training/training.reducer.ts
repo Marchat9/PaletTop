@@ -4,7 +4,11 @@ import {
   createTrainingFailure,
   createTrainingSuccess,
   disconnectTrainingAdministrator,
+  forgetTrainingClubAccess,
   forgetTrainingParticipantCodes,
+  loadTrainingClubView,
+  loadTrainingClubViewFailure,
+  loadTrainingClubViewSuccess,
   loadTrainingParticipantCurrentMatch,
   loadTrainingParticipantCurrentMatchFailure,
   loadTrainingParticipantCurrentMatchSuccess,
@@ -112,6 +116,7 @@ import {
   loadClubRanking,
   loadClubRankingFailure,
   loadClubRankingSuccess,
+  loadClubMemberStats,
   loadMemberStats,
   loadMemberStatsFailure,
   loadMemberStatsSuccess,
@@ -146,6 +151,8 @@ import { updateLocalStorageData } from '../app-config/app-config.actions';
 import {
   STORAGE_TRAINING_CODE_KEY,
   STORAGE_TRAINING_PASSWORD_KEY,
+  STORAGE_TRAINING_CLUB_CODE_KEY,
+  STORAGE_TRAINING_MEMBER_CODE_KEY,
   STORAGE_TRAINING_SESSION_CODE_KEY,
   STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY,
 } from '../app-config/app-config.effects';
@@ -154,6 +161,8 @@ export const initialTrainingState: TrainingState = {
   training: { data: null, isLoading: false, error: null },
   adminInformations: null,
   participantInformations: null,
+  clubInformations: null,
+  clubView: { data: null, isLoading: false, error: null },
   requestStatus: {
     trainingCreation: { isLoading: false, error: null },
     updateTraining: { isLoading: false, error: null },
@@ -355,6 +364,25 @@ export const trainingReducer = createReducer(
     participantInformations: null,
   })),
 
+  // Club view of the signed-in member
+  on(loadTrainingClubView, (state) => ({
+    ...state,
+    clubView: { ...state.clubView, isLoading: true, error: null },
+  })),
+  on(loadTrainingClubViewSuccess, (state, { clubCode, memberCode, view }) => ({
+    ...state,
+    clubView: { data: view, isLoading: false, error: null },
+    clubInformations: { clubCode, memberCode },
+  })),
+  on(loadTrainingClubViewFailure, (state, { error }) => ({
+    ...state,
+    clubView: { data: null, isLoading: false, error },
+  })),
+  on(forgetTrainingClubAccess, (state) => ({
+    ...state,
+    clubInformations: null,
+  })),
+
   // Load participant history
   on(loadTrainingParticipantHistory, (state) => ({
     ...state,
@@ -389,6 +417,14 @@ export const trainingReducer = createReducer(
             participantCode: data[STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY] as string,
           }
         : state.participantInformations,
+    clubInformations:
+      typeof data[STORAGE_TRAINING_CLUB_CODE_KEY] === 'string' &&
+      typeof data[STORAGE_TRAINING_MEMBER_CODE_KEY] === 'string'
+        ? {
+            clubCode: data[STORAGE_TRAINING_CLUB_CODE_KEY] as string,
+            memberCode: data[STORAGE_TRAINING_MEMBER_CODE_KEY] as string,
+          }
+        : state.clubInformations,
   })),
   on(connectTrainingAdministrator, (state, { code, password }) => ({
     ...state,
@@ -582,6 +618,7 @@ export const trainingReducer = createReducer(
       data: [
         {
           code: session.code,
+          name: session.name,
           date: session.date,
           status: session.status,
           participantsCount: session.participants.length,
@@ -1217,13 +1254,16 @@ export const trainingReducer = createReducer(
   // The member is unknown before the answer: a first load starts empty (the stats in memory may be
   // another member's, seen by the admin), a change of period or a refresh of the same participant
   // keeps the player's own on screen (« Ma saison » does not blink at every end of round).
-  on(loadOwnStats, (state, { seasonId, refresh }) => ({
+  on(loadOwnStats, loadClubMemberStats, (state, request) => ({
     ...state,
     memberStatsErrorStatus: null,
     memberStatsLive: false,
-    ownStatsSeasonId: seasonId ?? null,
+    ownStatsSeasonId: request.seasonId ?? null,
     memberStats: {
-      data: seasonId || refresh ? state.memberStats.data : null,
+      data:
+        request.seasonId || ('refresh' in request && request.refresh)
+          ? state.memberStats.data
+          : null,
       isLoading: true,
       error: null,
     },

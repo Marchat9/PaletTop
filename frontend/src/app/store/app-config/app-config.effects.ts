@@ -31,6 +31,9 @@ export const STORAGE_TRAINING_PASSWORD_KEY = 'training-pass';
 export const STORAGE_TRAINING_SESSION_CODE_KEY = 'training-session-code';
 export const STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY = 'training-player-code';
 
+export const STORAGE_TRAINING_CLUB_CODE_KEY = 'training-club-code';
+export const STORAGE_TRAINING_MEMBER_CODE_KEY = 'training-member-code';
+
 /**
  * Rewrites the cached data from what the storage holds now (another tab may have written since).
  * A storage that refuses to write (private mode, full quota) only costs the persistence: the store

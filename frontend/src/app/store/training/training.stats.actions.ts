@@ -59,6 +59,11 @@ export const loadOwnStats = createAction(
   '[Training Stats] Load Own Stats',
   props<LoadOwnStatsRequest>(),
 );
+/** A club member's statistics, from the club and member codes (the club view's player). */
+export const loadClubMemberStats = createAction(
+  '[Training Stats] Load Club Member Stats',
+  props<{ clubCode: string; memberCode: string; seasonId?: string }>(),
+);
 export const loadMemberStatsSuccess = createAction(
   '[Training Stats] Load Member Stats Success',
   props<{ stats: TrainingMemberStatsDto; live: boolean }>(),

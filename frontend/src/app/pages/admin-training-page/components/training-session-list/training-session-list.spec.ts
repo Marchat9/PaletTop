@@ -7,6 +7,7 @@ import { TrainingSessionList } from './training-session-list';
 const sessions = (count: number): TrainingSessionSummaryDto[] =>
   Array.from({ length: count }, (_, index) => ({
     code: `S${index + 1}`,
+    name: null,
     date: `2026-10-${`${index + 1}`.padStart(2, '0')}T18:00:00.000Z`,
     status: 'CLOSED' as const,
     participantsCount: 6,

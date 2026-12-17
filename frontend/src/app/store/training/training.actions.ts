@@ -1,5 +1,10 @@
 import { createAction, props } from '@ngrx/store';
-import { AdminTrainingDto, TrainingCurrentMatchDto, TrainingMatchDto } from './training.models';
+import {
+  AdminTrainingDto,
+  TrainingClubViewDto,
+  TrainingCurrentMatchDto,
+  TrainingMatchDto,
+} from './training.models';
 
 // ---------------- Training Creation -----------------
 export const createTraining = createAction(
@@ -33,6 +38,23 @@ export const loadTrainingParticipantCurrentMatchFailure = createAction(
 export const forgetTrainingParticipantCodes = createAction(
   '[Training] Forget Training Participant Codes',
 );
+// -------------------------------------------------------
+
+// ----------- Load the club view of a member -----------
+export const loadTrainingClubView = createAction(
+  '[Training] Load Training Club View',
+  props<{ clubCode: string; memberCode: string }>(),
+);
+export const loadTrainingClubViewSuccess = createAction(
+  '[Training] Load Training Club View Success',
+  props<{ clubCode: string; memberCode: string; view: TrainingClubViewDto }>(),
+);
+export const loadTrainingClubViewFailure = createAction(
+  '[Training] Load Training Club View Failure',
+  props<{ error: string }>(),
+);
+// The saved club and member codes were refused by the server: they must no longer be offered.
+export const forgetTrainingClubAccess = createAction('[Training] Forget Training Club Access');
 // -------------------------------------------------------
 
 // ----------- Load Training Participant History -----------

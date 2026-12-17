@@ -39,6 +39,7 @@ function buildSession(participants: TrainingParticipantAdminDto[]): TrainingSess
   return {
     id: 's1',
     code: '1234',
+    name: null,
     trainingCode: 'CLUB-1',
     date: new Date().toISOString(),
     status: 'OPEN',

@@ -66,6 +66,8 @@ export interface TrainingTeamDto {
 interface TrainingSessionFieldsDto {
   id: string;
   code: string;
+  /** Optional label given by the admin; the date stands in when null. */
+  name: string | null;
   date: string;
   status: TrainingSessionStatus;
   playersPerTeam: number;
@@ -96,6 +98,7 @@ export interface TrainingSessionAdminDto extends TrainingSessionFieldsDto {
 
 export interface TrainingSessionSummaryDto {
   code: string;
+  name: string | null;
   date: string;
   status: TrainingSessionStatus;
   participantsCount: number;
@@ -106,6 +109,7 @@ export interface TrainingSessionSummaryDto {
  * only in the detailed view, never in the session summary.
  */
 export interface TrainingSessionConfigurationDto {
+  name?: string;
   date: Date;
   playersPerTeam: number;
   allowedTeamSizes: number[];
@@ -115,6 +119,31 @@ export interface TrainingSessionConfigurationDto {
   avoidSamePartnerConsecutive: boolean;
   avoidSameOpponentConsecutive: boolean;
   pointsPerGame: number;
+}
+
+export interface TrainingClubViewResultDto {
+  played: number;
+  wins: number;
+  losses: number;
+}
+
+export interface TrainingClubViewSessionDto {
+  code: string;
+  name: string | null;
+  date: string;
+  status: TrainingSessionStatus;
+  participated: boolean;
+  /** The member's code in the session; null when they did not take part. */
+  participantCode: string | null;
+  result: TrainingClubViewResultDto | null;
+}
+
+/** What a member sees of their club: its sessions, with their own participation in each. */
+export interface TrainingClubViewDto {
+  clubName: string;
+  memberId: string;
+  memberName: string;
+  sessions: TrainingClubViewSessionDto[];
 }
 
 export interface TrainingMatchDto {
@@ -347,6 +376,12 @@ export interface TrainingParticipantSession {
   participantCode: string;
 }
 
+/** Codes of the club and member a player signed in with, kept for their next visit. */
+export interface TrainingClubAccess {
+  clubCode: string;
+  memberCode: string;
+}
+
 export interface TrainingRequestStatus {
   trainingCreation: ApiCallStatus;
   updateTraining: ApiCallStatus;
@@ -375,6 +410,10 @@ export interface TrainingState {
   // Codes of the last session joined as a player, kept so that the player comes back to it without
   // typing them again.
   participantInformations: Nullable<TrainingParticipantSession>;
+  // Club and member codes of the last club view opened, kept for the same reason.
+  clubInformations: Nullable<TrainingClubAccess>;
+  /** The club view of the signed-in member: its sessions and their own part in each. */
+  clubView: ApiCall<Nullable<TrainingClubViewDto>>;
   requestStatus: TrainingRequestStatus;
   lastRequestedCode: Nullable<string>;
 

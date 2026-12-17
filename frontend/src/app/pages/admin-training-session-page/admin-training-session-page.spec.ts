@@ -73,6 +73,7 @@ function buildSession(): TrainingSessionAdminDto {
   return {
     id: 's1',
     code: '1234',
+    name: null,
     trainingCode: 'LAITON-2026',
     date: new Date().toISOString(),
     status: 'OPEN',

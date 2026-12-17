@@ -8,6 +8,7 @@ import {
   debounceTime,
   filter,
   map,
+  Observable,
   of,
   finalize,
   pairwise,
@@ -18,6 +19,7 @@ import {
 } from 'rxjs';
 import { Nullable } from 'src/app/models/nullable.model';
 import {
+  TrainingMemberStatsDto,
   TrainingRoundDto,
   TrainingSessionAdminDto,
   TrainingSessionPublicDto,
@@ -41,6 +43,8 @@ import {
 import {
   STORAGE_TRAINING_CODE_KEY,
   STORAGE_TRAINING_PASSWORD_KEY,
+  STORAGE_TRAINING_CLUB_CODE_KEY,
+  STORAGE_TRAINING_MEMBER_CODE_KEY,
   STORAGE_TRAINING_SESSION_CODE_KEY,
   STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY,
 } from '../app-config/app-config.effects';
@@ -49,7 +53,11 @@ import {
   createTrainingFailure,
   createTrainingSuccess,
   disconnectTrainingAdministrator,
+  forgetTrainingClubAccess,
   forgetTrainingParticipantCodes,
+  loadTrainingClubView,
+  loadTrainingClubViewFailure,
+  loadTrainingClubViewSuccess,
   loadTrainingParticipantCurrentMatch,
   loadTrainingParticipantCurrentMatchFailure,
   loadTrainingParticipantCurrentMatchSuccess,
@@ -159,6 +167,7 @@ import {
   loadMemberStats,
   loadMemberStatsFailure,
   loadMemberStatsSuccess,
+  loadClubMemberStats,
   loadOwnStats,
   loadOwnStatsUnavailable,
   manageSeasonFailure,
@@ -170,6 +179,7 @@ import {
   selectCurrentTrainingAdminInformations,
   selectCurrentTrainingParticipantInformations,
   selectOwnStatsSeasonId,
+  selectSavedTrainingClubAccess,
   selectCurrentTrainingSessionData,
   selectTrainingParticipantCurrentMatch,
   selectTrainingRounds,
@@ -284,6 +294,46 @@ export class TrainingEffects {
                   forgetTrainingParticipantCodes(),
                   removeLocalStorageData({ key: STORAGE_TRAINING_SESSION_CODE_KEY }),
                   removeLocalStorageData({ key: STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY }),
+                )
+              : of(failureAction);
+          }),
+        ),
+      ),
+    ),
+  );
+
+  loadTrainingClubView$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(loadTrainingClubView),
+      withLatestFrom(this.store.select(selectSavedTrainingClubAccess)),
+      switchMap(([{ clubCode, memberCode }, savedAccess]) =>
+        this.trainingService.getClubView(clubCode, memberCode).pipe(
+          withTimeoutAndOneRetry(),
+          switchMap((view) =>
+            of(
+              loadTrainingClubViewSuccess({ clubCode, memberCode, view }),
+              setLocalStorageData({ key: STORAGE_TRAINING_CLUB_CODE_KEY, value: clubCode }),
+              setLocalStorageData({ key: STORAGE_TRAINING_MEMBER_CODE_KEY, value: memberCode }),
+            ),
+          ),
+          catchError((error) => {
+            const failureAction = loadTrainingClubViewFailure({
+              error: convertErrorToString(error),
+            });
+            // Only a refusal of the saved codes themselves forgets them: a typo in other codes or a
+            // network failure leaves them in place.
+            const savedAccessRefused =
+              error instanceof HttpErrorResponse &&
+              error.status === 404 &&
+              savedAccess?.clubCode === clubCode &&
+              savedAccess.memberCode === memberCode;
+
+            return savedAccessRefused
+              ? of(
+                  failureAction,
+                  forgetTrainingClubAccess(),
+                  removeLocalStorageData({ key: STORAGE_TRAINING_CLUB_CODE_KEY }),
+                  removeLocalStorageData({ key: STORAGE_TRAINING_MEMBER_CODE_KEY }),
                 )
               : of(failureAction);
           }),
@@ -878,28 +928,54 @@ export class TrainingEffects {
       // toast) nor let it land first (it would toast tiers missed while away, the silent one
       // syncing the seen badges too late).
       concatMap(({ sessionCode, participantCode, seasonId, live }) =>
-        this.trainingStatsService.getOwnStats(sessionCode, participantCode, seasonId).pipe(
-          map((stats) => loadMemberStatsSuccess({ stats, live: live ?? false })),
-          // A guest has no statistics: not an error worth a toast on their session page.
-          catchError((error) =>
-            of(
-              error instanceof HttpErrorResponse && error.status === 404
-                ? loadOwnStatsUnavailable()
-                : loadMemberStatsFailure({
-                    error: convertErrorToString(error),
-                    status: httpStatusOf(error),
-                  }),
-            ),
-          ),
-          // Another season picked since: this answer (or failure) is for a pick the player left,
-          // the page keeps loading the last one. The session page never picks one: unaffected.
-          withLatestFrom(this.store.select(selectOwnStatsSeasonId)),
-          filter(([, lastSeasonId]) => lastSeasonId === (seasonId ?? null)),
-          map(([result]) => result),
+        this.ownStatsOutcome(
+          this.trainingStatsService.getOwnStats(sessionCode, participantCode, seasonId),
+          seasonId,
+          live ?? false,
         ),
       ),
     ),
   );
+
+  // The statistics of the player signed in with the club and member codes: same answers as above.
+  loadClubMemberStats$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(loadClubMemberStats),
+      concatMap(({ clubCode, memberCode, seasonId }) =>
+        this.ownStatsOutcome(
+          this.trainingStatsService.getClubMemberStats(clubCode, memberCode, seasonId),
+          seasonId,
+          false,
+        ),
+      ),
+    ),
+  );
+
+  private ownStatsOutcome(
+    request$: Observable<TrainingMemberStatsDto>,
+    seasonId: string | undefined,
+    live: boolean,
+  ) {
+    return request$.pipe(
+      map((stats) => loadMemberStatsSuccess({ stats, live })),
+      // A guest has no statistics: not an error worth a toast on their session page.
+      catchError((error) =>
+        of(
+          error instanceof HttpErrorResponse && error.status === 404
+            ? loadOwnStatsUnavailable()
+            : loadMemberStatsFailure({
+                error: convertErrorToString(error),
+                status: httpStatusOf(error),
+              }),
+        ),
+      ),
+      // Another season picked since: this answer (or failure) is for a pick the player left,
+      // the page keeps loading the last one. The session page never picks one: unaffected.
+      withLatestFrom(this.store.select(selectOwnStatsSeasonId)),
+      filter(([, lastSeasonId]) => lastSeasonId === (seasonId ?? null)),
+      map(([result]) => result),
+    );
+  }
 
   // The refusal for an unvalidated match is shown on the page, next to the close button. Any
   // other failure (network, server, expired password) would leave no message at all.
