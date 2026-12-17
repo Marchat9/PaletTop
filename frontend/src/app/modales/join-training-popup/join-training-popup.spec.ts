@@ -17,7 +17,7 @@ interface SavedAccess {
   memberCode: string;
 }
 
-function setup(saved: SavedAccess | null = null) {
+function setup(saved: SavedAccess | null = null, leftoverView: TrainingClubViewDto | null = null) {
   const dialogRef = { close: vi.fn() } as unknown as DialogRef;
 
   TestBed.configureTestingModule({
@@ -26,7 +26,7 @@ function setup(saved: SavedAccess | null = null) {
       { provide: DialogRef, useValue: dialogRef },
       provideMockStore({
         selectors: [
-          { selector: selectTrainingClubView, value: null },
+          { selector: selectTrainingClubView, value: leftoverView },
           { selector: selectTrainingClubViewError, value: null },
           { selector: selectTrainingClubViewIsLoading, value: false },
           { selector: selectSavedTrainingClubAccess, value: saved },
@@ -107,7 +107,47 @@ describe('JoinTrainingPopup', () => {
     fixture.componentInstance.onCodeChange('6195');
     fixture.componentInstance.onJoin();
 
-    store.overrideSelector(selectTrainingClubView, { clubName: 'Palet Lyon' } as TrainingClubViewDto);
+    store.overrideSelector(selectTrainingClubView, {
+      clubName: 'Palet Lyon',
+    } as TrainingClubViewDto);
+    store.refreshState();
+    fixture.detectChanges();
+
+    expect(dialogRef.close).toHaveBeenCalledWith({ clubCode: 'PALET-LYON', memberCode: '6195' });
+  });
+
+  it('does not close on a club view left in the store before anything was submitted', () => {
+    const { dialogRef } = setup({ clubCode: 'PALET-LYON', memberCode: '6195' }, {
+      clubName: 'Palet Lyon',
+    } as TrainingClubViewDto);
+
+    expect(dialogRef.close).not.toHaveBeenCalled();
+  });
+
+  it('does not show a leftover error before anything was submitted', () => {
+    const { fixture, store } = setup();
+    store.overrideSelector(selectTrainingClubViewError, 'old error');
+    store.refreshState();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.error-container')).toBeNull();
+  });
+
+  it('closes after a failed attempt followed by a successful retry', () => {
+    const { fixture, store, dialogRef } = setup();
+    fixture.componentInstance.onClubCodeChange('palet-lyon');
+    fixture.componentInstance.onCodeChange('6195');
+    fixture.componentInstance.onJoin();
+    store.overrideSelector(selectTrainingClubViewError, 'not found');
+    store.refreshState();
+    fixture.detectChanges();
+    expect(dialogRef.close).not.toHaveBeenCalled();
+
+    fixture.componentInstance.onJoin();
+    store.overrideSelector(selectTrainingClubViewError, null);
+    store.overrideSelector(selectTrainingClubView, {
+      clubName: 'Palet Lyon',
+    } as TrainingClubViewDto);
     store.refreshState();
     fixture.detectChanges();
 
@@ -116,6 +156,9 @@ describe('JoinTrainingPopup', () => {
 
   it('shows an error when the club view fails to load', () => {
     const { fixture, store } = setup();
+    fixture.componentInstance.onClubCodeChange('PALET-LYON');
+    fixture.componentInstance.onCodeChange('6195');
+    fixture.componentInstance.onJoin();
     store.overrideSelector(selectTrainingClubViewError, 'not found');
     store.refreshState();
     fixture.detectChanges();

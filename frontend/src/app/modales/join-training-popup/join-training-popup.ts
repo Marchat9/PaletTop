@@ -40,6 +40,8 @@ export class JoinTrainingPopup {
   readonly clubCode = signal(this.initialClubCode);
   private readonly memberCode = signal(this.initialMemberCode);
   readonly isUnknownClub = signal(false);
+  // A club view or error left in the store by an earlier visit must not close or fail the popup.
+  private hasSubmitted = false;
 
   readonly isCodeComplete = computed(() => this.memberCode().length === 4);
   readonly canJoin = computed(() => isValidCode(this.clubCode()) && this.isCodeComplete());
@@ -56,6 +58,9 @@ export class JoinTrainingPopup {
       const isLoading = this.clubViewLoading();
       const view = this.clubView();
       const error = this.clubViewError();
+      if (!this.hasSubmitted) {
+        return;
+      }
 
       // The club and player codes match a member
       if (!isLoading && view && !error) {
@@ -84,6 +89,7 @@ export class JoinTrainingPopup {
   onJoin(): void {
     if (this.canJoin()) {
       this.isUnknownClub.set(false);
+      this.hasSubmitted = true;
       this.store.dispatch(
         loadTrainingClubView({
           clubCode: normalizeCode(this.clubCode()),
