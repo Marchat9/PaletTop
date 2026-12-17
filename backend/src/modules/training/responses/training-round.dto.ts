@@ -25,6 +25,15 @@ export interface TrainingRoundDto {
     matches: TrainingMatchDto[];
 }
 
+/** What the clients need to drop a cancelled round and go back to the one before it. */
+export interface TrainingRoundCancelledDto {
+    roundNumber: number;
+    /** Matches of the cancelled round, to remove from the players' histories. */
+    cancelledMatchIds: string[];
+    /** The round that is current again (reopened); null when the first round was cancelled. */
+    previousRound: TrainingRoundDto | null;
+}
+
 export function toTrainingMatchDto(match: TrainingMatch): TrainingMatchDto {
     return {
         id: match.id,
