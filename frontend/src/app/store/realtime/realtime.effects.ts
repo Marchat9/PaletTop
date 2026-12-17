@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { Store } from '@ngrx/store';
 import { debounceTime, map, merge, switchMap, tap, withLatestFrom } from 'rxjs';
-import { MatchesSessionDto } from 'src/app/models/matches-session.model';
+import { MatchesSessionDto, SessionCancelledDto } from 'src/app/models/matches-session.model';
 import { MatchHistoryDto, PlayerMatchDto } from 'src/app/models/player-match.model';
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
 import { AppVisibilityService } from 'src/app/services/app-visibility.service';
@@ -29,6 +29,7 @@ import {
   wsMatchUpdated,
   wsRankingUpdated,
   wsRostersUpdated,
+  wsSessionCancelled,
   wsSessionUpdated,
   wsTeamsUpdated,
   wsTournamentUpdated,
@@ -197,6 +198,9 @@ export class RealtimeEffects {
       this.wsService
         .on<{ session: MatchesSessionDto }>('session:updated')
         .pipe(map(({ session }) => wsSessionUpdated({ session }))),
+      this.wsService
+        .on<SessionCancelledDto>('session:cancelled')
+        .pipe(map((cancelled) => wsSessionCancelled({ cancelled }))),
       this.wsService
         .on<{ tournament: TournamentDto }>('tournament:updated')
         .pipe(map(({ tournament }) => wsTournamentUpdated({ tournament }))),

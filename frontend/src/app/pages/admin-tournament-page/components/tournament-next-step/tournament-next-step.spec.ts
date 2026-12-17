@@ -46,6 +46,42 @@ const click = (host: HTMLElement, label: string) =>
   find(host, label)?.element.querySelector<HTMLElement>('.button, button')?.click();
 
 describe('TournamentNextStep', () => {
+  describe('cancelling the latest round', () => {
+    it('offers it, red, next to the other actions while the rounds are played', () => {
+      const { host } = setup(active(), { canCancelRound: true, nextRoundNumber: 3 });
+
+      const button = find(host, 'Annuler le round 2');
+      expect(button).toBeDefined();
+      expect(button?.element.querySelector('.button')?.classList.contains('error')).toBe(true);
+    });
+
+    it('offers it once the last round is done as well', () => {
+      const { host } = setup(active(), {
+        canCancelRound: true,
+        canFinish: true,
+        nextRoundNumber: 4,
+      });
+
+      expect(has(host, 'Annuler le round 3')).toBe(true);
+    });
+
+    it('hides it when there is no round to go back to', () => {
+      const { host } = setup(active(), { canCancelRound: false, nextRoundNumber: 2 });
+
+      expect(host.textContent).not.toContain('Annuler le round');
+    });
+
+    it('asks the page to cancel when pressed', () => {
+      const { fixture, host } = setup(active(), { canCancelRound: true, nextRoundNumber: 3 });
+      const emitted = vi.fn();
+      fixture.componentInstance.cancelRound.subscribe(emitted);
+
+      click(host, 'Annuler le round 2');
+
+      expect(emitted).toHaveBeenCalledTimes(1);
+    });
+  });
+
   describe('prepare (draft)', () => {
     it('asks to add teams, with the other possible actions underneath', () => {
       const { host } = setup(tournament(1));

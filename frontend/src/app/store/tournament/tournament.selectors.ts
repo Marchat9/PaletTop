@@ -125,6 +125,13 @@ export const selectNextSessionError = createSelector(
 );
 // -------------------------------------------------------------------
 
+// ---------- Select about the cancellation of the latest session -----------
+export const selectCancelSessionLoading = createSelector(
+  selectTournamentState,
+  (state) => state.adminRequest.cancelSession.isLoading,
+);
+// -------------------------------------------------------------------
+
 // ---------- Select about complete tournament -----------
 export const selectCompleteTournamentLoading = createSelector(
   selectTournamentState,

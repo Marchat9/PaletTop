@@ -1,6 +1,6 @@
 import { TeamRostersDto } from 'src/app/models/team-roster.model';
 import { createAction, props } from '@ngrx/store';
-import { MatchesSessionDto } from 'src/app/models/matches-session.model';
+import { MatchesSessionDto, SessionCancelledDto } from 'src/app/models/matches-session.model';
 import { MatchHistoryDto, PlayerMatchDto } from 'src/app/models/player-match.model';
 import { GlobalRankingEntry } from 'src/app/models/global-ranking.model';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
@@ -23,6 +23,12 @@ export const wsMatchUpdated = createAction(
 export const wsSessionUpdated = createAction(
   '[WS] Session Updated',
   props<{ session: MatchesSessionDto }>(),
+);
+
+/** The admin cancelled the latest round: it is dropped and the one before reopened. */
+export const wsSessionCancelled = createAction(
+  '[WS] Session Cancelled',
+  props<{ cancelled: SessionCancelledDto }>(),
 );
 
 export const wsTournamentUpdated = createAction(

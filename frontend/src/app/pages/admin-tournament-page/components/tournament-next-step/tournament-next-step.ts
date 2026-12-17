@@ -67,6 +67,9 @@ export class TournamentNextStep {
   /** The last round is done: the tournament can be finished. */
   public readonly canFinish = input<boolean>(false);
   public readonly completeLoading = input<boolean>(false);
+  /** A round can be cancelled: the current one is not the first. */
+  public readonly canCancelRound = input<boolean>(false);
+  public readonly cancelLoading = input<boolean>(false);
   /** Top of the final ranking, shown once the tournament is over. */
   public readonly winnersPodium = input<PodiumStepView[]>([]);
   /** The settings can only be read: the tournament has started. */
@@ -78,6 +81,7 @@ export class TournamentNextStep {
   public readonly importTeams = output<void>();
   public readonly startTournament = output<void>();
   public readonly nextRound = output<void>();
+  public readonly cancelRound = output<void>();
   public readonly finishTournament = output<void>();
   public readonly openSettings = output<void>();
   public readonly downloadRanking = output<void>();
@@ -129,6 +133,9 @@ export class TournamentNextStep {
     const next = this.nextRoundNumber();
     return next ? next - 1 : null;
   });
+  public readonly cancelRoundLabel = computed(() =>
+    `Annuler le round ${this.currentRound() ?? ''}`.trim(),
+  );
   public readonly nextRoundLabel = computed(() => {
     const next = this.nextRoundNumber();
     if (!next) {

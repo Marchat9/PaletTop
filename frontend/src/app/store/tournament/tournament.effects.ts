@@ -55,6 +55,9 @@ import {
   completeTournament,
   completeTournamentFailure,
   completeTournamentSuccess,
+  cancelSession,
+  cancelSessionFailure,
+  cancelSessionSuccess,
   nextSession,
   nextSessionFailure,
   nextSessionSuccess,
@@ -369,6 +372,21 @@ export class TournamentEffects {
     ),
   );
 
+  cancelSession$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(cancelSession),
+      withLatestFrom(this.store.select(selectCurrentTournamentAdminInformations)),
+      switchMap(([{ confirmLoseScores }, adminInfo]) =>
+        this.tournamentService
+          .cancelLastSession(adminInfo!.code, adminInfo!.password, confirmLoseScores)
+          .pipe(
+            map((tournament) => cancelSessionSuccess({ tournament })),
+            catchError((error) => of(cancelSessionFailure({ error: convertErrorToString(error) }))),
+          ),
+      ),
+    ),
+  );
+
   completeTournament$ = createEffect(() =>
     this.actions$.pipe(
       ofType(completeTournament),
@@ -403,6 +421,7 @@ export class TournamentEffects {
       ofType(
         startTournamentFailure,
         nextSessionFailure,
+        cancelSessionFailure,
         completeTournamentFailure,
         updateTournamentAdministratorTeamFailure,
         updateTournamentAdministratorConfigurationFailure,

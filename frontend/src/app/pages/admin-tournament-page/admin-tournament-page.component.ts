@@ -73,10 +73,12 @@ import {
 } from 'src/app/store/tournament/tournament.admin.actions';
 import {
   completeTournament,
+  cancelSession,
   nextSession,
   startTournament,
 } from 'src/app/store/tournament/tournament.match.actions';
 import {
+  selectCancelSessionLoading,
   selectCompleteTournamentLoading,
   selectCurrentTournamentAdminInformations,
   selectCurrentTournamentIsAdminView,
@@ -169,6 +171,7 @@ export class AdminTournamentPageComponent implements OnInit {
     () => !this.tournament() && this.tournamentFetching(),
   );
   public readonly completeLoading = this.store.selectSignal(selectCompleteTournamentLoading);
+  public readonly cancelLoading = this.store.selectSignal(selectCancelSessionLoading);
   public readonly startLoading = this.store.selectSignal(selectStartTournamentLoading);
   private readonly launchPlan = this.store.selectSignal(selectLaunchPlan);
   private readonly launchPlanLoading = this.store.selectSignal(selectLaunchPlanLoading);
@@ -220,6 +223,7 @@ export class AdminTournamentPageComponent implements OnInit {
   private readonly localStorageData = this.store.selectSignal(selectLocalStorageData);
   /** A double click lands before the dialog covers the button: a single dialog opens. */
   private isConfirmingRound = false;
+  private isConfirmingCancel = false;
   /** Once the tournament is over, the organiser is invited to support the app. */
   public readonly showDonation = computed(() => this.isFinished() && !!this.donationUrl);
   public readonly canGenerateNewSession = computed(
@@ -262,6 +266,10 @@ export class AdminTournamentPageComponent implements OnInit {
       (this.currentSession()?.matches ?? []).filter(
         (match) => !match.isBye && match.status !== 'VALIDATED',
       ).length,
+  );
+  /** A round can be cancelled once there is one before it to go back to. */
+  public readonly canCancelRound = computed(
+    () => this.isActive() && (this.sessions()?.length ?? 0) >= 2,
   );
   /** Number of the round the guided card would start. */
   public readonly nextRoundNumber = computed(() => (this.currentSession()?.sessionNumber ?? 0) + 1);
@@ -745,6 +753,40 @@ export class AdminTournamentPageComponent implements OnInit {
         this.isConfirmingRound = false;
         if (confirmed) {
           this.store.dispatch(nextSession());
+        }
+      },
+    );
+  }
+
+  public cancelSession(): void {
+    if (this.cancelLoading() || this.isConfirmingCancel) {
+      return;
+    }
+    const round = this.currentSession();
+    if (!round || !this.canCancelRound()) {
+      return;
+    }
+    const beganCount = round.matches.filter(
+      (match) => !match.isBye && match.status !== 'PENDING',
+    ).length;
+    const lostScores =
+      beganCount > 0
+        ? `${beganCount} ${beganCount > 1 ? 'matchs ont' : 'match a'} déjà commencé : les scores saisis dans ce round seront perdus. `
+        : '';
+    const data: ConfirmationData = {
+      title: `Annuler le round ${round.sessionNumber}`,
+      message: `${lostScores}Le round ${round.sessionNumber} sera supprimé et le tournoi reviendra au round ${round.sessionNumber - 1}, que vous pourrez corriger. Vous pourrez ensuite lancer un nouveau round.`,
+      confirmLabel: 'Annuler le round',
+      // The round and its matches are deleted, not just frozen.
+      destructive: true,
+    };
+
+    this.isConfirmingCancel = true;
+    openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(
+      (confirmed) => {
+        this.isConfirmingCancel = false;
+        if (confirmed) {
+          this.store.dispatch(cancelSession({ confirmLoseScores: beganCount > 0 }));
         }
       },
     );

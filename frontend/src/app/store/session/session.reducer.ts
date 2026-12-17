@@ -3,7 +3,11 @@ import { ApiCall } from 'src/app/models/api-call.model';
 import { MatchesSessionDto } from 'src/app/models/matches-session.model';
 import { Nullable } from 'src/app/models/nullable.model';
 import { resetTournament } from 'src/app/store/tournament/tournament.actions';
-import { wsMatchUpdated, wsSessionUpdated } from 'src/app/store/realtime/realtime.actions';
+import {
+  wsMatchUpdated,
+  wsSessionCancelled,
+  wsSessionUpdated,
+} from 'src/app/store/realtime/realtime.actions';
 import { loadSessions, loadSessionsFailure, loadSessionsSuccess } from './session.actions';
 
 export interface SessionState {
@@ -38,6 +42,20 @@ export const sessionReducer = createReducer(
         data: exists
           ? sessions.map((s) => (s.id === session.id ? session : s))
           : [...sessions, session],
+      },
+    };
+  }),
+  // The deleted round goes, the one before comes back open.
+  on(wsSessionCancelled, (state, { cancelled }) => {
+    const sessions = state.data.data;
+    if (!sessions) return state;
+    return {
+      ...state,
+      data: {
+        ...state.data,
+        data: sessions
+          .filter((s) => s.sessionNumber !== cancelled.sessionNumber)
+          .map((s) => (s.id === cancelled.previousSession.id ? cancelled.previousSession : s)),
       },
     };
   }),

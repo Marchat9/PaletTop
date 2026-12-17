@@ -35,6 +35,9 @@ import {
   completeTournament,
   completeTournamentFailure,
   completeTournamentSuccess,
+  cancelSession,
+  cancelSessionFailure,
+  cancelSessionSuccess,
   nextSession,
   nextSessionFailure,
   nextSessionSuccess,
@@ -65,6 +68,7 @@ export const initialTournamentState: TournamentState = {
     deleteTeam: { isLoading: false, error: null },
     startTournament: { isLoading: false, error: null, teamCountChanged: false },
     nextSession: { isLoading: false, error: null },
+    cancelSession: { isLoading: false, error: null },
     completeTournament: { isLoading: false, error: null },
   },
   lastRequestedCode: null,
@@ -440,6 +444,30 @@ export const tournamentReducer = createReducer(
     adminRequest: {
       ...state.adminRequest,
       nextSession: { isLoading: false, error },
+    },
+  })),
+
+  // Cancel the latest session
+  on(cancelSession, (state) => ({
+    ...state,
+    adminRequest: {
+      ...state.adminRequest,
+      cancelSession: { isLoading: true, error: null },
+    },
+  })),
+  on(cancelSessionSuccess, (state, { tournament }) => ({
+    ...state,
+    tournament: { ...state.tournament, data: tournament },
+    adminRequest: {
+      ...state.adminRequest,
+      cancelSession: { isLoading: false, error: null },
+    },
+  })),
+  on(cancelSessionFailure, (state, { error }) => ({
+    ...state,
+    adminRequest: {
+      ...state.adminRequest,
+      cancelSession: { isLoading: false, error },
     },
   })),
 

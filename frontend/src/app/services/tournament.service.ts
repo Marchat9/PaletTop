@@ -89,6 +89,18 @@ export class TournamentService {
     );
   }
 
+  /** Deletes the latest round and reopens the one before it. */
+  public cancelLastSession(
+    code: string,
+    password: string,
+    confirmLoseScores: boolean,
+  ): Observable<TournamentDto> {
+    return this.http.delete<TournamentDto>(
+      `${this.apiBaseUrl}/tournaments/${encodeURIComponent(code)}/sessions/last`,
+      { body: { password, confirmLoseScores } },
+    );
+  }
+
   public completeTournament(code: string, password: string): Observable<TournamentDto> {
     return this.http.post<TournamentDto>(
       `${this.apiBaseUrl}/tournaments/${encodeURIComponent(code)}/complete`,

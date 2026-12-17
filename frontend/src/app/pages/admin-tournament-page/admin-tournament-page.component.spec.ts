@@ -24,6 +24,7 @@ import {
   updateTournamentAdministratorTeam,
 } from 'src/app/store/tournament/tournament.admin.actions';
 import {
+  selectCancelSessionLoading,
   selectCompleteTournamentLoading,
   selectCurrentTournamentAdminInformations,
   selectCurrentTournamentData,
@@ -35,6 +36,7 @@ import {
 } from 'src/app/store/tournament/tournament.selectors';
 import { TournamentDto, TounamentTeamDto } from 'src/app/store/tournament/tournament.models';
 import {
+  cancelSession,
   completeTournament,
   nextSession,
   startTournament,
@@ -133,6 +135,7 @@ interface SetupOptions {
   tournament?: TournamentDto;
   localStorageData?: Record<string, unknown>;
   nextLoading?: boolean;
+  cancelLoading?: boolean;
   mobile?: boolean;
 }
 
@@ -146,6 +149,7 @@ function setup({
   tournament = buildTournament(status),
   localStorageData = {},
   nextLoading = false,
+  cancelLoading = false,
   mobile = false,
 }: SetupOptions = {}) {
   const activatedRoute = { paramMap } as unknown as ActivatedRoute;
@@ -183,6 +187,7 @@ function setup({
           { selector: selectCompleteTournamentLoading, value: false },
           { selector: selectStartTournamentLoading, value: false },
           { selector: selectNextSessionLoading, value: nextLoading },
+          { selector: selectCancelSessionLoading, value: cancelLoading },
           { selector: selectLocalStorageData, value: localStorageData },
           { selector: selectAdminUpdateScoreLoading, value: false },
           { selector: selectRankingIsLoading, value: false },
@@ -689,6 +694,96 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
 
       expect(dialogMock.open).not.toHaveBeenCalled();
       expect(dispatchSpy).not.toHaveBeenCalledWith(nextSession());
+    });
+  });
+
+  describe('cancel the latest round', () => {
+    const round = (
+      sessionNumber: number,
+      status: SessionStatus,
+      matchStatuses: string[] = [],
+    ): MatchesSessionDto => ({
+      id: `s${sessionNumber}`,
+      sessionNumber,
+      status,
+      isDrawnRound: true,
+      matches: matchStatuses.map((matchStatus, index) => ({
+        id: `m${sessionNumber}-${index}`,
+        status: matchStatus,
+        isBye: false,
+      })) as MatchesSessionDto['matches'],
+    });
+
+    it('cancels without losing scores when no match has begun', () => {
+      const { fixture, store, dialogMock } = setup({
+        sessions: [
+          round(1, SessionStatus.CLOSED, ['VALIDATED']),
+          round(2, SessionStatus.OPEN, ['PENDING', 'PENDING']),
+        ],
+      });
+      dialogMock.open.mockReturnValue({ closed: of(true) });
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      fixture.componentInstance.cancelSession();
+
+      const data = dialogMock.open.mock.calls[0][1].data;
+      expect(data.title).toBe('Annuler le round 2');
+      expect(data.message).toContain('reviendra au round 1');
+      expect(data.message).not.toContain('perdus');
+      expect(data.destructive).toBe(true);
+      expect(dispatchSpy).toHaveBeenCalledWith(cancelSession({ confirmLoseScores: false }));
+    });
+
+    it('warns that the scores are lost and confirms it to the server when a match has begun', () => {
+      const { fixture, store, dialogMock } = setup({
+        sessions: [
+          round(1, SessionStatus.CLOSED, ['VALIDATED']),
+          round(2, SessionStatus.OPEN, ['ONGOING', 'VALIDATED', 'PENDING']),
+        ],
+      });
+      dialogMock.open.mockReturnValue({ closed: of(true) });
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      fixture.componentInstance.cancelSession();
+
+      expect(dialogMock.open.mock.calls[0][1].data.message).toContain(
+        '2 matchs ont déjà commencé : les scores saisis dans ce round seront perdus.',
+      );
+      expect(dispatchSpy).toHaveBeenCalledWith(cancelSession({ confirmLoseScores: true }));
+    });
+
+    it('does nothing when the confirmation is declined', () => {
+      const { fixture, store, dialogMock } = setup({
+        sessions: [round(1, SessionStatus.CLOSED), round(2, SessionStatus.OPEN)],
+      });
+      dialogMock.open.mockReturnValue({ closed: of(false) });
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      fixture.componentInstance.cancelSession();
+
+      expect(dispatchSpy).not.toHaveBeenCalledWith(expect.objectContaining({ type: cancelSession.type }));
+    });
+
+    it('cannot cancel the first round: there is nothing to go back to', () => {
+      const { fixture, store, dialogMock } = setup({ sessions: [round(1, SessionStatus.OPEN)] });
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      expect(fixture.componentInstance.canCancelRound()).toBe(false);
+      fixture.componentInstance.cancelSession();
+
+      expect(dialogMock.open).not.toHaveBeenCalled();
+      expect(dispatchSpy).not.toHaveBeenCalledWith(expect.objectContaining({ type: cancelSession.type }));
+    });
+
+    it('does nothing while a cancellation is loading', () => {
+      const { fixture, dialogMock } = setup({
+        sessions: [round(1, SessionStatus.CLOSED), round(2, SessionStatus.OPEN)],
+        cancelLoading: true,
+      });
+
+      fixture.componentInstance.cancelSession();
+
+      expect(dialogMock.open).not.toHaveBeenCalled();
     });
   });
 
