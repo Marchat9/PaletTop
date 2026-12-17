@@ -136,7 +136,11 @@ describe('ManageTrainingSeasonPopup', () => {
 
     add();
     expect(element.querySelector('.detail-title')?.textContent).toContain('Nouvelle saison');
-    fixture.componentInstance.onSaved({ name: 'Hiver', startsOn: '2026-12-01', endsOn: '2027-02-28' });
+    fixture.componentInstance.onSaved({
+      name: 'Hiver',
+      startsOn: '2026-12-01',
+      endsOn: '2027-02-28',
+    });
 
     expect(requested).toHaveBeenCalledWith({
       kind: 'create',
@@ -164,7 +168,11 @@ describe('ManageTrainingSeasonPopup', () => {
   it('shows the new season once the creation went through', () => {
     const { fixture, element, seasonsSignal, loading, add } = render();
     add();
-    fixture.componentInstance.onSaved({ name: 'Hiver', startsOn: '2026-12-01', endsOn: '2027-02-28' });
+    fixture.componentInstance.onSaved({
+      name: 'Hiver',
+      startsOn: '2026-12-01',
+      endsOn: '2027-02-28',
+    });
 
     loading.set(true);
     fixture.detectChanges();

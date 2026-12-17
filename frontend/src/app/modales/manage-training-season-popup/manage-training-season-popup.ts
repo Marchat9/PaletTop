@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { openConfirmation } from 'src/app/modales/confirmation-popup/open-confirmation';
 import { Icon } from 'src/app/shared/icon/icon';
+import { SwipeToDismissDirective } from 'src/app/shared/swipe-to-dismiss/swipe-to-dismiss.directive';
 import {
   TrainingSeasonDto,
   TrainingSeasonInput,
@@ -31,6 +32,8 @@ export interface ManageTrainingSeasonData {
   sessions: Signal<TrainingSessionSummaryDto[]>;
   /** Paris day (`YYYY-MM-DD`). */
   today: string;
+  /** Opened as a mobile bottom sheet: it shows a handle and can be swiped down. */
+  isSheet?: boolean;
   /** True while the page sends a season request. */
   loading: Signal<boolean>;
   /** Why the server refused the last season request; null otherwise. */
@@ -51,7 +54,7 @@ type PendingKind = ManageTrainingSeasonRequest['kind'];
  */
 @Component({
   selector: 'app-manage-training-season-popup',
-  imports: [Icon, SeasonDetail, SeasonList],
+  imports: [Icon, SeasonDetail, SeasonList, SwipeToDismissDirective],
   templateUrl: './manage-training-season-popup.html',
   styleUrl: './manage-training-season-popup.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,6 +66,7 @@ export class ManageTrainingSeasonPopup {
   private readonly overlay = inject(Overlay);
   private readonly breakpointObserver = inject(BreakpointObserver);
 
+  protected readonly isSheet = !!this.data.isSheet;
   protected readonly today = this.data.today;
   protected readonly loading = this.data.loading;
   protected readonly arranged = computed(() => arrangeSeasons(this.data.seasons()));
@@ -75,7 +79,9 @@ export class ManageTrainingSeasonPopup {
   /** The detail holds name or dates not sent yet. */
   protected readonly dirty = signal(false);
   /** Why the server refused the last request, until the form is edited or sent again. */
-  protected readonly requestError = computed(() => (this.errorDismissed() ? null : this.data.error()));
+  protected readonly requestError = computed(() =>
+    this.errorDismissed() ? null : this.data.error(),
+  );
   private readonly errorDismissed = signal(false);
 
   protected readonly selectedSeason = computed(() => {
@@ -170,9 +176,7 @@ export class ManageTrainingSeasonPopup {
   public onSaved(input: TrainingSeasonInput): void {
     const season = this.selectedSeason();
     this.errorDismissed.set(false);
-    this.send(
-      season ? { kind: 'update', seasonId: season.id, input } : { kind: 'create', input },
-    );
+    this.send(season ? { kind: 'update', seasonId: season.id, input } : { kind: 'create', input });
   }
 
   public onDeleteRequested(): void {

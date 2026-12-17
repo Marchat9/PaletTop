@@ -281,6 +281,8 @@ export class AdminTrainingPage implements OnInit {
     }
 
     this.seasonRequestSent.set(false);
+    // Same limit as the leaderboards: below it, the popup opens from the bottom and swipes down.
+    const isSheet = this.breakpointObserver.isMatched(LEADERBOARD_MOBILE_QUERY);
     const dialogRef = this.dialog.open<void, ManageTrainingSeasonData, ManageTrainingSeasonPopup>(
       ManageTrainingSeasonPopup,
       {
@@ -290,8 +292,14 @@ export class AdminTrainingPage implements OnInit {
           today: parisDay(new Date()),
           loading: this.manageSeasonLoading,
           error: this.seasonRequestError,
+          isSheet,
         },
-        panelClass: 'season-manager-panel',
+        ...(isSheet
+          ? {
+              positionStrategy: this.overlay.position().global().bottom('0').width('100%'),
+              panelClass: 'popup-sheet-panel',
+            }
+          : { panelClass: 'season-manager-panel' }),
         backdropClass: 'dialog-backdrop-light',
         disableClose: false,
       },

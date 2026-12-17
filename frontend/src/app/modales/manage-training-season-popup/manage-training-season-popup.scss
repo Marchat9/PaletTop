@@ -9,6 +9,25 @@
   max-height: 90dvh;
   overflow: auto;
 
+  // Mobile bottom sheet (see `.popup-sheet-panel` in styles/overload.scss): full width, with the
+  // handle it is swiped down by.
+  &.sheet {
+    max-height: 90dvh;
+    gap: 1.25rem;
+    padding: 0.6rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 1.2rem 1.2rem 0 0;
+
+    .handle {
+      flex: none;
+      align-self: center;
+      width: 2.5rem;
+      height: 0.25rem;
+      margin-bottom: -0.5rem;
+      border-radius: 999px;
+      background: var(--color-outline-variant);
+    }
+  }
+
   .popup-header {
     .back-button {
       display: none;

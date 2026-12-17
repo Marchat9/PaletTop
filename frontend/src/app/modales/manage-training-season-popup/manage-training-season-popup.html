@@ -1,4 +1,12 @@
-<div class="popup-container popup-surface" [class.show-detail]="screen() === 'detail'">
+<div
+  class="popup-container popup-surface"
+  [class.sheet]="isSheet"
+  [class.show-detail]="screen() === 'detail'"
+  [appSwipeToDismiss]="isSheet"
+>
+  @if (isSheet) {
+    <span class="handle" aria-hidden="true"></span>
+  }
   <div class="popup-header">
     @if (screen() === 'detail') {
       <button class="back-button" type="button" (click)="onBack()">
