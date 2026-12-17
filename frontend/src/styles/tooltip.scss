@@ -1,0 +1,38 @@
+// Badge tooltip: several lines (name, rule, progress), so it must wrap and keep its line breaks.
+// The project loads no Material theme, so the tooltip tokens are set here: without them the
+// surface has no background.
+.mat-mdc-tooltip.training-badge-tooltip {
+  --mat-tooltip-container-color: var(--color-surface-container-highest);
+  --mat-tooltip-supporting-text-color: var(--color-on-surface);
+  --mat-tooltip-container-shape: 0.7rem;
+  --mat-tooltip-supporting-text-font: var(--font-body);
+  --mat-tooltip-supporting-text-size: 0.72rem;
+  --mat-tooltip-supporting-text-weight: 500;
+  --mat-tooltip-supporting-text-line-height: 1.45;
+
+  .mat-mdc-tooltip-surface {
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--color-border-default);
+    box-shadow: 0 6px 18px var(--color-shadow-strong);
+    white-space: pre-line;
+    text-align: left;
+    max-width: min(17rem, 90vw);
+
+    // The first line is the badge name and its level.
+    &::first-line {
+      color: var(--color-primary);
+      font-family: var(--font-label);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+  }
+}
+
+// Material keeps the tooltip 8px from its anchor: pull it closer to the badge.
+.mat-mdc-tooltip-panel-above .mat-mdc-tooltip.training-badge-tooltip {
+  margin-bottom: -0.3rem;
+}
+
+.mat-mdc-tooltip-panel-below .mat-mdc-tooltip.training-badge-tooltip {
+  margin-top: -0.3rem;
+}
