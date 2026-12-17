@@ -5,17 +5,15 @@ import {
     JoinColumn,
     ManyToOne,
     PrimaryGeneratedColumn,
-    Unique,
 } from 'typeorm';
 import { Training } from './training.entity';
 
 /**
- * A season declared by the admin of a training. It replaces the automatic seasons
- * (1 September to 31 August) from its start until its end, the next manual season or the switch
- * back to automatic seasons.
+ * A custom season declared by the admin of a training. It may overlap the automatic seasons
+ * (1 September to 31 August) and the other custom seasons: a session counts in every season whose
+ * period contains it.
  */
 @Entity('training_manual_season')
-@Unique(['training', 'startsOn'])
 export class TrainingManualSeason {
     @PrimaryGeneratedColumn('uuid')
     id!: string;
@@ -34,9 +32,9 @@ export class TrainingManualSeason {
     @Column({ type: 'date' })
     startsOn!: string;
 
-    /** Last day of the season (`YYYY-MM-DD`, inclusive), null when no end is planned. */
-    @Column({ type: 'date', nullable: true })
-    endsOn!: string | null;
+    /** Last day of the season (`YYYY-MM-DD`, inclusive). */
+    @Column({ type: 'date' })
+    endsOn!: string;
 
     @CreateDateColumn({ type: 'timestamptz' })
     createdAt!: Date;
