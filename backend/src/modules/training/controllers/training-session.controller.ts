@@ -4,6 +4,7 @@ import { runGuarded } from 'src/utils/run-guarded.util';
 import { UuidParam } from 'src/decorators/uuid-param.decorator';
 import { CheckinParticipantDto } from '../dto/checkin-participant.dto';
 import { CreateTrainingSessionDto } from '../dto/create-training-session.dto';
+import { SetCountsInStatsDto } from '../dto/set-counts-in-stats.dto';
 import { TrainingPasswordDto } from '../dto/training-password.dto';
 import {
     TrainingClubLeaderboardEntryDto,
@@ -78,6 +79,16 @@ export class TrainingSessionController {
     ): Promise<TrainingSessionAdminDto> {
         return runGuarded(this.logger, 'Erreur lors de la clôture de la session.', () =>
             this.sessionsService.close(sessionCode, dto.password),
+        );
+    }
+
+    @Post('sessions/:sessionCode/counts-in-stats')
+    setCountsInStats(
+        @Param('sessionCode') sessionCode: string,
+        @Body() dto: SetCountsInStatsDto,
+    ): Promise<TrainingSessionSummaryDto> {
+        return runGuarded(this.logger, 'Erreur lors de la mise à jour de la séance.', () =>
+            this.sessionsService.setCountsInStats(sessionCode, dto.password, dto.countsInStats),
         );
     }
 
