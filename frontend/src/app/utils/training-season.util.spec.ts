@@ -1,113 +1,112 @@
 import { describe, expect, it } from 'vitest';
 import { TrainingSeasonDto } from 'src/app/store/training/training.models';
 import {
-  AUTOMATIC_SEASONS_HINT,
-  defaultManualSeasonName,
-  resumedAutomaticSeasonName,
-  seasonHint,
+  arrangeSeasons,
+  SEASON_STATUS_LABELS,
+  seasonStatus,
+  seasonSubtitle,
 } from './training-season.util';
 
-const automatic = (from: string, to: string | null, name: string): TrainingSeasonDto => ({
-  id: from,
-  name,
-  from,
-  to,
-  manual: false,
-});
-const manual = (from: string, to: string | null, name: string): TrainingSeasonDto => ({
-  id: from,
-  name,
-  from,
-  to,
-  manual: true,
-});
+const season = (
+  id: string,
+  name: string,
+  from: string,
+  to: string,
+  manual: boolean,
+): TrainingSeasonDto => ({ id, name, from, to, manual });
 
-describe('training-season.util', () => {
-  describe('seasonHint', () => {
-    it('explains automatic seasons', () => {
-      expect(seasonHint(true, automatic('2026-09-01', null, 'Saison 2026-2027'))).toBe(
-        AUTOMATIC_SEASONS_HINT,
-      );
-    });
+const AUTO_2026 = season('2026-09-01', 'Saison 2026-2027', '2026-09-01', '2027-09-01', false);
+const AUTO_2025 = season('2025-09-01', 'Saison 2025-2026', '2025-09-01', '2026-09-01', false);
+const WINTER = season('u1', 'Janv 27 – champ interne', '2027-01-04', '2027-02-01', true);
+const CHRISTMAS = season('u2', 'Tournoi de Noël', '2026-12-19', '2026-12-25', true);
+const AUTUMN = season('u3', 'Champ interne automne', '2026-10-01', '2026-12-16', true);
 
-    it('gives the start and the last day of a manual season', () => {
-      expect(seasonHint(false, manual('2026-11-15', '2027-01-01', "Saison d'hiver"))).toBe(
-        "Saison manuelle « Saison d'hiver » depuis le 15/11/2026, jusqu'au 31/12/2026.",
-      );
-    });
+const TODAY = '2026-12-17';
 
-    it('says when a manual season has no end', () => {
-      expect(seasonHint(false, manual('2026-11-15', null, "Saison d'hiver"))).toBe(
-        "Saison manuelle « Saison d'hiver » depuis le 15/11/2026, sans date de fin.",
-      );
-    });
+describe('arrangeSeasons', () => {
+  it('puts a season under the season that contains it, children most recent first', () => {
+    const arranged = arrangeSeasons([WINTER, AUTO_2026, CHRISTMAS, AUTUMN, AUTO_2025]);
+
+    expect(arranged.map((item) => [item.season.name, item.depth])).toEqual([
+      ['Saison 2026-2027', 0],
+      ['Janv 27 – champ interne', 1],
+      ['Tournoi de Noël', 1],
+      ['Champ interne automne', 1],
+      ['Saison 2025-2026', 0],
+    ]);
   });
 
-  describe('resumedAutomaticSeasonName', () => {
-    it('numbers the new piece after the automatic one of the same school year', () => {
-      const seasons = [
-        manual('2026-11-15', null, "Saison d'hiver"),
-        automatic('2026-09-01', '2026-11-15', 'Saison 2026-2027'),
-      ];
-      expect(resumedAutomaticSeasonName(seasons, '2026-11-29')).toBe('Saison 2026-2027 (2)');
-    });
+  it('lists two seasons with identical dates side by side, neither under the other', () => {
+    const first = season('a', 'Copie A', '2026-10-01', '2026-11-01', true);
+    const second = season('b', 'Copie B', '2026-10-01', '2026-11-01', true);
 
-    it('goes on with the automatic season when the manual one only started today', () => {
-      const seasons = [
-        manual('2026-11-29', null, "Saison d'hiver"),
-        automatic('2026-09-01', '2026-11-29', 'Saison 2026-2027'),
-      ];
-      expect(resumedAutomaticSeasonName(seasons, '2026-11-29')).toBe('Saison 2026-2027');
-    });
+    const arranged = arrangeSeasons([first, second, AUTO_2026]);
 
-    it('names a fresh school year without a number', () => {
-      const seasons = [manual('2026-06-01', null, 'Été')];
-      expect(resumedAutomaticSeasonName(seasons, '2026-11-29')).toBe('Saison 2026-2027');
-    });
-
-    it('numbers the new piece after a manual season named after the school year', () => {
-      const seasons = [
-        manual('2026-11-01', null, 'Saison 2026-2027 (2)'),
-        automatic('2026-09-01', '2026-11-01', 'Saison 2026-2027'),
-      ];
-      expect(resumedAutomaticSeasonName(seasons, '2026-11-29')).toBe('Saison 2026-2027 (3)');
-    });
-
-    it('counts every manual season named after the school year, whatever their order', () => {
-      const seasons = [
-        manual('2026-11-01', null, 'Hiver'),
-        manual('2026-10-01', '2026-11-01', 'Saison 2026-2027 (2)'),
-        manual('2026-06-01', '2026-10-01', 'Été'),
-      ];
-      expect(resumedAutomaticSeasonName(seasons, '2026-11-29')).toBe('Saison 2026-2027 (3)');
-    });
+    expect(arranged.map((item) => [item.season.id, item.depth])).toEqual([
+      ['2026-09-01', 0],
+      ['a', 1],
+      ['b', 1],
+    ]);
   });
 
-  describe('defaultManualSeasonName', () => {
-    it('numbers the season it starts in after every season named after it', () => {
-      const seasons = [
-        automatic('2026-11-29', null, 'Saison 2026-2027 (3)'),
-        manual('2026-11-01', '2026-11-29', 'Saison 2026-2027 (2)'),
-        automatic('2026-09-01', '2026-11-01', 'Saison 2026-2027'),
-      ];
-      expect(defaultManualSeasonName(seasons, '2026-11-29')).toBe('Saison 2026-2027 (4)');
-    });
+  it('puts a season under the smallest container and caps the depth at 2', () => {
+    const outer = season('o', 'Mois', '2026-10-01', '2026-11-01', true);
+    const week = season('w', 'Semaine', '2026-10-05', '2026-10-12', true);
+    const day = season('d', 'Jour', '2026-10-06', '2026-10-07', true);
+    const hour = season('h', 'Heure', '2026-10-06', '2026-10-07', true);
+    const nested = season('n', 'Imbriquée', '2026-10-06', '2026-10-07', true);
 
-    it('numbers a custom manual season once, never twice', () => {
-      const seasons = [
-        manual('2026-11-01', null, 'Hiver (2)'),
-        manual('2026-10-01', '2026-11-01', 'Hiver'),
-        automatic('2026-09-01', '2026-10-01', 'Saison 2026-2027'),
-      ];
-      expect(defaultManualSeasonName(seasons, '2026-11-29')).toBe('Hiver (3)');
-    });
+    const arranged = arrangeSeasons([AUTO_2026, outer, week, day, hour, nested]);
 
-    it('takes a past start in the season containing it', () => {
-      const seasons = [
-        automatic('2026-09-01', null, 'Saison 2026-2027'),
-        automatic('2025-09-01', '2026-09-01', 'Saison 2025-2026'),
-      ];
-      expect(defaultManualSeasonName(seasons, '2026-03-01')).toBe('Saison 2025-2026 (2)');
+    expect(arranged.map((item) => [item.season.id, item.depth])).toEqual([
+      ['2026-09-01', 0],
+      ['o', 1],
+      ['w', 2],
+      ['d', 2],
+      ['h', 2],
+      ['n', 2],
+    ]);
+  });
+
+  it('keeps at the first level a season that overlaps another without being inside it', () => {
+    const straddling = season('s', 'À cheval', '2026-08-15', '2026-09-15', true);
+
+    const arranged = arrangeSeasons([AUTO_2026, AUTO_2025, straddling]);
+
+    expect(arranged.every((item) => item.depth === 0)).toBe(true);
+    expect(arranged.map((item) => item.season.id)).toEqual(['2026-09-01', 's', '2025-09-01']);
+  });
+});
+
+describe('seasonStatus', () => {
+  it('is ongoing when the season contains today, automatic or custom', () => {
+    expect(seasonStatus(AUTO_2026, TODAY)).toBe('ongoing');
+    expect(seasonStatus(AUTUMN, '2026-12-15')).toBe('ongoing');
+  });
+
+  it('is ended once the exclusive end is reached', () => {
+    expect(seasonStatus(AUTO_2025, TODAY)).toBe('ended');
+    expect(seasonStatus(AUTUMN, TODAY)).toBe('ended');
+  });
+
+  it('is upcoming before the start', () => {
+    expect(seasonStatus(WINTER, TODAY)).toBe('upcoming');
+    expect(seasonStatus(CHRISTMAS, TODAY)).toBe('upcoming');
+  });
+
+  it('has a French label per status', () => {
+    expect(SEASON_STATUS_LABELS).toEqual({
+      ongoing: 'En cours',
+      ended: 'Terminé',
+      upcoming: 'À venir',
     });
+  });
+});
+
+describe('seasonSubtitle', () => {
+  it('shows the inclusive end, and the type for the admin only', () => {
+    expect(seasonSubtitle(AUTUMN, false)).toBe('01/10/2026 → 15/12/2026');
+    expect(seasonSubtitle(AUTUMN, true)).toBe('01/10/2026 → 15/12/2026 · perso');
+    expect(seasonSubtitle(AUTO_2026, true)).toBe('01/09/2026 → 31/08/2027 · auto');
   });
 });

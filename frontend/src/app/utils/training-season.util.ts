@@ -1,97 +1,107 @@
 import { TrainingSeasonDto } from 'src/app/store/training/training.models';
-import { addDays, frenchDay, schoolYear } from './paris-date.util';
+import { addDays, frenchDay } from './paris-date.util';
 
 /** `seasonId` of the club ranking over every session of the training. */
 export const ALL_SEASONS_ID = 'all';
 export const ALL_SEASONS_LABEL = 'Toutes les séances';
 
-export const AUTOMATIC_SEASONS_HINT = 'Saisons automatiques : du 1er septembre au 31 août.';
+export type SeasonStatus = 'ongoing' | 'ended' | 'upcoming';
 
-/** Explains the current season under the period select: automatic, or the manual one running. */
-export function seasonHint(automatic: boolean, current: TrainingSeasonDto | null): string {
-  if (automatic || !current) {
-    return AUTOMATIC_SEASONS_HINT;
+export const SEASON_STATUS_LABELS: Record<SeasonStatus, string> = {
+  ongoing: 'En cours',
+  ended: 'Terminé',
+  upcoming: 'À venir',
+};
+
+/** A season of the list and how far it is indented (0: first level, 2: deepest). */
+export interface ArrangedSeason {
+  season: TrainingSeasonDto;
+  depth: 0 | 1 | 2;
+}
+
+/** Status of a season on `today` (Paris day, `YYYY-MM-DD`); `to` is exclusive. */
+export function seasonStatus(season: TrainingSeasonDto, today: string): SeasonStatus {
+  if (season.from > today) {
+    return 'upcoming';
   }
-  // `to` is exclusive: the season ends the day before.
-  const end = current.to
-    ? `, jusqu'au ${frenchDay(addDays(current.to, -1))}`
-    : ', sans date de fin';
-  return `Saison manuelle « ${current.name} » depuis le ${frenchDay(current.from)}${end}.`;
+  return season.to <= today ? 'ended' : 'ongoing';
 }
 
-/** ` (n)` numbering at the end of a season name. */
-const SEASON_NUMBER_SUFFIX = / \((\d+)\)$/;
-
-/** Number of a season name (1 without ` (n)`), null when it is not named after `base`. */
-function seasonNumber(name: string, base: string): number | null {
-  if (name.replace(SEASON_NUMBER_SUFFIX, '') !== base) {
-    return null;
+/** `01/10/2026 → 15/12/2026`, plus ` · auto` / ` · perso` for the admin. */
+export function seasonSubtitle(season: TrainingSeasonDto, admin: boolean): string {
+  const period = `${frenchDay(season.from)} → ${frenchDay(addDays(season.to, -1))}`;
+  if (!admin) {
+    return period;
   }
-  return Number(SEASON_NUMBER_SUFFIX.exec(name)?.[1] ?? 1);
+  return `${period} · ${season.manual ? 'perso' : 'auto'}`;
 }
 
-function numberedSeasonName(base: string, number: number): string {
-  return number > 1 ? `${base} (${number})` : base;
+/** True when `outer` holds `inner` entirely without having the very same dates. */
+function contains(outer: TrainingSeasonDto, inner: TrainingSeasonDto): boolean {
+  const sameDates = outer.from === inner.from && outer.to === inner.to;
+  return !sameDates && outer.from <= inner.from && inner.to <= outer.to;
 }
 
-function seasonNumbers(seasons: TrainingSeasonDto[], base: string): number[] {
-  return seasons
-    .map((season) => seasonNumber(season.name, base))
-    .filter((number) => number !== null);
+function spanOf(season: TrainingSeasonDto): number {
+  return Date.parse(season.to) - Date.parse(season.from);
 }
 
-/**
- * Season containing `day` (mirrors the server): a day after every season falls in the newest one,
- * a day before them all in the oldest one.
- *
- * @param seasons every season, most recent first, never empty
- */
-function seasonContaining(seasons: TrainingSeasonDto[], day: string): TrainingSeasonDto {
-  const season = seasons.find(
-    (candidate) => candidate.from <= day && (candidate.to === null || day < candidate.to),
+/** Most recent start first, then the later end, then the id (a stable order for twins). */
+function byRecency(first: TrainingSeasonDto, second: TrainingSeasonDto): number {
+  return (
+    second.from.localeCompare(first.from) ||
+    second.to.localeCompare(first.to) ||
+    first.id.localeCompare(second.id)
   );
-  if (season) {
-    return season;
-  }
-  return day >= seasons[0].from ? seasons[0] : seasons[seasons.length - 1];
 }
 
 /**
- * Name of the automatic season that resumes today when the manual one running stops. The manual
- * season ends yesterday, or disappears when it only started today: an automatic season of the same
- * school year right before it then simply goes on. Otherwise a new piece of the school year starts,
- * numbered after every earlier season named after it, manual ones included
- * (`Saison 2026-2027 (2)`). Mirrors the server.
- *
- * @param seasons every season, most recent first, the running manual one first
+ * Seasons in display order: each one goes under the smallest season that contains it entirely
+ * (display only, nothing is stored), children and first-level seasons most recent first. Two
+ * seasons with the same dates are not nested. Indentation stops at two levels.
  */
-export function resumedAutomaticSeasonName(seasons: TrainingSeasonDto[], today: string): string {
-  const year = schoolYear(today);
-  const [running, previous] = seasons;
-  const runningDeleted = !!running && running.from >= today;
-  if (
-    runningDeleted &&
-    previous &&
-    !previous.manual &&
-    previous.to === running.from &&
-    schoolYear(previous.from) === year
-  ) {
-    return previous.name;
+export function arrangeSeasons(seasons: TrainingSeasonDto[]): ArrangedSeason[] {
+  const parentOf = new Map<string, TrainingSeasonDto>();
+  for (const season of seasons) {
+    const parent = seasons
+      .filter((candidate) => contains(candidate, season))
+      .sort(
+        (first, second) => spanOf(first) - spanOf(second) || first.id.localeCompare(second.id),
+      )[0];
+    if (parent) {
+      parentOf.set(season.id, parent);
+    }
   }
-  const remaining = runningDeleted ? seasons.slice(1) : seasons;
-  const base = `Saison ${year}-${year + 1}`;
-  const earlier = remaining.filter((season) => season.from < today);
-  // Every manual season left started before today: none can hold a later number.
-  return numberedSeasonName(base, Math.max(0, ...seasonNumbers(earlier, base)) + 1);
+  const childrenOf = new Map<string, TrainingSeasonDto[]>();
+  for (const season of seasons) {
+    const parent = parentOf.get(season.id);
+    if (parent) {
+      childrenOf.set(parent.id, [...(childrenOf.get(parent.id) ?? []), season]);
+    }
+  }
+
+  const arranged: ArrangedSeason[] = [];
+  const walk = (list: TrainingSeasonDto[], level: number): void => {
+    for (const season of [...list].sort(byRecency)) {
+      arranged.push({ season, depth: Math.min(level, 2) as 0 | 1 | 2 });
+      walk(childrenOf.get(season.id) ?? [], level + 1);
+    }
+  };
+  walk(
+    seasons.filter((season) => !parentOf.has(season.id)),
+    0,
+  );
+  return arranged;
 }
 
-/**
- * Name the server gives a manual season started on `startsOn` without a name: the season it
- * starts in, numbered after every season already named after it (`Saison 2026-2027 (2)`).
- *
- * @param seasons every season, most recent first, never empty
- */
-export function defaultManualSeasonName(seasons: TrainingSeasonDto[], startsOn: string): string {
-  const base = seasonContaining(seasons, startsOn).name.replace(SEASON_NUMBER_SUFFIX, '');
-  return numberedSeasonName(base, Math.max(1, ...seasonNumbers(seasons, base)) + 1);
+/** Native select options of the seasons in tree order: name, status and dates, indented if nested. */
+export function seasonSelectOptions(
+  seasons: TrainingSeasonDto[],
+  today: string,
+): { value: string; label: string }[] {
+  const indent = '   ';
+  return arrangeSeasons(seasons).map(({ season, depth }) => ({
+    value: season.id,
+    label: `${indent.repeat(depth)}${season.name} · ${SEASON_STATUS_LABELS[seasonStatus(season, today)]} (${seasonSubtitle(season, false)})`,
+  }));
 }
