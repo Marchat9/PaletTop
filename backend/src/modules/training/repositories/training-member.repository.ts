@@ -22,6 +22,11 @@ export class TrainingMemberRepository {
         return this.repo.findOne({ where: { id }, relations: { training: true } });
     }
 
+    /** A club member by their 4-digit code, which is unique within the club only. */
+    findByTrainingAndCode(trainingId: string, code: string): Promise<TrainingMember | null> {
+        return this.repo.findOne({ where: { training: { id: trainingId }, code } });
+    }
+
     findByTraining(trainingId: string): Promise<TrainingMember[]> {
         return this.repo.find({ where: { training: { id: trainingId } } });
     }
