@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
     ArrayMaxSize,
     IsArray,
@@ -7,8 +7,10 @@ import {
     IsEnum,
     IsInt,
     IsNotEmpty,
+    IsOptional,
     IsString,
     Max,
+    MaxLength,
     Min,
 } from 'class-validator';
 import { TrainingTeamComposition } from 'src/enum/training.enum';
@@ -23,6 +25,9 @@ export const MAX_PLAYERS_PER_TEAM = 6;
 export const MAX_PLATE_COUNT = 100;
 export const MAX_POINTS_PER_GAME = 100;
 
+/** Longest optional session name, so it stays readable in lists. */
+export const MAX_SESSION_NAME_LENGTH = 60;
+
 export class CreateTrainingSessionDto {
     @IsString()
     @IsNotEmpty()
@@ -31,6 +36,14 @@ export class CreateTrainingSessionDto {
     @Type(() => Date)
     @IsDate()
     date!: Date;
+
+    @IsOptional()
+    @Transform(({ value }: { value: unknown }) =>
+        typeof value === 'string' ? value.trim() : value,
+    )
+    @IsString()
+    @MaxLength(MAX_SESSION_NAME_LENGTH)
+    name?: string;
 
     @IsInt()
     @Min(1)

@@ -80,6 +80,7 @@ export class TrainingSessionsService {
             training,
             code: await this.generateUniqueSessionCode(),
             date: dto.date,
+            name: dto.name?.trim() || null,
             status: TrainingSessionStatus.OPEN,
             playersPerTeam: dto.playersPerTeam,
             allowedTeamSizes: [...new Set([dto.playersPerTeam, ...dto.allowedTeamSizes])].sort(
