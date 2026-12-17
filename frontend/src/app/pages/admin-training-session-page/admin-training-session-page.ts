@@ -790,6 +790,8 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       title: `Annuler le round ${round.roundNumber}`,
       message: `${lostScores}Le round ${round.roundNumber} sera supprimé et la séance reviendra à ${backTo}. Vous pourrez ensuite lancer un nouveau round.`,
       confirmLabel: 'Annuler le round',
+      // The round and its matches are deleted, not just frozen.
+      destructive: true,
     };
 
     this.isConfirmingCancel = true;
