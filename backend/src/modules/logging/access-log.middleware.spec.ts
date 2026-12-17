@@ -114,7 +114,7 @@ describe('AccessLogMiddleware', () => {
 
     it('levelForStatus', () => {
         expect(levelForStatus(200)).toBe('info');
-        expect(levelForStatus(404)).toBe('info');
+        expect(levelForStatus(404)).toBe('warn');
         expect(levelForStatus(401)).toBe('warn');
         expect(levelForStatus(403)).toBe('warn');
         expect(levelForStatus(429)).toBe('warn');

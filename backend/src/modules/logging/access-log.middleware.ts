@@ -12,7 +12,8 @@ export function levelForStatus(status: number): 'info' | 'warn' | 'error' {
     if (status >= 500) {
         return 'error';
     }
-    return status === 401 || status === 403 || status === 429 ? 'warn' : 'info';
+    // A 404 is also how a wrong code or password is answered: probing must stand out.
+    return status === 401 || status === 403 || status === 404 || status === 429 ? 'warn' : 'info';
 }
 
 function paramValue(req: Request, name: string): string | null {
