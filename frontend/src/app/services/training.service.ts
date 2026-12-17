@@ -11,6 +11,7 @@ import {
   TrainingLeaderboardEntryDto,
   TrainingMatchDto,
   TrainingMemberDto,
+  TrainingRoundCancelledDto,
   TrainingRoundDto,
   TrainingSessionAdminDto,
   TrainingSessionConfigurationDto,
@@ -228,6 +229,18 @@ export class TrainingService {
     return this.http.post<TrainingRoundDto>(
       `${this.apiBaseUrl}/trainings/sessions/${sessionCode}/rounds`,
       { password },
+    );
+  }
+
+  /** Cancels the latest round; `confirmLoseScores` accepts that begun matches lose their score. */
+  public cancelLastRound(
+    sessionCode: string,
+    password: string,
+    confirmLoseScores: boolean,
+  ): Observable<TrainingRoundCancelledDto> {
+    return this.http.delete<TrainingRoundCancelledDto>(
+      `${this.apiBaseUrl}/trainings/sessions/${sessionCode}/rounds/last`,
+      { body: { password, confirmLoseScores } },
     );
   }
 

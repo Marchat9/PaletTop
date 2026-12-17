@@ -123,6 +123,9 @@ import {
   dissolveTrainingTeamSuccess,
 } from './training.team.actions';
 import {
+  cancelTrainingRound,
+  cancelTrainingRoundFailure,
+  cancelTrainingRoundSuccess,
   generateTrainingRound,
   generateTrainingRoundFailure,
   generateTrainingRoundSuccess,
@@ -600,6 +603,23 @@ export class TrainingEffects {
     ),
   );
 
+  cancelTrainingRound$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(cancelTrainingRound),
+      withLatestFrom(this.store.select(selectCurrentTrainingAdminInformations)),
+      concatMap(([{ sessionCode, confirmLoseScores }, adminInfo]) =>
+        this.trainingService
+          .cancelLastRound(sessionCode, adminInfo?.password ?? '', confirmLoseScores)
+          .pipe(
+            switchMap(() => of(cancelTrainingRoundSuccess())),
+            catchError((error) =>
+              of(cancelTrainingRoundFailure({ error: convertErrorToString(error) })),
+            ),
+          ),
+      ),
+    ),
+  );
+
   loadTrainingRounds$ = createEffect(() =>
     this.actions$.pipe(
       ofType(loadTrainingRounds),
@@ -936,6 +956,7 @@ export class TrainingEffects {
         createTrainingTeamFailure,
         dissolveTrainingTeamFailure,
         generateTrainingRoundFailure,
+        cancelTrainingRoundFailure,
         startTrainingMatchFailure,
         updateTrainingScoreFailure,
         validateTrainingMatchFailure,

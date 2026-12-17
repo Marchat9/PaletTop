@@ -138,6 +138,15 @@ export interface TrainingRoundDto {
   matches: TrainingMatchDto[];
 }
 
+/** What a round cancellation broadcasts: the round to drop and the one that is current again. */
+export interface TrainingRoundCancelledDto {
+  roundNumber: number;
+  /** Matches of the cancelled round, to remove from the players' histories. */
+  cancelledMatchIds: string[];
+  /** Reopened round; null when the first round was cancelled. */
+  previousRound: Nullable<TrainingRoundDto>;
+}
+
 /**
  * Identity of the participant, returned only to the one who gave their own code: no public payload
  * carries the codes, so it is the only way for the client to know which of the two sides of the
@@ -353,6 +362,7 @@ export interface TrainingRequestStatus {
   createTeam: ApiCallStatus;
   dissolveTeam: ApiCallStatus;
   generateRound: ApiCallStatus;
+  cancelRound: ApiCallStatus;
   startMatch: ApiCallStatus;
   updateScore: ApiCallStatus;
   validateMatch: ApiCallStatus;

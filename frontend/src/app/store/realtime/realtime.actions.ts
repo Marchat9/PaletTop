@@ -9,6 +9,7 @@ import {
   TrainingClubLeaderboardEntryDto,
   TrainingLeaderboardEntryDto,
   TrainingMatchDto,
+  TrainingRoundCancelledDto,
   TrainingRoundDto,
   TrainingSessionAdminDto,
   TrainingSessionPublicDto,
@@ -62,6 +63,11 @@ export const wsTrainingSessionUpdated = createAction(
 export const wsTrainingRoundGenerated = createAction(
   '[WS] Training Round Generated',
   props<{ round: TrainingRoundDto }>(),
+);
+
+export const wsTrainingRoundCancelled = createAction(
+  '[WS] Training Round Cancelled',
+  props<{ cancelled: TrainingRoundCancelledDto }>(),
 );
 
 export const wsTrainingMatchUpdated = createAction(

@@ -35,6 +35,7 @@ import {
   wsTrainingClubLeaderboardUpdated,
   wsTrainingLeaderboardUpdated,
   wsTrainingMatchUpdated,
+  wsTrainingRoundCancelled,
   wsTrainingRoundGenerated,
   wsTrainingSessionUpdated,
 } from './realtime.actions';
@@ -52,6 +53,7 @@ import {
   TrainingClubLeaderboardEntryDto,
   TrainingLeaderboardEntryDto,
   TrainingMatchDto,
+  TrainingRoundCancelledDto,
   TrainingRoundDto,
   TrainingSessionAdminDto,
   TrainingSessionPublicDto,
@@ -172,6 +174,9 @@ export class RealtimeEffects {
       this.wsService
         .on<TrainingRoundDto>('round:generated')
         .pipe(map((round) => wsTrainingRoundGenerated({ round }))),
+      this.wsService
+        .on<TrainingRoundCancelledDto>('round:cancelled')
+        .pipe(map((cancelled) => wsTrainingRoundCancelled({ cancelled }))),
       this.wsService
         .on<TrainingMatchDto>('match:updated')
         .pipe(map((match) => wsTrainingMatchUpdated({ match }))),

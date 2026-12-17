@@ -31,6 +31,24 @@ const click = (host: HTMLElement, label: string) =>
 const TEAMS_NOTE = 'Les équipes fixes restent ensemble à chaque round.';
 
 describe('SessionActions', () => {
+  describe('cancelling the latest round', () => {
+    it('offers it, named after the current round, and emits the request', () => {
+      const { fixture, host } = setup('play', { nextRoundNumber: 3, canCancelRound: true });
+      const cancelled = vi.fn();
+      fixture.componentInstance.cancelRound.subscribe(cancelled);
+
+      click(host, 'Annuler le round 2');
+
+      expect(cancelled).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not offered before any round exists', () => {
+      const { host } = setup('launch', { nextRoundNumber: 1, canCancelRound: false });
+
+      expect(has(host, 'Annuler le round')).toBe(false);
+    });
+  });
+
   describe('welcome', () => {
     it('asks to register players, with « Jouer mes matchs » underneath', () => {
       const { host } = setup('welcome', { participantCount: 0 });

@@ -49,6 +49,7 @@ import { buildTrainingRoundConfirmation } from 'src/app/utils/round-confirmation
 import { connectTrainingAdministrator } from 'src/app/store/training/training.admin.actions';
 import { adminUpdateTrainingScore } from 'src/app/store/training/training.match.actions';
 import {
+  cancelTrainingRound,
   generateTrainingRound,
   loadTrainingRounds,
 } from 'src/app/store/training/training.round.actions';
@@ -87,6 +88,7 @@ import {
   selectCurrentTrainingSessionError,
   selectCurrentTrainingSessionIsLoading,
   selectAdminUpdateTrainingScoreLoading,
+  selectCancelTrainingRoundLoading,
   selectGenerateTrainingRoundLoading,
   selectLastCheckedInTrainingParticipant,
   selectTrainingLeaderboard,
@@ -157,10 +159,12 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
   public readonly generateRoundLoading = this.store.selectSignal(
     selectGenerateTrainingRoundLoading,
   );
+  public readonly cancelRoundLoading = this.store.selectSignal(selectCancelTrainingRoundLoading);
   public readonly closeSessionLoading = this.store.selectSignal(selectCloseTrainingSessionLoading);
   private readonly localStorageData = this.store.selectSignal(selectLocalStorageData);
   /** A double click lands before the dialog covers the button: a single dialog opens. */
   private isConfirmingRound = false;
+  private isConfirmingCancel = false;
   private readonly closeSessionRequestError = this.store.selectSignal(
     selectCloseTrainingSessionError,
   );
@@ -321,6 +325,9 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
     const settings = this.previewSettings();
     return !!settings && previewRound(this.presentParticipants().length, settings) !== null;
   });
+
+  /** Only the latest round can be cancelled, as long as the session is open. */
+  public readonly canCancelRound = computed(() => this.isSessionOpen() && !!this.currentRound());
 
   /** Number of the round « Lancer » would start. */
   public readonly nextRoundNumber = computed(() => (this.currentRound()?.roundNumber ?? 0) + 1);
@@ -755,6 +762,39 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
         this.isConfirmingRound = false;
         if (confirmed) {
           this.store.dispatch(generateTrainingRound({ sessionCode }));
+        }
+      },
+    );
+  }
+
+  /** The latest round goes away; the scores already entered in it are lost, which is said. */
+  public cancelRound(): void {
+    const sessionCode = this.sessionCode();
+    const round = this.currentRound();
+    if (!sessionCode || !round || this.cancelRoundLoading() || this.isConfirmingCancel) {
+      return;
+    }
+
+    const begunCount = round.matches.filter(
+      (match) => !match.isBye && match.status !== 'PENDING',
+    ).length;
+    const data: ConfirmationData = {
+      title: `Annuler le round ${round.roundNumber}`,
+      message:
+        begunCount > 0
+          ? `${begunCount} ${begunCount > 1 ? 'matchs ont' : 'match a'} déjà commencé : les scores saisis dans ce round seront perdus. Les joueurs reviennent au round précédent, que vous pourrez relancer.`
+          : `Le round ${round.roundNumber} sera supprimé et les joueurs reviendront au round précédent. Vous pourrez ensuite le relancer.`,
+      confirmLabel: 'Annuler le round',
+    };
+
+    this.isConfirmingCancel = true;
+    openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(
+      (confirmed) => {
+        this.isConfirmingCancel = false;
+        if (confirmed) {
+          this.store.dispatch(
+            cancelTrainingRound({ sessionCode, confirmLoseScores: begunCount > 0 }),
+          );
         }
       },
     );

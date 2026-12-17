@@ -38,6 +38,9 @@ export class SessionActions {
   public readonly generateBlockedIsAlert = input<boolean>(false);
   /** What the next round would give, as long as it is not blocked. */
   public readonly nextRoundPreview = input<Nullable<string>>(null);
+  /** A round exists and the session is open: the latest one can be cancelled. */
+  public readonly canCancelRound = input<boolean>(false);
+  public readonly cancelLoading = input<boolean>(false);
   public readonly closeLoading = input<boolean>(false);
   /** Closing refused by the server (a round not finished yet): shown under the footer. */
   public readonly closeError = input<Nullable<string>>(null);
@@ -48,6 +51,7 @@ export class SessionActions {
 
   public readonly openCheckin = output<void>();
   public readonly generateRound = output<void>();
+  public readonly cancelRound = output<void>();
   public readonly closeSession = output<void>();
   public readonly playMyMatches = output<void>();
   public readonly removePlayer = output<void>();
@@ -64,6 +68,7 @@ export class SessionActions {
   );
   public readonly nextRoundLabel = computed(() => `Lancer le round ${this.nextRoundNumber()}`);
   public readonly currentRound = computed(() => Math.max(this.nextRoundNumber() - 1, 1));
+  public readonly cancelRoundLabel = computed(() => `Annuler le round ${this.currentRound()}`);
 
   public readonly launchTitle = computed(() => {
     const count = this.participantCount();
