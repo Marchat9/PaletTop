@@ -80,6 +80,15 @@
       @media (width < 768px) {
         grid-template-columns: minmax(0, 1fr);
       }
+
+      // A label on two lines must not leave its neighbours shorter: every button fills its cell.
+      ::ng-deep app-button {
+        display: flex;
+
+        > .button {
+          flex: 1;
+        }
+      }
     }
   }
 
