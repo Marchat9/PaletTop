@@ -137,6 +137,16 @@ function makeService(memberTrainingId = 'T', history: TrainingMatch[] = matches)
         {} as never,
     );
     const cache = new TrainingClubRankingCache();
+    const clubMemberResolver = {
+        resolveClubMember: vi.fn((clubCode: string, memberCode: string) =>
+            clubCode === 'CLUB-1' && memberCode === '6195'
+                ? Promise.resolve({
+                      training,
+                      member: { id: 'ME', name: 'Name ME', training: { id: 'T' } },
+                  })
+                : Promise.reject(new NotFoundException('Code club ou code joueur incorrect.')),
+        ),
+    };
     const service = new TrainingStatsService(
         memberRepo as never,
         sessionRepo as never,
@@ -145,9 +155,11 @@ function makeService(memberTrainingId = 'T', history: TrainingMatch[] = matches)
         authService as never,
         participantViewService,
         cache,
+        clubMemberResolver as never,
     );
     return {
         service,
+        clubMemberResolver,
         cache,
         memberRepo,
         sessionRepo,
@@ -364,6 +376,35 @@ describe('TrainingStatsService.getOwnStats', () => {
         // Same error as the current-match route.
         await expect(service.getOwnStats('SESSION-1', 'NOPE')).rejects.toThrow(
             new NotFoundException('Code participant invalide pour cette séance.'),
+        );
+        expect(memberRepo.findById).not.toHaveBeenCalled();
+    });
+});
+
+describe('TrainingStatsService.getClubMemberStats', () => {
+    it('serves the statistics of the member behind the codes', async () => {
+        const { service, clubMemberResolver, seasonsService } = makeService();
+
+        const stats = await service.getClubMemberStats('CLUB-1', '6195', 'all');
+
+        expect(clubMemberResolver.resolveClubMember).toHaveBeenCalledWith('CLUB-1', '6195');
+        expect(seasonsService.resolve).toHaveBeenCalledWith(training, 'all', undefined);
+        expect(stats.memberId).toBe('ME');
+    });
+
+    it('defaults to the newest season, as no session is involved', async () => {
+        const { service, seasonsService } = makeService();
+
+        await service.getClubMemberStats('CLUB-1', '6195');
+
+        expect(seasonsService.resolve).toHaveBeenCalledWith(training, undefined, undefined);
+    });
+
+    it('lets the single invalid-codes error through', async () => {
+        const { service, memberRepo } = makeService();
+
+        await expect(service.getClubMemberStats('CLUB-1', '0000')).rejects.toThrow(
+            new NotFoundException('Code club ou code joueur incorrect.'),
         );
         expect(memberRepo.findById).not.toHaveBeenCalled();
     });

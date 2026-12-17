@@ -1,39 +1,29 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Training } from 'src/entities/training.entity';
-import { TrainingMember } from 'src/entities/training-member.entity';
+import { Injectable, Logger } from '@nestjs/common';
 import { TrainingSessionStatus } from 'src/enum/training.enum';
-import { TrainingMemberRepository } from '../repositories/training-member.repository';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
-import { TrainingRepository } from '../repositories/training.repository';
 import {
     TrainingClubViewDto,
     TrainingClubViewSessionDto,
 } from '../responses/training-club-view.dto';
+import { TrainingClubMemberResolver } from './training-club-member-resolver.service';
 import { TrainingStatsService } from './training-stats.service';
-
-/** Same answer whatever is wrong, so that club or member codes cannot be told apart by trying. */
-const INVALID_CODES_MESSAGE = 'Code club ou code joueur incorrect.';
-
-/** A club member and the club behind a pair of codes. */
-interface ClubMember {
-    training: Training;
-    member: TrainingMember;
-}
 
 @Injectable()
 export class TrainingClubViewService {
     private readonly logger = new Logger(TrainingClubViewService.name);
 
     constructor(
-        private readonly trainingRepo: TrainingRepository,
-        private readonly memberRepo: TrainingMemberRepository,
+        private readonly clubMemberResolver: TrainingClubMemberResolver,
         private readonly sessionRepo: TrainingSessionRepository,
         private readonly statsService: TrainingStatsService,
     ) {}
 
     /** The sessions of the club, each reduced to what concerns the member behind `memberCode`. */
     async getClubView(clubCode: string, memberCode: string): Promise<TrainingClubViewDto> {
-        const { training, member } = await this.resolveMember(clubCode, memberCode);
+        const { training, member } = await this.clubMemberResolver.resolveClubMember(
+            clubCode,
+            memberCode,
+        );
         const [sessions, stats] = await Promise.all([
             this.sessionRepo.findByTrainingForClubView(training.id),
             this.statsService.getMemberStats(training, member.id, 'all'),
@@ -71,19 +61,5 @@ export class TrainingClubViewService {
             memberName: member.name,
             sessions: ordered,
         };
-    }
-
-    /** Club then member, with one message for every failure (the player code is never logged). */
-    private async resolveMember(clubCode: string, memberCode: string): Promise<ClubMember> {
-        const code = clubCode.trim().toUpperCase();
-        const training = await this.trainingRepo.findByCode(code);
-        const member = training
-            ? await this.memberRepo.findByTrainingAndCode(training.id, memberCode.trim())
-            : null;
-        if (!training || !member) {
-            this.logger.warn(`Club view refused for club code ${code}`);
-            throw new NotFoundException(INVALID_CODES_MESSAGE);
-        }
-        return { training, member };
     }
 }

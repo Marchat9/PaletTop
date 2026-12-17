@@ -4,6 +4,7 @@ import { TrainingParticipantStatus, TrainingSessionStatus } from 'src/enum/train
 import { TrainingMemberRepository } from '../repositories/training-member.repository';
 import { TrainingRepository } from '../repositories/training.repository';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
+import { TrainingClubMemberResolver } from './training-club-member-resolver.service';
 import { TrainingStatsService } from './training-stats.service';
 import { TrainingClubViewService } from './training-club-view.service';
 
@@ -64,8 +65,10 @@ function setup(
         getMemberStats: vi.fn().mockResolvedValue({ history: options.history ?? [] }),
     };
     const service = new TrainingClubViewService(
-        trainingRepo as unknown as TrainingRepository,
-        memberRepo as unknown as TrainingMemberRepository,
+        new TrainingClubMemberResolver(
+            trainingRepo as unknown as TrainingRepository,
+            memberRepo as unknown as TrainingMemberRepository,
+        ),
         sessionRepo as unknown as TrainingSessionRepository,
         statsService as unknown as TrainingStatsService,
     );

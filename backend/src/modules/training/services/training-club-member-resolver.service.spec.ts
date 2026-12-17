@@ -1,0 +1,58 @@
+import { NotFoundException } from '@nestjs/common';
+import { describe, expect, it, vi } from 'vitest';
+import { TrainingMemberRepository } from '../repositories/training-member.repository';
+import { TrainingRepository } from '../repositories/training.repository';
+import { TrainingClubMemberResolver } from './training-club-member-resolver.service';
+
+const CLUB = { id: 't1', code: 'PALET-LYON' };
+const ME = { id: 'm1', code: '6195' };
+const INVALID = 'Code club ou code joueur incorrect.';
+
+function setup(club: object | null = CLUB, member: object | null = ME) {
+    const trainingRepo = { findByCode: vi.fn().mockResolvedValue(club) };
+    const memberRepo = { findByTrainingAndCode: vi.fn().mockResolvedValue(member) };
+    const resolver = new TrainingClubMemberResolver(
+        trainingRepo as unknown as TrainingRepository,
+        memberRepo as unknown as TrainingMemberRepository,
+    );
+    return { resolver, trainingRepo, memberRepo };
+}
+
+describe('TrainingClubMemberResolver', () => {
+    it('resolves the club and the member', async () => {
+        const { resolver } = setup();
+
+        await expect(resolver.resolveClubMember('PALET-LYON', '6195')).resolves.toEqual({
+            training: CLUB,
+            member: ME,
+        });
+    });
+
+    it('normalises the club code and trims the member code, scoped to the club', async () => {
+        const { resolver, trainingRepo, memberRepo } = setup();
+
+        await resolver.resolveClubMember('  palet-lyon ', ' 6195 ');
+
+        expect(trainingRepo.findByCode).toHaveBeenCalledWith('PALET-LYON');
+        expect(memberRepo.findByTrainingAndCode).toHaveBeenCalledWith('t1', '6195');
+    });
+
+    it('refuses an unknown club without looking for the member', async () => {
+        const { resolver, memberRepo } = setup(null);
+
+        const error = await resolver.resolveClubMember('NOPE', '6195').catch((e) => e);
+
+        expect(error).toBeInstanceOf(NotFoundException);
+        expect(error.message).toBe(INVALID);
+        expect(memberRepo.findByTrainingAndCode).not.toHaveBeenCalled();
+    });
+
+    it('answers the same for an unknown member code', async () => {
+        const error = await setup(CLUB, null)
+            .resolver.resolveClubMember('PALET-LYON', '0000')
+            .catch((e) => e);
+
+        expect(error).toBeInstanceOf(NotFoundException);
+        expect(error.message).toBe(INVALID);
+    });
+});

@@ -13,6 +13,7 @@ import { toParisDate } from '../utils/paris-date.utils';
 import { TrainingSeason } from '../utils/season.utils';
 import { competitionRanks } from '../utils/training-ranking.utils';
 import { TrainingAuthService } from './training-auth.service';
+import { TrainingClubMemberResolver } from './training-club-member-resolver.service';
 import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingParticipantViewService } from './training-participant-view.service';
 import { TrainingSeasonsService } from './training-seasons.service';
@@ -29,6 +30,7 @@ export class TrainingStatsService {
         private readonly trainingAuthService: TrainingAuthService,
         private readonly participantViewService: TrainingParticipantViewService,
         private readonly clubRankingCache: TrainingClubRankingCache,
+        private readonly clubMemberResolver: TrainingClubMemberResolver,
     ) {}
 
     /** Statistics of a roster member, for the training admin (password checked first). */
@@ -71,6 +73,23 @@ export class TrainingStatsService {
             seasonId,
             toParisDate(session.date),
         );
+    }
+
+    /**
+     * A player's own statistics from the club and member codes. No session is involved, so without
+     * `seasonId` the newest season applies.
+     */
+    async getClubMemberStats(
+        clubCode: string,
+        memberCode: string,
+        seasonId?: string,
+    ): Promise<TrainingMemberStatsDto> {
+        const { training, member } = await this.clubMemberResolver.resolveClubMember(
+            clubCode,
+            memberCode,
+        );
+        this.logger.log(`Club stats requested by member ${member.id} of training ${training.code}`);
+        return this.getMemberStats(training, member.id, seasonId);
     }
 
     /**

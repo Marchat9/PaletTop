@@ -33,6 +33,7 @@ import { TrainingClubRankingCache } from './services/training-club-ranking-cache
 import { TrainingCleanupService } from './services/training-cleanup.service';
 import { TrainingAuthService } from './services/training-auth.service';
 import { TrainingLeaderboardService } from './services/training-leaderboard.service';
+import { TrainingClubMemberResolver } from './services/training-club-member-resolver.service';
 import { TrainingClubViewService } from './services/training-club-view.service';
 import { TrainingParticipantViewService } from './services/training-participant-view.service';
 import { TrainingRoundsService } from './services/training-rounds.service';
@@ -91,6 +92,7 @@ import { TrainingRealtimeGateway } from './training-realtime.gateway';
         TrainingSeasonsService,
         TrainingStatsService,
         TrainingParticipantViewService,
+        TrainingClubMemberResolver,
         TrainingClubViewService,
         TrainingAutoCloseService,
         TrainingCleanupService,
