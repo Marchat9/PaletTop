@@ -46,6 +46,7 @@ import { toTournamentMetaDto } from '../responses/admin-tournament.dto';
 import { TeamRostersDto, toTeamRosters } from '../responses/team-roster.dto';
 import { TournamentStatusInfo } from '../responses/tournament-status.dto';
 import { AdminPasswordService } from 'src/modules/admin-password/admin-password.service';
+import { setRequestRole } from 'src/modules/logging/request-context';
 
 @Injectable()
 export class TournamentsService {
@@ -279,12 +280,12 @@ export class TournamentsService {
             { withTeams: true },
         );
 
-        if (!tournament || !tournament.teams.some((team: Team) => team.code === teamCode)) {
-            this.logger.warn(
-                `Tournament not found with code: ${tournamentCode} and team code: ${teamCode}`,
-            );
+        const playerTeam = tournament?.teams.find((team: Team) => team.code === teamCode);
+        if (!tournament || !playerTeam) {
+            this.logger.warn({ event: 'auth.failed', scope: 'team-code', code: tournamentCode });
             throw new NotFoundException('Tournoi ou équipe introuvable');
         }
+        setRequestRole('joueur', tournamentCode, playerTeam.number);
 
         // The player's own team in full; the others reduced to what identifies them: neither their
         // code (the proof asked at validation) nor their players leave the server.
@@ -548,7 +549,7 @@ export class TournamentsService {
         }
 
         const saved = await this.refusingTakenNames(() => this.teamRepo.save([team]));
-        this.logger.log(`Team ${team.code} updated`);
+        this.logger.log(`Team ${team.number} updated`);
         return saved[0];
     }
 
@@ -558,7 +559,8 @@ export class TournamentsService {
             throw new NotFoundException('Équipe introuvable.');
         }
 
+        const { number } = team;
         await this.teamRepo.remove(team);
-        this.logger.log(`Team ${team.code} deleted`);
+        this.logger.log(`Team ${number} deleted`);
     }
 }

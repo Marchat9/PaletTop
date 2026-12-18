@@ -14,6 +14,7 @@ import {
 } from './responses/training-session.dto';
 import { TrainingSessionAuthService } from './services/training-session-auth.service';
 import { corsOrigin } from 'src/utils/cors-origin.util';
+import { getSocketIp } from 'src/utils/client-ip.util';
 
 interface JoinTrainingSessionAuth {
     sessionCode: string;
@@ -44,6 +45,13 @@ export class TrainingRealtimeGateway {
             try {
                 await this.trainingSessionAuthService.findWithAdminAuth(sessionCode, auth.password);
             } catch {
+                this.logger.warn({
+                    event: 'ws.join_failed',
+                    socketId: client.id,
+                    target: `training-session:${sessionCode}`,
+                    ip: getSocketIp(client),
+                    reason: 'wrong admin password',
+                });
                 client.emit('join-error', {
                     message: 'Séance introuvable ou mot de passe invalide.',
                 });
@@ -51,16 +59,22 @@ export class TrainingRealtimeGateway {
             }
 
             void client.join(this.adminRoom(sessionCode));
-            this.logger.log(
-                `[WS][Training][Admin] ${client.id} joined room '${this.adminRoom(sessionCode)}'.`,
-            );
+            this.logJoin(client, 'admin', sessionCode);
             return;
         }
 
         void client.join(this.publicRoom(sessionCode));
-        this.logger.log(
-            `[WS][Training] ${client.id} joined room '${this.publicRoom(sessionCode)}'.`,
-        );
+        this.logJoin(client, 'spectateur', sessionCode);
+    }
+
+    private logJoin(client: Socket, role: string, sessionCode: string): void {
+        this.logger.log({
+            event: 'ws.join',
+            socketId: client.id,
+            role,
+            room: this.publicRoom(sessionCode),
+            ip: getSocketIp(client),
+        });
     }
 
     // The only event whose content differs by audience: each room gets its own projection of the

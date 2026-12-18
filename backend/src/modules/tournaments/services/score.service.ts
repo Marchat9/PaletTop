@@ -17,6 +17,7 @@ import { RawScoreUpdateResult, ScoreUpdateResult } from '../responses/score.dto'
 import { PlayerMatchDto } from '../responses/player-match.dto';
 import { computeRanking } from '../utils/pool-ranking.utils';
 import { ExpectedScore, isSameScore, staleScoreError } from 'src/utils/score-conflict.util';
+import { setRequestRole } from 'src/modules/logging/request-context';
 
 const NOT_VALIDATED = [MatchStatus.PENDING, MatchStatus.ONGOING, MatchStatus.ENDED];
 
@@ -51,7 +52,7 @@ export class ScoreService {
         const updated = await this.matchRepo.findByIdWithSession(matchId);
         if (!updated) throw new NotFoundException('Match introuvable après démarrage.');
 
-        this.logger.log(`Match ${matchId} started (tournament: ${code}, team: ${teamCode})`);
+        this.logger.log(`Match ${matchId} started (tournament: ${code})`);
         this.gateway.emitMatchUpdated(
             code,
             updated.teamA.code,
@@ -153,11 +154,17 @@ export class ScoreService {
         const isTeamB = match.teamB?.code === teamCode;
 
         if (!isTeamA && !isTeamB) {
-            throw new BadRequestException('Code équipe invalide pour ce match.');
+            this.rejectTeamCode(tournamentCode);
         }
+        setRequestRole(
+            'joueur',
+            tournamentCode,
+            isTeamA ? match.teamA?.number : match.teamB?.number,
+        );
 
         const expectedOpponent = isTeamA ? match.teamB?.code : match.teamA?.code;
         if (opponentTeamCode !== expectedOpponent) {
+            this.logger.warn({ event: 'auth.failed', scope: 'team-code', code: tournamentCode });
             throw new BadRequestException('Code équipe adverse incorrect.');
         }
         // The player validates the score on their screen: one they never saw is not confirmed.
@@ -354,6 +361,12 @@ export class ScoreService {
         }
     }
 
+    /** A team code that does not belong to the match: logged without the code that was tried. */
+    private rejectTeamCode(tournamentCode: string): never {
+        this.logger.warn({ event: 'auth.failed', scope: 'team-code', code: tournamentCode });
+        throw new BadRequestException('Code équipe invalide pour ce match.');
+    }
+
     private async findMatchWithTeamAuth(
         code: string,
         matchId: string,
@@ -375,9 +388,10 @@ export class ScoreService {
         const isTeamA = match.teamA?.code === teamCode;
         const isTeamB = match.teamB?.code === teamCode;
         if (!isTeamA && !isTeamB) {
-            throw new BadRequestException('Code équipe invalide pour ce match.');
+            this.rejectTeamCode(code);
         }
 
+        setRequestRole('joueur', code, isTeamA ? match.teamA?.number : match.teamB?.number);
         return { match, tournament };
     }
 

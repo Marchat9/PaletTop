@@ -13,6 +13,7 @@ import { Tournament } from 'src/entities/tournament.entity';
 import { Repository } from 'typeorm';
 import { TournamentAuthService } from '../tournaments/services/tournament-auth.service';
 import { corsOrigin } from 'src/utils/cors-origin.util';
+import { getSocketIp } from 'src/utils/client-ip.util';
 import { TeamRefDto } from '../tournaments/responses/team-ref.dto';
 import { TeamRostersDto } from '../tournaments/responses/team-roster.dto';
 
@@ -79,9 +80,13 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         ];
         this.clientIdsByTarget.set(target.key, clientIds);
 
-        this.logger.debug(
-            `[WS] New connection (${client.id}) to ${target.label}. ${clientIds.length} current connections.`,
-        );
+        this.logger.log({
+            event: 'ws.connect',
+            socketId: client.id,
+            target: target.key,
+            ip: getSocketIp(client),
+            connections: clientIds.length,
+        });
     }
 
     handleDisconnect(client: Socket) {
@@ -99,9 +104,13 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
             this.clientIdsByTarget.delete(target.key);
         }
 
-        this.logger.debug(
-            `[WS] Disconnection (${client.id}) from ${target.label}. ${remainingIds.length} current connections.`,
-        );
+        this.logger.log({
+            event: 'ws.disconnect',
+            socketId: client.id,
+            target: target.key,
+            ip: getSocketIp(client),
+            connections: remainingIds.length,
+        });
     }
 
     @SubscribeMessage('join-tournament')
@@ -122,21 +131,19 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
 
         const tournament = await this.tournamentRepo.findOneBy({ code: tournamentCode });
         if (!tournament) {
-            this.rejectJoin(client, 'Tournoi introuvable.');
+            this.rejectJoin(client, tournamentCode, 'Tournoi introuvable.');
             return;
         }
 
         if (teamCode) {
             const team = tournament.teams.find((t) => t.code === teamCode);
             if (!team) {
-                this.rejectJoin(client, 'Équipe introuvable.');
+                this.rejectJoin(client, tournamentCode, 'Équipe introuvable.');
                 return;
             }
             void client.join(`tournament:${tournamentCode}`);
             void client.join(`tournament:${tournamentCode}:team:${teamCode}`);
-            this.logger.log(
-                `[WS] ${client.id} joined rooms: 'tournament:${tournamentCode}' and 'tournament:${tournamentCode}:team:${teamCode}'.`,
-            );
+            this.logJoin(client, 'joueur', tournamentCode, team.number);
             return;
         }
 
@@ -149,14 +156,16 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
                     password,
                 );
             } catch {
-                this.rejectJoin(client, 'Tournoi inexistant ou mot de passe incorrect.');
+                this.rejectJoin(
+                    client,
+                    tournamentCode,
+                    'Tournoi inexistant ou mot de passe incorrect.',
+                );
                 return;
             }
             void client.join(`tournament:${tournamentCode}`);
             void client.join(`tournament:${tournamentCode}:admin`);
-            this.logger.log(
-                `[WS][Admin] ${client.id} joined rooms: 'tournament:${tournamentCode}' and 'tournament:${tournamentCode}:admin'`,
-            );
+            this.logJoin(client, 'admin', tournamentCode);
             return;
         }
 
@@ -165,19 +174,37 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         // general room, match updates on the dedicated spectator room).
         void client.join(`tournament:${tournamentCode}`);
         void client.join(`tournament:${tournamentCode}:spectator`);
-        this.logger.log(
-            `[WS][Spectator] ${client.id} joined rooms: 'tournament:${tournamentCode}' and 'tournament:${tournamentCode}:spectator'.`,
-        );
+        this.logJoin(client, 'spectateur', tournamentCode);
+    }
+
+    private logJoin(client: Socket, role: string, tournamentCode: string, team?: number): void {
+        this.logger.log({
+            event: 'ws.join',
+            socketId: client.id,
+            role,
+            room: `tournament:${tournamentCode}`,
+            team,
+            ip: getSocketIp(client),
+        });
     }
 
     /** Answers a failed join, and disconnects the socket once it has failed too many times. */
-    private rejectJoin(client: Socket, message: string): void {
+    private rejectJoin(client: Socket, tournamentCode: string, message: string): void {
         const failures = (this.failedJoinsBySocket.get(client.id) ?? 0) + 1;
         this.failedJoinsBySocket.set(client.id, failures);
         client.emit('join-error', { message });
+        const failure = {
+            event: 'ws.join_failed',
+            socketId: client.id,
+            target: `tournament:${tournamentCode}`,
+            ip: getSocketIp(client),
+            reason: message,
+            failures,
+        };
+        this.logger.warn(failure);
 
         if (failures >= MAX_FAILED_JOINS_PER_SOCKET) {
-            this.logger.warn(`[WS] ${client.id} disconnected after ${failures} failed joins.`);
+            this.logger.warn({ ...failure, disconnected: true });
             client.disconnect(true);
         }
     }

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -7,6 +7,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { addTransactionalDataSource, deleteDataSourceByName } from 'typeorm-transactional';
 import { DataSource } from 'typeorm';
 import { HttpThrottlerGuard } from './utils/http-throttler.guard';
+import { AccessLogMiddleware } from './modules/logging/access-log.middleware';
 import { getTypeOrmConfig } from './database/typeorm.config';
 import { DevBddExtensionsInitializer } from './database/dev-bdd-extensions.initializer';
 import superAdminConfig from './config/super-admin.config';
@@ -59,4 +60,8 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
     ],
     providers: [{ provide: APP_GUARD, useClass: HttpThrottlerGuard }, DevBddExtensionsInitializer],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+    configure(consumer: MiddlewareConsumer): void {
+        consumer.apply(AccessLogMiddleware).forRoutes('*path');
+    }
+}

@@ -18,6 +18,7 @@ module.exports = tseslint.config(
             },
         },
         rules: {
+            'no-console': 'error',
             '@typescript-eslint/no-explicit-any': 'off',
             '@typescript-eslint/no-floating-promises': 'warn',
             '@typescript-eslint/no-unsafe-argument': 'warn',
@@ -26,5 +27,10 @@ module.exports = tseslint.config(
                 { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
             ],
         },
+    },
+    {
+        // A measurement spec may print its figures; the application code never does.
+        files: ['**/*.spec.ts'],
+        rules: { 'no-console': 'off' },
     },
 );

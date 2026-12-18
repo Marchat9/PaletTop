@@ -44,6 +44,9 @@ services:
             # Both empty = no Telegram notifications.
             TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
             TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+            # error | warn | info | debug, and true for one JSON line per event (default: readable).
+            LOG_LEVEL: ${LOG_LEVEL:-info}
+            LOG_FORMAT_JSON: ${LOG_FORMAT_JSON:-false}
         ports:
             - '3000:3000'
         volumes:

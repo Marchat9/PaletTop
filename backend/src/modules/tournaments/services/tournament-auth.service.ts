@@ -6,6 +6,7 @@ import {
     TournamentLookup,
     TournamentRepository,
 } from '../repositories/tournament.repository';
+import { setRequestRole } from 'src/modules/logging/request-context';
 
 @Injectable()
 export class TournamentAuthService {
@@ -30,9 +31,14 @@ export class TournamentAuthService {
             ? await this.tournamentRepo.findForAdmin(where, options)
             : null;
         if (!tournament) {
-            this.logger.warn(`Admin auth failed for tournament ${where.code ?? where.id}`);
+            this.logger.warn({
+                event: 'auth.failed',
+                scope: 'tournament',
+                code: where.code ?? where.id,
+            });
             throw new NotFoundException('Tournoi introuvable ou mot de passe invalide');
         }
+        setRequestRole('admin', tournament.code);
         return tournament;
     }
 }

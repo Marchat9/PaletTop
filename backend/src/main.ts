@@ -1,11 +1,17 @@
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { initializeTransactionalContext, StorageDriver } from 'typeorm-transactional';
 import { AppModule } from './app.module';
 import { BackendStartedNotifier } from './modules/notifications/backend-started.notifier';
 import { notifyStartupFailure } from './modules/notifications/startup-failure.notifier';
+import { JsonLogger, parseJsonFormat, parseLogLevel } from './modules/logging/json-logger';
 import { corsOrigin } from './utils/cors-origin.util';
+
+const jsonLogger = new JsonLogger(
+    parseLogLevel(process.env.LOG_LEVEL),
+    parseJsonFormat(process.env.LOG_FORMAT_JSON),
+);
 
 async function bootstrap(): Promise<void> {
     // Must run before the app is created: @Transactional() methods rely on this context.
@@ -16,6 +22,7 @@ async function bootstrap(): Promise<void> {
         // Nest would otherwise exit by itself when the init fails (a migration, the database):
         // the catch below, which tells the super-admin, would never run.
         abortOnError: false,
+        logger: jsonLogger,
     });
 
     app.useBodyParser('json', { limit: '2mb' });
@@ -33,7 +40,13 @@ async function bootstrap(): Promise<void> {
 }
 
 bootstrap().catch(async (error: unknown) => {
-    console.error('Bootstrap error', error);
+    // The app may not exist yet: the structured logger is set explicitly so the failure is
+    // written like every other line.
+    Logger.overrideLogger(jsonLogger);
+    new Logger('Bootstrap').error(
+        'Bootstrap error',
+        error instanceof Error ? error.stack : String(error),
+    );
     // Awaited before exiting, or the message would never leave.
     await notifyStartupFailure(error);
     process.exit(1);
