@@ -61,6 +61,7 @@ describe('TrainingSessionList', () => {
       date: '2026-10-15T18:30:00.000Z',
       status: 'CLOSED',
       participantsCount: 6,
+      countsInStats: true,
     };
 
     it('montre le nom en titre et la date dessous quand la séance en a un', () => {

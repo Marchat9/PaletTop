@@ -28,6 +28,7 @@ const AUTUMN: TrainingSeasonDto = {
 
 const session = (code: string, date: string, countsInStats = true): TrainingSessionSummaryDto => ({
   code,
+  name: null,
   date,
   status: 'CLOSED',
   participantsCount: 6,
