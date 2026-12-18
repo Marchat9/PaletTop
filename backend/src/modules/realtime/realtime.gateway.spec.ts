@@ -10,15 +10,26 @@ import {
 } from './realtime.gateway';
 import { TournamentAuthService } from '../tournaments/services/tournament-auth.service';
 
-function makeGateway(tournament: Partial<Tournament> | null) {
+/** `findOne` as the gateway uses it: the tournament by code, then the matching team by code. */
+function findOneMock(tournament: Partial<Tournament> | null, team: { number: number } | null) {
+    return vi.fn(async (options: { where: { teams?: unknown } }) => {
+        if (options.where.teams) return team ? { id: tournament?.id, teams: [team] } : null;
+        return tournament;
+    });
+}
+
+function makeGateway(
+    tournament: Partial<Tournament> | null,
+    team: { number: number } | null = null,
+) {
     const tournamentRepo = {
-        findOneBy: vi.fn().mockResolvedValue(tournament),
+        findOne: findOneMock(tournament, team),
     } as unknown as Repository<Tournament>;
     const tournamentAuthService = {} as TournamentAuthService;
     const gateway = new RealtimeGateway(tournamentRepo, tournamentAuthService);
     const emitToRoom = vi.fn();
     gateway.server = { to: vi.fn().mockReturnValue({ emit: emitToRoom }) } as any;
-    return { gateway, emitToRoom };
+    return { gateway, emitToRoom, tournamentRepo };
 }
 
 function makeClient(): Socket {
@@ -49,6 +60,60 @@ describe('RealtimeGateway spectator join', () => {
 
         expect(client.emit).toHaveBeenCalledWith('join-error', { message: 'Tournoi introuvable.' });
         expect(client.join).not.toHaveBeenCalled();
+    });
+});
+
+describe('RealtimeGateway team join', () => {
+    it('joins the general and team rooms when the team belongs to the tournament', async () => {
+        const { gateway } = makeGateway({ id: 't-1' } as Tournament, { number: 5 });
+        const client = makeClient();
+
+        await gateway.handleJoinTournament({ tournamentCode: 'ABC123', teamCode: 'TEAMA' }, client);
+
+        expect(client.join).toHaveBeenCalledWith('tournament:ABC123');
+        expect(client.join).toHaveBeenCalledWith('tournament:ABC123:team:TEAMA');
+        expect(client.emit).not.toHaveBeenCalledWith('join-error', expect.anything());
+    });
+
+    it('emits join-error and joins no room when the team is not in the tournament', async () => {
+        const { gateway } = makeGateway({ id: 't-1' } as Tournament, null);
+        const client = makeClient();
+
+        await gateway.handleJoinTournament({ tournamentCode: 'ABC123', teamCode: 'NOPE' }, client);
+
+        expect(client.emit).toHaveBeenCalledWith('join-error', { message: 'Équipe introuvable.' });
+        expect(client.join).not.toHaveBeenCalled();
+    });
+
+    it('looks the team up in this tournament only, without loading every team', async () => {
+        const { gateway, tournamentRepo } = makeGateway({ id: 't-1' } as Tournament, {
+            number: 5,
+        });
+
+        await gateway.handleJoinTournament(
+            { tournamentCode: 'ABC123', teamCode: 'TEAMA' },
+            makeClient(),
+        );
+
+        expect(tournamentRepo.findOne).toHaveBeenNthCalledWith(1, {
+            where: { code: 'ABC123' },
+            select: { id: true },
+            loadEagerRelations: false,
+        });
+        expect(tournamentRepo.findOne).toHaveBeenNthCalledWith(2, {
+            where: { id: 't-1', teams: { code: 'TEAMA' } },
+            relations: { teams: true },
+            select: { id: true, teams: { number: true } },
+            loadEagerRelations: false,
+        });
+    });
+
+    it('does not look any team up for a spectator join', async () => {
+        const { gateway, tournamentRepo } = makeGateway({ id: 't-1' } as Tournament);
+
+        await gateway.handleJoinTournament({ tournamentCode: 'ABC123' }, makeClient());
+
+        expect(tournamentRepo.findOne).toHaveBeenCalledTimes(1);
     });
 });
 
@@ -169,7 +234,15 @@ describe('RealtimeGateway join events', () => {
         } as unknown as Socket;
     }
     function gatewayFor(tournament: object | null, authFails = false) {
-        const tournamentRepo = { findOneBy: vi.fn().mockResolvedValue(tournament) };
+        const stored = tournament as { teams?: { code: string; number: number }[] } | null;
+        const tournamentRepo = {
+            findOne: vi.fn(async (options: { where: { teams?: { code: string } } }) => {
+                const wanted = options.where.teams?.code;
+                if (!wanted) return tournament;
+                const team = stored?.teams?.find((candidate) => candidate.code === wanted);
+                return team ? { teams: [team] } : null;
+            }),
+        };
         const auth = {
             findWithAdminAuth: authFails
                 ? vi.fn().mockRejectedValue(new Error('no'))
@@ -240,7 +313,7 @@ describe('RealtimeGateway join events', () => {
 describe('RealtimeGateway failed joins', () => {
     function gatewayWithAdminAuth(tournament: Partial<Tournament> | null, authFails: boolean) {
         const tournamentRepo = {
-            findOneBy: vi.fn().mockResolvedValue(tournament),
+            findOne: vi.fn().mockResolvedValue(tournament),
         } as unknown as Repository<Tournament>;
         const tournamentAuthService = {
             findWithAdminAuth: authFails

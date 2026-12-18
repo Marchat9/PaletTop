@@ -123,21 +123,35 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         const password: string | undefined = auth?.password;
         const teamCode: string | undefined = auth?.teamCode;
 
-        // Without a code, findOneBy({ code: undefined }) has no condition and returns any
+        // Without a code, findOne({ code: undefined }) has no condition and returns any
         // tournament. A training socket never sends this event: it joins with its session code.
         if (typeof tournamentCode !== 'string' || !tournamentCode) {
             client.emit('join-error', { message: 'tournamentCode requis.' });
             return;
         }
 
-        const tournament = await this.tournamentRepo.findOneBy({ code: tournamentCode });
+        // Only the id: `Tournament.teams` is eager, and loading every team on each join made the
+        // reconnection of a whole tournament slow.
+        const tournament = await this.tournamentRepo.findOne({
+            where: { code: tournamentCode },
+            select: { id: true },
+            loadEagerRelations: false,
+        });
         if (!tournament) {
             this.rejectJoin(client, tournamentCode, 'Tournoi introuvable.');
             return;
         }
 
         if (teamCode) {
-            const team = tournament.teams.find((t) => t.code === teamCode);
+            // The matching team only, joined by the filter below: its number is what the join log
+            // carries (never its code).
+            const withTeam = await this.tournamentRepo.findOne({
+                where: { id: tournament.id, teams: { code: teamCode } },
+                relations: { teams: true },
+                select: { id: true, teams: { number: true } },
+                loadEagerRelations: false,
+            });
+            const team = withTeam?.teams[0];
             if (!team) {
                 this.rejectJoin(client, tournamentCode, 'Équipe introuvable.');
                 return;

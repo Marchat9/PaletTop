@@ -108,3 +108,28 @@ describe('TournamentRepository.searchForAdmin', () => {
         });
     });
 });
+
+describe('TournamentRepository.findByCode', () => {
+    it('looks the tournament up by code without loading its eager teams', async () => {
+        const found = { id: 't1', code: 'ABC' } as unknown as Tournament;
+        const typeormRepo = { findOne: vi.fn(async () => found) };
+        const repository = new TournamentRepository(
+            typeormRepo as unknown as Repository<Tournament>,
+        );
+
+        await expect(repository.findByCode('ABC')).resolves.toBe(found);
+        expect(typeormRepo.findOne).toHaveBeenCalledWith({
+            where: { code: 'ABC' },
+            loadEagerRelations: false,
+        });
+    });
+
+    it('returns null for an unknown code', async () => {
+        const typeormRepo = { findOne: vi.fn(async () => null) };
+        const repository = new TournamentRepository(
+            typeormRepo as unknown as Repository<Tournament>,
+        );
+
+        await expect(repository.findByCode('NOPE')).resolves.toBeNull();
+    });
+});
