@@ -1,13 +1,15 @@
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
 }
 
 .season-detail {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  height: 100%;
+  flex: 1;
   min-height: 0;
 
   .detail-header {
@@ -91,6 +93,7 @@
       .date {
         flex: 1;
         min-width: 0;
+        overflow-wrap: anywhere;
         font-weight: 700;
         text-transform: capitalize;
       }
@@ -123,6 +126,35 @@
 
     app-button {
       flex: 1;
+    }
+  }
+
+  // Narrow screen: the date takes a line, the participants and the switch share the next one.
+  @media (width < 480px) {
+    .sessions .session-row {
+      flex-wrap: wrap;
+      gap: 0.25rem 0.7rem;
+
+      .date {
+        flex: 1 1 100%;
+      }
+
+      .participants {
+        flex: 1;
+      }
+    }
+
+    .sessions-header {
+      flex-wrap: wrap;
+    }
+  }
+
+  // A short screen: the list keeps room for a few sessions, the detail scrolls around it.
+  @media (height < 700px) {
+    .sessions {
+      flex-shrink: 0;
+      min-height: 9rem;
+      max-height: 9rem;
     }
   }
 
