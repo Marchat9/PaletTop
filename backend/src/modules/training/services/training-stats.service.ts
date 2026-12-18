@@ -88,7 +88,9 @@ export class TrainingStatsService {
             clubCode,
             memberCode,
         );
-        this.logger.log(`Club stats requested by member ${member.id} of training ${training.code}`);
+        this.logger.debug(
+            `Club stats requested by member ${member.id} of training ${training.code}`,
+        );
         return this.getMemberStats(training, member.id, seasonId);
     }
 

@@ -54,7 +54,8 @@ export class TrainingClubViewService {
             line.status === TrainingSessionStatus.OPEN;
         const ordered = [...lines.filter(isOpen), ...lines.filter((line) => !isOpen(line))];
 
-        this.logger.log(`Club view of training ${training.code} served to member ${member.id}`);
+        // The access log already says who asked for which club: this one is only for debugging.
+        this.logger.debug(`Club view of training ${training.code} served to member ${member.id}`);
         return {
             clubName: training.name,
             memberId: member.id,

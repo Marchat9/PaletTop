@@ -41,7 +41,11 @@ export class TrainingClubMemberResolver {
             ? await this.memberRepo.findByTrainingAndCode(training.id, memberCode.trim())
             : null;
         if (!training || !member) {
-            this.logger.warn(`Club member refused for club code ${loggableCode(code)}`);
+            this.logger.warn({
+                event: 'auth.failed',
+                scope: 'training-member',
+                code: loggableCode(code),
+            });
             throw new NotFoundException(INVALID_CODES_MESSAGE);
         }
         setRequestRole('joueur', training.code);

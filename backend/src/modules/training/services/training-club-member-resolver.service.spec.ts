@@ -88,10 +88,13 @@ describe('TrainingClubMemberResolver', () => {
             .catch(() => null);
 
         expect(warn).toHaveBeenCalledTimes(1);
-        const logged = String(warn.mock.calls[0][0]);
-        expect(logged).not.toMatch(/[\r\n]/);
-        expect(logged).not.toContain('X'.repeat(51));
-        expect(logged).toContain('FAKEFORGED LINE');
+        const logged = warn.mock.calls[0][0] as { event: string; scope: string; code: string };
+        expect(logged.event).toBe('auth.failed');
+        expect(logged.scope).toBe('training-member');
+        expect(logged.code).not.toMatch(/[\r\n]/);
+        expect(logged.code).not.toContain('X'.repeat(51));
+        expect(logged.code).toContain('FAKEFORGED LINE');
+        expect(JSON.stringify(logged)).not.toContain('6195');
         warn.mockRestore();
     });
 });
