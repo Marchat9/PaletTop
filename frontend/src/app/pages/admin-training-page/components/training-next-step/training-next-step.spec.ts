@@ -125,7 +125,7 @@ describe('TrainingNextStep', () => {
 
       expect(host.textContent).toContain('Vendredi 18/12/2026 · 8 participants');
       click(host, 'Reprendre la séance');
-      click(host, 'Terminer la séance');
+      click(host, 'Clôturer la séance');
 
       expect(resumed).toHaveBeenCalledTimes(1);
       expect(closed).toHaveBeenCalledTimes(1);

@@ -370,7 +370,7 @@ export class AdminTrainingPage implements OnInit {
     );
   }
 
-  /** « Terminer la séance »: the open session, with its closing button highlighted. */
+  /** « Clôturer la séance »: the open session, with its closing button highlighted. */
   public closeOpenSession(): void {
     const trainingCode = this.training()?.code;
     const open = this.openSessionSummary();

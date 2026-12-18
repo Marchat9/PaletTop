@@ -57,6 +57,11 @@
   border: 1px solid var(--color-primary);
   animation: close-pulse 0.9s ease-in-out 3;
 
+  // Like the closing button of the footer: message on the left, button on the right.
+  app-button {
+    margin-left: auto;
+  }
+
   .close-message {
     display: flex;
     flex: 1 1 14rem;

@@ -78,7 +78,7 @@
           <div class="footer-row">
             <small>{{ footerHint() }}</small>
             <app-button
-              title="Terminer la séance"
+              title="Clôturer la séance"
               icon="lock"
               variant="tertiary"
               [loading]="closeLoading()"
@@ -95,7 +95,7 @@
   }
   @case ('finish') {
     <app-guided-step
-      step="Étape 4 sur 5 — Terminer"
+      step="Étape 4 sur 5 — Clôturer"
       title="Tous les matchs sont joués"
       [say]="finishSay()"
       [why]="canGenerateRound() ? nextRoundPreview() : generateBlockedReason()"
@@ -114,7 +114,7 @@
           />
         } @else {
           <app-button
-            title="Terminer la séance"
+            title="Clôturer la séance"
             icon="lock"
             class="block"
             [large]="true"
@@ -133,7 +133,7 @@
             <div class="footer-row">
               <small>{{ footerHint() }}</small>
               <app-button
-                title="Terminer la séance"
+                title="Clôturer la séance"
                 icon="lock"
                 variant="tertiary"
                 [loading]="closeLoading()"
@@ -199,9 +199,13 @@
 <ng-template #closeHighlight>
   @if (highlightClose()) {
     <div #closeTarget class="close-highlight" role="status">
+      <span class="close-message" [class.is-ready]="canCloseSession()">
+        <app-icon [name]="closeMessageIcon()" [ariaHidden]="true" />
+        {{ closeMessage() }}
+      </span>
       @if (showCloseButton()) {
         <app-button
-          title="Terminer la séance"
+          title="Clôturer la séance"
           icon="lock"
           variant="tertiary"
           [loading]="closeLoading()"
@@ -209,10 +213,6 @@
           (clicked)="closeSession.emit()"
         />
       }
-      <span class="close-message" [class.is-ready]="canCloseSession()">
-        <app-icon [name]="closeMessageIcon()" [ariaHidden]="true" />
-        {{ closeMessage() }}
-      </span>
     </div>
     @if (closeError(); as error) {
       <app-inline-notice tone="alert" role="alert">{{ error }}</app-inline-notice>

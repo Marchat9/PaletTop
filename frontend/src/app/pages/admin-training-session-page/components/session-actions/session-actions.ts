@@ -78,7 +78,7 @@ export class SessionActions {
   /** No round generated yet, or the admin's match of this round is validated: nothing to play. */
   public readonly playMyMatchesDisabled = input<boolean>(false);
   /**
-   * The admin came from « Terminer la séance » of the club page: the closing button is shown and
+   * The admin came from « Clôturer la séance » of the club page: the closing button is shown and
    * highlighted whatever the step, with a message saying whether it can be pressed.
    */
   public readonly highlightClose = input<boolean>(false);
@@ -118,8 +118,8 @@ export class SessionActions {
   );
   public readonly finishSay = computed(() =>
     this.canGenerateRound()
-      ? `Vous pouvez lancer le round ${this.nextRoundNumber()}, ou terminer la séance.`
-      : 'Vous pouvez terminer la séance.',
+      ? `Vous pouvez lancer le round ${this.nextRoundNumber()}, ou clôturer la séance.`
+      : 'Vous pouvez clôturer la séance.',
   );
   /** Where the closing already is the main action, or the session is over: no second button. */
   public readonly showCloseButton = computed(
@@ -130,19 +130,19 @@ export class SessionActions {
       return 'Cette séance est déjà terminée.';
     }
     if (this.canCloseSession() && (this.step() === 'welcome' || this.step() === 'launch')) {
-      return "Aucun round n'a été joué : vous pouvez terminer la séance, mais son classement restera vide.";
+      return "Aucun round n'a été joué : vous pouvez clôturer la séance, mais son classement restera vide.";
     }
     if (this.canCloseSession()) {
-      return 'Tous les matchs sont joués : vous pouvez terminer la séance.';
+      return 'Tous les matchs sont joués : vous pouvez clôturer la séance.';
     }
-    return 'Pas encore possible : il reste des matchs à jouer. Saisissez leur score (ou annulez le round), puis terminez la séance.';
+    return 'Pas encore possible : il reste des matchs à jouer. Saisissez leur score (ou annulez le round), puis clôturez la séance.';
   });
   public readonly closeMessageIcon = computed(() =>
     this.step() === 'done' || this.canCloseSession() ? 'check_circle' : 'info',
   );
   public readonly footerHint = computed(() =>
     this.canCloseSession()
-      ? 'Terminez la séance quand tout le monde a fini de jouer.'
-      : 'Vous pourrez terminer la séance quand tous les matchs du round seront validés.',
+      ? 'Clôturez la séance quand tout le monde a fini de jouer.'
+      : 'Vous pourrez clôturer la séance quand tous les matchs du round seront validés.',
   );
 }

@@ -287,14 +287,14 @@ describe('AdminTrainingSessionPage', () => {
       fixture.componentInstance.closeSession();
 
       const data = dialogMock.open.mock.calls[0][1].data;
-      expect(data.title).toBe('Terminer la séance ?');
+      expect(data.title).toBe('Clôturer la séance ?');
       expect(data.points).toEqual([
         'Plus aucun joueur ne pourra être inscrit.',
         'Le classement de la séance sera figé.',
       ]);
       expect(data.stacked).toBe(true);
       expect(data.cancelLabel).toBe('Non, revenir en arrière');
-      expect(data.confirmLabel).toBe('Oui, terminer la séance');
+      expect(data.confirmLabel).toBe('Oui, clôturer la séance');
       expect(dispatchSpy).toHaveBeenCalledWith(closeTrainingSession({ sessionCode: '1234' }));
     });
 

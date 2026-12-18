@@ -146,7 +146,7 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
 
   public readonly trainingCode = signal<string | null>(null);
   public readonly sessionCode = signal<string | null>(null);
-  /** Sent here by « Terminer la séance » of the club page: the closing button is highlighted. */
+  /** Sent here by « Clôturer la séance » of the club page: the closing button is highlighted. */
   public readonly highlightClose = signal(false);
 
   // Plain non-reactive field: a guard held by a signal would re-run the effect.
@@ -885,7 +885,7 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
           ]
         : [];
     const data: ConfirmationData = {
-      title: 'Terminer la séance ?',
+      title: 'Clôturer la séance ?',
       message: 'Voici ce qui va se passer :',
       points: [
         ...pendingValidation,
@@ -894,7 +894,7 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       ],
       stacked: true,
       cancelLabel: 'Non, revenir en arrière',
-      confirmLabel: 'Oui, terminer la séance',
+      confirmLabel: 'Oui, clôturer la séance',
     };
 
     openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(

@@ -441,7 +441,7 @@ describe('AdminTrainingPage guide', () => {
     );
   });
 
-  it('sends « Terminer la séance » to the open session with its closing button highlighted', () => {
+  it('sends « Clôturer la séance » to the open session with its closing button highlighted', () => {
     const { fixture, routerMock } = connected([session('S1', 'CLOSED'), session('S2', 'OPEN')]);
 
     fixture.componentInstance.closeOpenSession();
