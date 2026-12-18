@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { Nullable } from 'src/app/models/nullable.model';
 import { Button } from 'src/app/shared/button/button';
 import { Card } from 'src/app/shared/card/card';
+import { StatusPill } from 'src/app/shared/status-pill/status-pill';
 import { TrainingClubViewSessionDto } from 'src/app/store/training/training.models';
 import { groupSessionsByMonth, SessionOutcome, sessionOutcome } from 'src/app/utils/club-view.util';
 import { ordinal } from 'src/app/utils/ordinal.util';
@@ -46,7 +47,7 @@ function toRow(session: TrainingClubViewSessionDto): HistoryRow {
 /** The past sessions of the club by month, with the player's result and what they can open. */
 @Component({
   selector: 'app-training-club-history',
-  imports: [Button, Card],
+  imports: [Button, Card, StatusPill],
   templateUrl: './training-club-history.html',
   styleUrl: './training-club-history.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

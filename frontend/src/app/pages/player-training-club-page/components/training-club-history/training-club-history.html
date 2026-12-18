@@ -14,7 +14,7 @@
                 <p class="label">{{ row.label }}</p>
                 <p class="figures">
                   @if (!row.participated) {
-                    <span class="absent">Pas inscrit</span>
+                    <app-status-pill tone="neutral">Non présent</app-status-pill>
                   } @else if (row.result) {
                     <span class="chip" [class]="row.outcome">{{ row.result }}</span>
                     <span class="place">{{ row.place }}</span>
@@ -30,7 +30,7 @@
                 />
                 @if (row.participated) {
                   <app-button
-                    variant="secondary"
+                    variant="tertiary"
                     title="Mes matchs"
                     icon="sports_score"
                     (clicked)="matches.emit(row.session)"

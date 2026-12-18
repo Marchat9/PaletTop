@@ -48,7 +48,7 @@
 
       &.not-played {
         .date,
-        .info {
+        .label {
           opacity: 0.55;
         }
       }
@@ -120,10 +120,6 @@
               color: var(--color-status-pending-text);
             }
           }
-
-          .absent {
-            font-style: italic;
-          }
         }
       }
 
@@ -131,6 +127,19 @@
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
+
+        // On a phone the buttons take their own line, and a lone one fills it.
+        @media (width < 768px) {
+          flex-basis: 100%;
+
+          app-button:only-child {
+            flex: 1;
+
+            ::ng-deep .button {
+              width: 100%;
+            }
+          }
+        }
       }
     }
   }

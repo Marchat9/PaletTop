@@ -40,6 +40,7 @@
         role="tab"
         [attr.aria-selected]="tab() === 'sessions'"
         title="Séances"
+        [titleCanWrap]="true"
         icon="history"
         (clicked)="showTab('sessions')"
       />
@@ -47,6 +48,7 @@
         role="tab"
         [attr.aria-selected]="tab() === 'ranking'"
         title="Classement du club"
+        [titleCanWrap]="true"
         icon="leaderboard"
         (clicked)="showTab('ranking')"
       />

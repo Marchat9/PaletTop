@@ -5,12 +5,7 @@
     <p class="participants">{{ participants() }}</p>
   </div>
   <div class="actions">
-    <app-button
-      variant="secondary"
-      title="Rejoindre"
-      icon="login"
-      (clicked)="joined.emit(session())"
-    />
+    <app-button title="Rejoindre" icon="login" (clicked)="joined.emit(session())" />
     <app-button
       variant="secondary"
       title="Spectateur"

@@ -96,7 +96,7 @@ describe('TrainingClubHistory', () => {
     const { rows } = setup([session({ participated: false, participantCode: null, result: null })]);
 
     expect(rows[0].classList).toContain('not-played');
-    expect(rows[0].textContent).toContain('Pas inscrit');
+    expect(rows[0].textContent).toContain('Non présent');
     expect(buttonLabelled(rows[0], 'Classement')).toBeDefined();
     expect(buttonLabelled(rows[0], 'Mes matchs')).toBeUndefined();
   });
