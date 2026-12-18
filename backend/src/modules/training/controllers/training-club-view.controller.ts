@@ -1,6 +1,7 @@
 import { Controller, Get, Logger, Param, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { runGuarded } from 'src/utils/run-guarded.util';
+import { TrainingClubViewQueryDto } from '../dto/training-club-view-query.dto';
 import { TrainingOwnStatsQueryDto } from '../dto/training-own-stats-query.dto';
 import { TrainingClubViewDto } from '../responses/training-club-view.dto';
 import { TrainingMemberStatsDto } from '../responses/training-member-stats.dto';
@@ -9,6 +10,9 @@ import { TrainingStatsService } from '../services/training-stats.service';
 
 /** The two codes are the only credentials: stricter than the global limit, per IP. */
 export const CLUB_VIEW_THROTTLE = { limit: 30, ttl: 60_000 };
+
+/** Past sessions sent per page of the club view. */
+export const CLUB_VIEW_PAGE_SIZE = 10;
 
 @Controller('trainings')
 export class TrainingClubViewController {
@@ -24,9 +28,14 @@ export class TrainingClubViewController {
     getClubView(
         @Param('clubCode') clubCode: string,
         @Param('memberCode') memberCode: string,
+        @Query() query: TrainingClubViewQueryDto,
     ): Promise<TrainingClubViewDto> {
         return runGuarded(this.logger, 'Erreur lors de la récupération du club.', () =>
-            this.clubViewService.getClubView(clubCode, memberCode),
+            this.clubViewService.getClubView(clubCode, memberCode, {
+                pastOffset: query.pastOffset ?? 0,
+                pageSize: CLUB_VIEW_PAGE_SIZE,
+                sessionCode: query.sessionCode,
+            }),
         );
     }
 

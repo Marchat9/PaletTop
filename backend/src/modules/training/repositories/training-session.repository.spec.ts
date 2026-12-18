@@ -87,3 +87,78 @@ describe('TrainingSessionRepository season queries', () => {
         expect(leavesCancelledOut(conditions)).toBe(true);
     });
 });
+
+describe('TrainingSessionRepository club view queries', () => {
+    /** A query builder that records its conditions and the page asked for. */
+    function setup() {
+        const conditions: { sql: string; params?: Record<string, unknown> }[] = [];
+        const page: { skip?: number; take?: number } = {};
+        const builder = {
+            leftJoinAndSelect: vi.fn().mockReturnThis(),
+            orderBy: vi.fn().mockReturnThis(),
+            addOrderBy: vi.fn().mockReturnThis(),
+            where: vi.fn((sql: string, params?: Record<string, unknown>) => {
+                conditions.push({ sql, params });
+                return builder;
+            }),
+            andWhere: vi.fn((sql: string, params?: Record<string, unknown>) => {
+                conditions.push({ sql, params });
+                return builder;
+            }),
+            skip: vi.fn((value: number) => {
+                page.skip = value;
+                return builder;
+            }),
+            take: vi.fn((value: number) => {
+                page.take = value;
+                return builder;
+            }),
+            getMany: vi.fn(async () => []),
+            getOne: vi.fn(async () => null),
+        };
+        const typeormRepo = {
+            createQueryBuilder: vi.fn(() => builder),
+            count: vi.fn(async () => 12),
+        };
+        const repository = new TrainingSessionRepository(
+            typeormRepo as unknown as Repository<TrainingSession>,
+            new TrainingClubRankingCache(),
+        );
+        return { repository, conditions, page, typeormRepo };
+    }
+
+    it('reads only the open sessions for the open list', async () => {
+        const { repository, conditions } = setup();
+
+        await repository.findOpenForClubView('t1');
+
+        expect(conditions.some((c) => c.params?.open === 'OPEN')).toBe(true);
+    });
+
+    it('reads closed sessions only, one page at a time, for the past list', async () => {
+        const { repository, conditions, page } = setup();
+
+        await repository.findPastForClubView('t1', 20, 10);
+
+        expect(conditions.some((c) => c.params?.closed === 'CLOSED')).toBe(true);
+        expect(page).toEqual({ skip: 20, take: 10 });
+    });
+
+    it('counts closed sessions only, so cancelled and open ones are left out', async () => {
+        const { repository, typeormRepo } = setup();
+
+        await expect(repository.countPastForClubView('t1')).resolves.toBe(12);
+        expect(typeormRepo.count).toHaveBeenCalledWith({
+            where: { training: { id: 't1' }, status: 'CLOSED' },
+        });
+    });
+
+    it('leaves a cancelled session out when looking one up', async () => {
+        const { repository, conditions } = setup();
+
+        await repository.findOneForClubView('t1', 'S1');
+
+        expect(conditions.some((c) => c.params?.code === 'S1')).toBe(true);
+        expect(conditions.some((c) => c.params?.cancelled === 'CANCELLED')).toBe(true);
+    });
+});

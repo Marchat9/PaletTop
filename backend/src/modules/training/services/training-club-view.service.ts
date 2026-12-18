@@ -1,12 +1,25 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { TrainingSessionStatus } from 'src/enum/training.enum';
+import { TrainingMember } from 'src/entities/training-member.entity';
+import { TrainingSession } from 'src/entities/training-session.entity';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 import {
     TrainingClubViewDto,
     TrainingClubViewSessionDto,
 } from '../responses/training-club-view.dto';
+import { TrainingSessionLineDto } from '../responses/training-member-stats.dto';
+import { countDistinctParticipants } from '../utils/participant-count.utils';
 import { TrainingClubMemberResolver } from './training-club-member-resolver.service';
 import { TrainingStatsService } from './training-stats.service';
+
+/** Which sessions of the club a view carries. */
+export interface ClubViewOptions {
+    /** Number of past sessions already received: 0 for the first page, which also has the open ones. */
+    pastOffset: number;
+    /** Past sessions per page. */
+    pageSize: number;
+    /** A session the view must contain as `focusSession`, whatever the page. */
+    sessionCode?: string;
+}
 
 @Injectable()
 export class TrainingClubViewService {
@@ -19,40 +32,28 @@ export class TrainingClubViewService {
     ) {}
 
     /** The sessions of the club, each reduced to what concerns the member behind `memberCode`. */
-    async getClubView(clubCode: string, memberCode: string): Promise<TrainingClubViewDto> {
+    async getClubView(
+        clubCode: string,
+        memberCode: string,
+        options: ClubViewOptions,
+    ): Promise<TrainingClubViewDto> {
         const { training, member } = await this.clubMemberResolver.resolveClubMember(
             clubCode,
             memberCode,
         );
-        const [sessions, stats] = await Promise.all([
-            this.sessionRepo.findByTrainingForClubView(training.id),
+        const isFirstPage = options.pastOffset === 0;
+        const [open, past, pastTotal, focus, stats] = await Promise.all([
+            // The open sessions are all sent with the first page, and not again with the next ones.
+            isFirstPage ? this.sessionRepo.findOpenForClubView(training.id) : [],
+            this.sessionRepo.findPastForClubView(training.id, options.pastOffset, options.pageSize),
+            this.sessionRepo.countPastForClubView(training.id),
+            options.sessionCode
+                ? this.sessionRepo.findOneForClubView(training.id, options.sessionCode)
+                : null,
             this.statsService.getMemberStats(training, member.id, 'all'),
         ]);
         const resultByCode = new Map(stats.history.map((line) => [line.sessionCode, line]));
-
-        const lines = sessions
-            .filter((session) => session.status !== TrainingSessionStatus.CANCELLED)
-            .map((session): TrainingClubViewSessionDto => {
-                const participant = session.participants.find(
-                    (candidate) => candidate.member?.id === member.id,
-                );
-                const line = participant ? resultByCode.get(session.code) : undefined;
-                return {
-                    code: session.code,
-                    name: session.name,
-                    date: session.date.toISOString(),
-                    status: session.status,
-                    participated: !!participant,
-                    participantCode: participant?.code ?? null,
-                    result: line
-                        ? { played: line.played, wins: line.wins, losses: line.losses }
-                        : null,
-                };
-            });
-        // Open sessions first; the repository order (most recent first) is kept within each group.
-        const isOpen = (line: TrainingClubViewSessionDto) =>
-            line.status === TrainingSessionStatus.OPEN;
-        const ordered = [...lines.filter(isOpen), ...lines.filter((line) => !isOpen(line))];
+        const toLine = (session: TrainingSession) => toViewSession(session, member, resultByCode);
 
         // The access log already says who asked for which club: this one is only for debugging.
         this.logger.debug(`Club view of training ${training.code} served to member ${member.id}`);
@@ -60,7 +61,38 @@ export class TrainingClubViewService {
             clubName: training.name,
             memberId: member.id,
             memberName: member.name,
-            sessions: ordered,
+            sessions: [...open, ...past].map(toLine),
+            pastTotal,
+            focusSession: focus ? toLine(focus) : null,
         };
     }
+}
+
+function toViewSession(
+    session: TrainingSession,
+    member: TrainingMember,
+    resultByCode: Map<string, TrainingSessionLineDto>,
+): TrainingClubViewSessionDto {
+    const participant = session.participants.find(
+        (candidate) => candidate.member?.id === member.id,
+    );
+    const line = participant ? resultByCode.get(session.code) : undefined;
+    return {
+        code: session.code,
+        name: session.name,
+        date: session.date.toISOString(),
+        status: session.status,
+        participantsCount: countDistinctParticipants(session.participants),
+        participated: !!participant,
+        participantCode: participant?.code ?? null,
+        result: line
+            ? {
+                  played: line.played,
+                  wins: line.wins,
+                  losses: line.losses,
+                  rank: line.rank,
+                  of: line.of,
+              }
+            : null,
+    };
 }
