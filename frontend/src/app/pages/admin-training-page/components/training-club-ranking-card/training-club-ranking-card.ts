@@ -62,8 +62,6 @@ export class TrainingClubRankingCard {
   protected readonly periodDates = computed(() =>
     seasonPeriodOf(this.ranking()?.seasons ?? [], this.selectedSeasonId()),
   );
-  protected readonly hint =
-    'Les saisons automatiques vont du 1er septembre au 31 août ; une saison personnalisée peut les chevaucher.';
 
   /**
    * Season shown in the select. Follows the pick, then the ranking loaded: when the new season

@@ -44,9 +44,6 @@
           [disabled]="!ranking()"
           (valueChange)="onSeasonChange($event)"
         />
-        @if (periodDates(); as dates) {
-          <span class="period-dates">{{ dates }}</span>
-        }
       </div>
       <app-button
         title="Gérer les saisons"
@@ -55,10 +52,15 @@
         [disabled]="!ranking()"
         (clicked)="manageSeason.emit()"
       />
-      <p class="hint">
-        <app-icon name="info" iconClass="hint-icon" [ariaHidden]="true" />
-        <span class="hint-text">{{ hint }}</span>
-      </p>
+      @if (periodDates(); as dates) {
+        <p class="hint">
+          <app-icon name="info" iconClass="hint-icon" [ariaHidden]="true" />
+          <span class="hint-text"
+            >La saison sélectionnée se trouve sur la période: <strong>{{ dates }}</strong></span
+          >
+          <span class="hint-text"></span>
+        </p>
+      }
     </div>
 
     <app-leaderboard

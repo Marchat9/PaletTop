@@ -91,9 +91,7 @@ describe('TrainingClubRankingCard', () => {
     buttonByText(toolbar as HTMLElement, 'Gérer les saisons').click();
 
     expect(manageSeason).toHaveBeenCalled();
-    expect(element.textContent).toContain(
-      'Les saisons automatiques vont du 1er septembre au 31 août',
-    );
+    expect(element.querySelector('.hint-text')?.textContent).toMatch(/→/);
   });
 
   it('lists a season included in another one indented under it, with its status, and shows the dates under the select', () => {
@@ -107,7 +105,7 @@ describe('TrainingClubRankingCard', () => {
     expect(labels[1].trim()).toMatch(/^Saison d'hiver · .+$/);
     expect(labels[1]).toMatch(/^\s*\u00a0/);
     expect(labels[3].trim()).toBe('Toutes les séances');
-    expect(element.querySelector('.period-dates')?.textContent?.trim()).toMatch(
+    expect(element.querySelector('.hint-text')?.textContent?.trim()).toMatch(
       /^\d{2}\/\d{2}\/\d{4} → \d{2}\/\d{2}\/\d{4}$/,
     );
   });

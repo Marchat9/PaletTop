@@ -35,7 +35,6 @@ import { parisDay } from 'src/app/utils/paris-date.util';
 import {
   ALL_SEASONS_ID,
   ALL_SEASONS_LABEL,
-  seasonPeriodOf,
   seasonSelectOptions,
 } from 'src/app/utils/training-season.util';
 
@@ -92,9 +91,6 @@ export class AdminTrainingStatsPage implements OnInit {
     ...seasonSelectOptions(this.stats()?.seasons ?? [], parisDay(new Date())),
     { value: ALL_SEASONS_ID, label: ALL_SEASONS_LABEL },
   ]);
-  public readonly periodDates = computed(() =>
-    seasonPeriodOf(this.stats()?.seasons ?? [], this.selectedPeriod()),
-  );
   public readonly selectedPeriod = computed(() => {
     const stats = this.stats();
     if (!stats) {
