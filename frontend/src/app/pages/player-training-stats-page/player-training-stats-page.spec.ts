@@ -3,7 +3,7 @@ import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import { loadOwnStats } from 'src/app/store/training/training.stats.actions';
+import { loadClubMemberStats } from 'src/app/store/training/training.stats.actions';
 import { TrainingMemberStatsDto } from 'src/app/store/training/training.models';
 import {
   selectMemberStats,
@@ -46,7 +46,7 @@ const STATS: TrainingMemberStatsDto = {
 
 function setup(stats: TrainingMemberStatsDto | null = STATS) {
   const activatedRoute = {
-    paramMap: of(convertToParamMap({ sessionCode: '123456', participantCode: '4821' })),
+    paramMap: of(convertToParamMap({ clubCode: 'PALET-LYON', memberCode: '6195' })),
   } as unknown as ActivatedRoute;
   const routerMock = { navigate: vi.fn() };
 
@@ -73,11 +73,11 @@ function setup(stats: TrainingMemberStatsDto | null = STATS) {
 }
 
 describe('PlayerTrainingStatsPage', () => {
-  it('loads own stats with the route codes', () => {
+  it('loads own stats with the club and member codes of the route', () => {
     const { dispatchSpy } = setup();
 
     expect(dispatchSpy).toHaveBeenCalledWith(
-      loadOwnStats({ sessionCode: '123456', participantCode: '4821' }),
+      loadClubMemberStats({ clubCode: 'PALET-LYON', memberCode: '6195' }),
     );
     expect(dispatchSpy).toHaveBeenCalledTimes(1);
   });
@@ -99,7 +99,7 @@ describe('PlayerTrainingStatsPage', () => {
     fixture.componentInstance.changePeriod('all');
 
     expect(dispatchSpy).toHaveBeenCalledWith(
-      loadOwnStats({ sessionCode: '123456', participantCode: '4821', seasonId: 'all' }),
+      loadClubMemberStats({ clubCode: 'PALET-LYON', memberCode: '6195', seasonId: 'all' }),
     );
   });
 
@@ -155,11 +155,13 @@ describe('PlayerTrainingStatsPage', () => {
     expect(fixture.componentInstance.eyebrow()).toBe('Mes statistiques · Saison 2026-2027');
   });
 
-  it('goes back to the session', () => {
+  it('goes back to the club page', () => {
     const { fixture, routerMock } = setup();
+    const element = fixture.nativeElement as HTMLElement;
 
-    fixture.componentInstance.backToSession();
+    expect(element.querySelector('app-back-link')?.textContent).toContain('Retour au club');
+    fixture.componentInstance.backToClub();
 
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training', '123456', '4821']);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training', 'PALET-LYON', '6195']);
   });
 });

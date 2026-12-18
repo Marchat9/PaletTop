@@ -1,5 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  LOCALE_ID,
+} from '@angular/core';
+import { formatDate } from '@angular/common';
 import { Nullable } from 'src/app/models/nullable.model';
 import { AdminPageHeader } from 'src/app/shared/admin-page-header/admin-page-header';
 import {
@@ -16,7 +23,7 @@ import {
 
 @Component({
   selector: 'app-session-header',
-  imports: [AdminPageHeader, DatePipe, InlineNotice, RulePills],
+  imports: [AdminPageHeader, InlineNotice, RulePills],
   templateUrl: './session-header.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -24,6 +31,21 @@ export class SessionHeader {
   public readonly session = input<Nullable<TrainingSessionAdminDto>>(null);
   /** Key information of the session (present players, round…), computed by the page. */
   public readonly infos = input<AdminHeaderInfo[]>([]);
+
+  private readonly locale = inject(LOCALE_ID);
+
+  private readonly dayLabel = computed(() => {
+    const session = this.session();
+    return session ? formatDate(session.date, 'EEEE d MMMM y', this.locale) : null;
+  });
+
+  /** A named session is titled by its name; its date then moves up next to the eyebrow. */
+  protected readonly title = computed(() => this.session()?.name ?? this.dayLabel());
+  protected readonly eyebrow = computed(() =>
+    this.session()?.name && this.dayLabel()
+      ? `Séance d'entraînement · ${this.dayLabel()}`
+      : "Séance d'entraînement",
+  );
 
   protected readonly statuses = computed<AdminHeaderStatus[]>(() => {
     const status = this.session()?.status;

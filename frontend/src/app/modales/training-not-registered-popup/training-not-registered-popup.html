@@ -1,0 +1,15 @@
+<div class="not-registered-popup popup-surface">
+  <div class="popup-header">
+    <h2 class="popup-title">
+      <app-icon name="info" iconClass="icon" [ariaHidden]="true" />
+      <span>Tu n'es pas <span class="highlight">inscrit</span></span>
+    </h2>
+  </div>
+
+  <p class="explanation">
+    Demande à l'organisateur de t'inscrire à la séance « {{ data.sessionLabel }} », puis reviens sur
+    cette page pour la rejoindre.
+  </p>
+
+  <app-button title="Compris" icon="check" class="block" [large]="true" (clicked)="close()" />
+</div>

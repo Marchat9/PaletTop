@@ -60,10 +60,10 @@ async function setup<T>(config: ConnectionPageConfig<T>, options: SetupOptions =
 describe('ConnectionPage', () => {
   it('leads to the page the typed codes open', async () => {
     const { routerMock } = await setup(PLAYER_TRAINING_CONNECTION, {
-      closedValue: { sessionCode: '1234', participantCode: '5678' },
+      closedValue: { clubCode: 'PALET-LYON', memberCode: '6195' },
     });
 
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training/1234/5678']);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training', 'PALET-LYON', '6195']);
   });
 
   it('goes back home when the popup is cancelled', async () => {

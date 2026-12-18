@@ -9,6 +9,7 @@ import { TrainingTeamMember } from '../../entities/training-team-member.entity';
 import { TrainingRound } from '../../entities/training-round.entity';
 import { TrainingMatch } from '../../entities/training-match.entity';
 import { TrainingManualSeason } from '../../entities/training-manual-season.entity';
+import { TrainingClubViewController } from './controllers/training-club-view.controller';
 import { TrainingController } from './controllers/training.controller';
 import { TrainingParticipantController } from './controllers/training-participant.controller';
 import { TrainingRoundController } from './controllers/training-round.controller';
@@ -32,6 +33,8 @@ import { TrainingClubRankingCache } from './services/training-club-ranking-cache
 import { TrainingCleanupService } from './services/training-cleanup.service';
 import { TrainingAuthService } from './services/training-auth.service';
 import { TrainingLeaderboardService } from './services/training-leaderboard.service';
+import { TrainingClubMemberResolver } from './services/training-club-member-resolver.service';
+import { TrainingClubViewService } from './services/training-club-view.service';
 import { TrainingParticipantViewService } from './services/training-participant-view.service';
 import { TrainingRoundsService } from './services/training-rounds.service';
 import { TrainingScoreService } from './services/training-score.service';
@@ -65,6 +68,7 @@ import { TrainingRealtimeGateway } from './training-realtime.gateway';
         TrainingScoreController,
         TrainingParticipantController,
         TrainingStatsController,
+        TrainingClubViewController,
     ],
     providers: [
         TrainingRepository,
@@ -88,6 +92,8 @@ import { TrainingRealtimeGateway } from './training-realtime.gateway';
         TrainingSeasonsService,
         TrainingStatsService,
         TrainingParticipantViewService,
+        TrainingClubMemberResolver,
+        TrainingClubViewService,
         TrainingAutoCloseService,
         TrainingCleanupService,
         TrainingRealtimeGateway,

@@ -7,6 +7,7 @@ import { TrainingSessionList } from './training-session-list';
 const sessions = (count: number): TrainingSessionSummaryDto[] =>
   Array.from({ length: count }, (_, index) => ({
     code: `S${index + 1}`,
+    name: null,
     date: `2026-10-${`${index + 1}`.padStart(2, '0')}T18:00:00.000Z`,
     status: 'CLOSED' as const,
     participantsCount: 6,
@@ -51,5 +52,33 @@ describe('TrainingSessionList', () => {
     const { toggle } = setup(sessions(5));
 
     expect(toggle()?.textContent).toContain('Voir la séance précédente');
+  });
+
+  describe('nom de la séance', () => {
+    const base: TrainingSessionSummaryDto = {
+      code: 'S1',
+      name: null,
+      date: '2026-10-15T18:30:00.000Z',
+      status: 'CLOSED',
+      participantsCount: 6,
+    };
+
+    it('montre le nom en titre et la date dessous quand la séance en a un', () => {
+      const { element } = setup([{ ...base, name: 'Tournoi du jeudi' }]);
+
+      expect(element.querySelector('.session-row .name')?.textContent?.trim()).toBe(
+        'Tournoi du jeudi',
+      );
+      expect(element.querySelector('.session-row .date')?.textContent).toContain('15/10/2026');
+    });
+
+    it("ne montre que la date, sans heure, quand la séance n'a pas de nom", () => {
+      const { element } = setup([base]);
+
+      expect(element.querySelector('.session-row .name')).toBeNull();
+      const date = element.querySelector('.session-row .date')?.textContent?.trim() ?? '';
+      expect(date).toContain('15/10/2026');
+      expect(date).not.toMatch(/\d{1,2}[:h]\d{2}/);
+    });
   });
 });

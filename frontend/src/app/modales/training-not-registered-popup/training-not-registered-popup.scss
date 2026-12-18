@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.not-registered-popup {
+  width: min(100vw - 2rem, 28rem);
+
+  .explanation {
+    margin: 0;
+    line-height: 1.55;
+    color: var(--color-on-surface-variant);
+  }
+
+  app-button.block {
+    display: block;
+  }
+}

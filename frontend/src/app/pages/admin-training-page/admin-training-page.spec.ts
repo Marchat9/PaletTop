@@ -109,8 +109,20 @@ describe('AdminTrainingPage', () => {
   it('shows the most recent session date as the last one, whatever the list order', () => {
     const { fixture, store } = setup();
     store.overrideSelector(selectTrainingSessions, [
-      { code: '1', date: '2026-11-11T18:00:00.000Z', status: 'OPEN', participantsCount: 0 },
-      { code: '2', date: '2026-11-09T18:00:00.000Z', status: 'CLOSED', participantsCount: 0 },
+      {
+        code: '1',
+        name: null,
+        date: '2026-11-11T18:00:00.000Z',
+        status: 'OPEN',
+        participantsCount: 0,
+      },
+      {
+        code: '2',
+        name: null,
+        date: '2026-11-09T18:00:00.000Z',
+        status: 'CLOSED',
+        participantsCount: 0,
+      },
     ]);
     store.refreshState();
 
@@ -166,8 +178,20 @@ describe('AdminTrainingPage', () => {
     store.overrideSelector(selectClubRanking, ranking);
     // Tonight's open session has no validated match yet: it must not date the PDF.
     store.overrideSelector(selectTrainingSessions, [
-      { code: '1', date: '2026-11-29T18:00:00.000Z', status: 'OPEN', participantsCount: 6 },
-      { code: '2', date: '2026-10-21T18:00:00.000Z', status: 'CLOSED', participantsCount: 8 },
+      {
+        code: '1',
+        name: null,
+        date: '2026-11-29T18:00:00.000Z',
+        status: 'OPEN',
+        participantsCount: 6,
+      },
+      {
+        code: '2',
+        name: null,
+        date: '2026-10-21T18:00:00.000Z',
+        status: 'CLOSED',
+        participantsCount: 8,
+      },
     ]);
     store.refreshState();
 

@@ -206,6 +206,15 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       : null;
   });
 
+  /** The group admin in the club roster: their member code signs them in as a player. */
+  private readonly adminMember = computed(() => {
+    const training = this.training();
+    const adminMemberId = training?.adminMemberId;
+    return adminMemberId
+      ? (training?.members.find((member) => member.id === adminMemberId) ?? null)
+      : null;
+  });
+
   /** Players of an active fixed team: they cannot be removed before the team is dissolved. */
   private readonly fixedTeamMemberIds = computed(() =>
     (this.session()?.teams ?? [])
@@ -589,15 +598,18 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
     if (!sessionCode) {
       return;
     }
-    const participant = this.adminParticipant();
-    if (!participant) {
+    const trainingCode = this.trainingCode();
+    // The player page signs in with the club and member codes: the member, not the participant.
+    const adminMemberCode = this.adminParticipant() ? this.adminMember()?.code : null;
+    if (!trainingCode || !adminMemberCode) {
       this.explainNotAPlayer(sessionCode);
       return;
     }
     // The player page has no other way to link back: the public session hides its training code.
-    this.router.navigate([`/player/training/${sessionCode}/${participant.code}`], {
-      queryParams: { adminTraining: this.trainingCode() },
-    });
+    this.router.navigate(
+      [`/player/training/${trainingCode}/${adminMemberCode}/session/${sessionCode}`],
+      { queryParams: { adminTraining: trainingCode } },
+    );
   }
 
   /** The admin is not in the list of players: say why, and offer to register when possible. */

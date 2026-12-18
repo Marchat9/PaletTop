@@ -35,6 +35,10 @@ export class TrainingSession {
     @Column({ type: 'timestamptz' })
     date!: Date;
 
+    /** Optional label chosen by the admin to tell two sessions of the same day apart. */
+    @Column({ type: 'varchar', length: 60, nullable: true })
+    name!: string | null;
+
     @Column({
         type: 'enum',
         enum: TrainingSessionStatus,

@@ -482,6 +482,21 @@ export class TrainingSessionRepository {
             .getMany();
     }
 
+    /** Sessions of the club not cancelled, with their participants and the members behind them, most recent first. */
+    findByTrainingForClubView(trainingId: string): Promise<TrainingSession[]> {
+        return this.repo
+            .createQueryBuilder('session')
+            .leftJoinAndSelect('session.participants', 'participant')
+            .leftJoinAndSelect('participant.member', 'participantMember')
+            .where('session.training_id = :trainingId', { trainingId })
+            .andWhere('session.status != :cancelled', {
+                cancelled: TrainingSessionStatus.CANCELLED,
+            })
+            .orderBy('session.date', 'DESC')
+            .addOrderBy('session.createdAt', 'DESC')
+            .getMany();
+    }
+
     /**
      * Sessions of the club up to the given one, included: the later ones are left out, so that the
      * club leaderboard read from a past session stays as it was then. Cancelled sessions do not

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { updateLocalStorageData } from '../app-config/app-config.actions';
 import {
-  STORAGE_TRAINING_SESSION_CODE_KEY,
-  STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY,
+  STORAGE_TRAINING_CLUB_CODE_KEY,
+  STORAGE_TRAINING_MEMBER_CODE_KEY,
 } from '../app-config/app-config.effects';
 import {
+  forgetTrainingClubAccess,
   forgetTrainingParticipantCodes,
+  loadTrainingClubView,
+  loadTrainingClubViewFailure,
+  loadTrainingClubViewSuccess,
   loadTrainingParticipantCurrentMatchFailure,
   loadTrainingParticipantCurrentMatchSuccess,
   loadTrainingParticipantHistorySuccess,
@@ -45,6 +49,7 @@ import {
   TrainingParticipantAdminDto,
   TrainingRoundDto,
   TrainingClubRankingDto,
+  TrainingClubViewDto,
   TrainingMemberStatsDto,
   TrainingSessionAdminDto,
 } from './training.models';
@@ -53,6 +58,7 @@ import {
   loadClubRanking,
   loadClubRankingFailure,
   loadClubRankingSuccess,
+  loadClubMemberStats,
   loadMemberStats,
   loadMemberStatsFailure,
   loadMemberStatsSuccess,
@@ -69,6 +75,7 @@ function buildSession(participants: TrainingParticipantAdminDto[]): TrainingSess
   return {
     id: 's1',
     code: '1234',
+    name: null,
     trainingCode: 'CLUB-1',
     date: '2026-01-01T18:00:00.000Z',
     status: 'OPEN',
@@ -254,23 +261,6 @@ describe('trainingReducer', () => {
   });
 
   describe('codes du joueur', () => {
-    it('les restaure depuis le localStorage', () => {
-      const state = trainingReducer(
-        initialTrainingState,
-        updateLocalStorageData({
-          data: {
-            [STORAGE_TRAINING_SESSION_CODE_KEY]: '1234',
-            [STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY]: '4821',
-          },
-        }),
-      );
-
-      expect(state.participantInformations).toEqual({
-        sessionCode: '1234',
-        participantCode: '4821',
-      });
-    });
-
     it('les retient quand la séance accepte le joueur', () => {
       const state = trainingReducer(
         initialTrainingState,
@@ -623,6 +613,7 @@ describe('trainingReducer', () => {
         data: [
           {
             code: 'old',
+            name: null,
             date: '2026-01-01T18:00:00.000Z',
             status: 'CLOSED' as const,
             participantsCount: 3,
@@ -873,6 +864,122 @@ describe('trainingReducer', () => {
 
       expect(reset.clubRanking.data).toBeNull();
       expect(reset.memberStats.data).toBeNull();
+    });
+  });
+
+  describe('club view', () => {
+    const view: TrainingClubViewDto = {
+      clubName: 'Palet Lyon',
+      memberId: 'm1',
+      memberName: 'Jean',
+      sessions: [],
+    };
+
+    it('starts loading and clears the previous error', () => {
+      const before = {
+        ...initialTrainingState,
+        clubView: { data: null, isLoading: false, error: 'boom' },
+      };
+
+      const state = trainingReducer(
+        before,
+        loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195' }),
+      );
+
+      expect(state.clubView.isLoading).toBe(true);
+      expect(state.clubView.error).toBeNull();
+    });
+
+    it('stores the view and remembers the access', () => {
+      const state = trainingReducer(
+        initialTrainingState,
+        loadTrainingClubViewSuccess({ clubCode: 'PALET-LYON', memberCode: '6195', view }),
+      );
+
+      expect(state.clubView).toEqual({ data: view, isLoading: false, error: null });
+      expect(state.clubInformations).toEqual({ clubCode: 'PALET-LYON', memberCode: '6195' });
+    });
+
+    it('remembers whom and when the view was loaded for', () => {
+      const state = trainingReducer(
+        initialTrainingState,
+        loadTrainingClubViewSuccess({
+          clubCode: 'PALET-LYON',
+          memberCode: '6195',
+          view,
+          loadedAt: 1000,
+        }),
+      );
+
+      expect(state.clubViewOwner).toEqual({
+        clubCode: 'PALET-LYON',
+        memberCode: '6195',
+        loadedAt: 1000,
+      });
+    });
+
+    it('keeps the HTTP status of a failure, and forgets it on the next load', () => {
+      const loaded = trainingReducer(
+        initialTrainingState,
+        loadTrainingClubViewSuccess({ clubCode: 'PALET-LYON', memberCode: '6195', view }),
+      );
+
+      const failed = trainingReducer(
+        loaded,
+        loadTrainingClubViewFailure({ error: 'refused', status: 404 }),
+      );
+      expect(failed.clubViewErrorStatus).toBe(404);
+      expect(failed.clubViewOwner).toBeNull();
+
+      const reloading = trainingReducer(
+        failed,
+        loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195' }),
+      );
+      expect(reloading.clubViewErrorStatus).toBeNull();
+    });
+
+    it('stores the error and empties the view on failure', () => {
+      const before = {
+        ...initialTrainingState,
+        clubView: { data: view, isLoading: true, error: null },
+      };
+
+      const state = trainingReducer(before, loadTrainingClubViewFailure({ error: 'refused' }));
+
+      expect(state.clubView).toEqual({ data: null, isLoading: false, error: 'refused' });
+    });
+
+    it('forgets the access refused by the server', () => {
+      const before = {
+        ...initialTrainingState,
+        clubInformations: { clubCode: 'PALET-LYON', memberCode: '6195' },
+      };
+
+      expect(trainingReducer(before, forgetTrainingClubAccess()).clubInformations).toBeNull();
+    });
+
+    it('hydrates the saved access from the local storage', () => {
+      const state = trainingReducer(
+        initialTrainingState,
+        updateLocalStorageData({
+          data: {
+            [STORAGE_TRAINING_CLUB_CODE_KEY]: 'PALET-LYON',
+            [STORAGE_TRAINING_MEMBER_CODE_KEY]: '6195',
+          },
+        }),
+      );
+
+      expect(state.clubInformations).toEqual({ clubCode: 'PALET-LYON', memberCode: '6195' });
+    });
+
+    it('loads the club member statistics like the player own ones', () => {
+      const state = trainingReducer(
+        initialTrainingState,
+        loadClubMemberStats({ clubCode: 'PALET-LYON', memberCode: '6195', seasonId: 'all' }),
+      );
+
+      expect(state.memberStats.isLoading).toBe(true);
+      expect(state.ownStatsSeasonId).toBe('all');
     });
   });
 });

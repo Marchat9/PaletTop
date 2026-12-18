@@ -102,11 +102,27 @@
       background: var(--color-status-ongoing-text);
     }
 
+    .label {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .name {
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
     .date {
       font-family: var(--font-label);
       font-size: 0.9rem;
       letter-spacing: 0.04em;
       text-transform: capitalize;
+    }
+
+    .name + .date {
+      color: var(--color-on-surface-variant);
+      font-size: 0.8rem;
     }
 
     .spacer {

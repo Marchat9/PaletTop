@@ -46,6 +46,7 @@ export function toTrainingTeamDto(team: TrainingTeam, activeOnly = true): Traini
 interface TrainingSessionFieldsDto {
     id: string;
     code: string;
+    name: string | null;
     date: string;
     status: TrainingSessionStatus;
     playersPerTeam: number;
@@ -91,6 +92,7 @@ function baseSessionFields(session: TrainingSession): TrainingSessionFieldsDto {
     return {
         id: session.id,
         code: session.code,
+        name: session.name ?? null,
         date: session.date.toISOString(),
         status: session.status,
         playersPerTeam: session.playersPerTeam,
@@ -132,6 +134,7 @@ export function toTrainingSessionAdminDto(session: TrainingSession): TrainingSes
 
 export interface TrainingSessionSummaryDto {
     code: string;
+    name: string | null;
     date: string;
     status: TrainingSessionStatus;
     participantsCount: number;
@@ -140,6 +143,7 @@ export interface TrainingSessionSummaryDto {
 export function toTrainingSessionSummaryDto(session: TrainingSession): TrainingSessionSummaryDto {
     return {
         code: session.code,
+        name: session.name ?? null,
         date: session.date.toISOString(),
         status: session.status,
         participantsCount: countDistinctParticipants(session.participants),

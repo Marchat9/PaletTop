@@ -135,11 +135,11 @@ export class HomePageComponent implements OnInit {
       })
       .closed.subscribe((trainingData) => {
         if (!!trainingData) {
-          const { sessionCode, participantCode } = trainingData as {
-            sessionCode: string;
-            participantCode: string;
+          const { clubCode, memberCode } = trainingData as {
+            clubCode: string;
+            memberCode: string;
           };
-          this.router.navigate([`/player/training/${sessionCode}/${participantCode}`]);
+          this.router.navigate([`/player/training/${clubCode}/${memberCode}`]);
         }
       });
   }

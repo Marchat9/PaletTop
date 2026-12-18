@@ -69,10 +69,14 @@ function buildTraining(): AdminTrainingDto {
   };
 }
 
+/** The group admin as a club member: their member code differs from their session code. */
+const ADMIN_MEMBER = { id: 'm9', name: 'Admin', code: '0009' };
+
 function buildSession(): TrainingSessionAdminDto {
   return {
     id: 's1',
     code: '1234',
+    name: null,
     trainingCode: 'LAITON-2026',
     date: new Date().toISOString(),
     status: 'OPEN',
@@ -305,11 +309,36 @@ describe('AdminTrainingSessionPage', () => {
   });
 
   describe('« Jouer mes matchs »', () => {
+    it('explains why instead, when the admin member is missing from the club roster', () => {
+      const { fixture, store, dialogMock, routerMock } = setup();
+      // Checked in as m9, but m9 is not (or no longer) in the roster: no member code to sign in with.
+      store.overrideSelector(selectCurrentTrainingData, {
+        ...buildTraining(),
+        adminMemberId: 'm9',
+      });
+      store.overrideSelector(selectCurrentTrainingSessionData, {
+        ...buildSession(),
+        participants: [
+          ...buildSession().participants,
+          { id: 'p9', name: 'Admin', status: 'PRESENT', code: '9999', memberId: 'm9' },
+        ],
+      });
+      store.refreshState();
+      fixture.detectChanges();
+      dialogMock.open.mockReturnValue({ closed: of(undefined) });
+
+      fixture.componentInstance.playMyMatches();
+
+      expect(dialogMock.open.mock.calls[0][0]).toBe(NotAPlayerPopup);
+      expect(routerMock.navigate).not.toHaveBeenCalled();
+    });
+
     /** The group admin is member m9, who is not checked in to this session. */
     function adminNotRegistered() {
       const context = setup();
       context.store.overrideSelector(selectCurrentTrainingData, {
         ...buildTraining(),
+        members: [...buildTraining().members, ADMIN_MEMBER],
         adminMemberId: 'm9',
       });
       context.store.refreshState();
@@ -326,9 +355,12 @@ describe('AdminTrainingSessionPage', () => {
 
       fixture.componentInstance.playMyMatches();
 
-      expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training/1234/4821'], {
-        queryParams: { adminTraining: 'LAITON-2026' },
-      });
+      expect(routerMock.navigate).toHaveBeenCalledWith(
+        ['/player/training/LAITON-2026/0001/session/1234'],
+        {
+          queryParams: { adminTraining: 'LAITON-2026' },
+        },
+      );
     });
 
     it('explains why instead, when the admin is not registered as a player', () => {
@@ -394,9 +426,12 @@ describe('AdminTrainingSessionPage', () => {
       store.refreshState();
       fixture.detectChanges();
 
-      expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training/1234/9999'], {
-        queryParams: { adminTraining: 'LAITON-2026' },
-      });
+      expect(routerMock.navigate).toHaveBeenCalledWith(
+        ['/player/training/LAITON-2026/0009/session/1234'],
+        {
+          queryParams: { adminTraining: 'LAITON-2026' },
+        },
+      );
     });
   });
 
@@ -413,6 +448,7 @@ describe('AdminTrainingSessionPage', () => {
       const context = setup();
       context.store.overrideSelector(selectCurrentTrainingData, {
         ...buildTraining(),
+        members: [...buildTraining().members, ADMIN_MEMBER],
         adminMemberId: 'm9',
       });
       context.store.refreshState();
@@ -602,9 +638,12 @@ describe('AdminTrainingSessionPage', () => {
     fixture.detectChanges();
     fixture.componentInstance.playMyMatches();
 
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training/1234/4821'], {
-      queryParams: { adminTraining: 'LAITON-2026' },
-    });
+    expect(routerMock.navigate).toHaveBeenCalledWith(
+      ['/player/training/LAITON-2026/0001/session/1234'],
+      {
+        queryParams: { adminTraining: 'LAITON-2026' },
+      },
+    );
   });
 
   it('grise « Jouer mes matchs » tant qu’aucun round n’est généré', () => {

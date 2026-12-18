@@ -16,11 +16,6 @@ export function isValidCode(code: string): boolean {
  */
 /** Training session codes: 6 digits, 4 for the sessions created before the change. */
 export const SESSION_CODE_LENGTH = 6;
-const SESSION_CODE_PATTERN = /^(\d{4}|\d{6})$/;
-
-export function isSessionCode(code: string | null | undefined): boolean {
-  return !!code && SESSION_CODE_PATTERN.test(code);
-}
 
 /** The spectator mode only opens with a current 6-digit session code, not the older 4-digit ones. */
 const SPECTATOR_SESSION_CODE_PATTERN = /^\d{6}$/;

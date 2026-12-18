@@ -43,6 +43,8 @@ const RESYNC_DEBOUNCE = environment.apiConfiguration.mobileResyncDebounce;
 const RELOAD_TIMEOUT = environment.apiConfiguration.reloadTimeout;
 
 const TRAINING_MATCH_URL = '/trainings/sessions/1234/participants/4821/current-match';
+/** Gives the player's participant code in the session: the training page loads it first. */
+const TRAINING_CLUB_VIEW_URL = '/trainings/PALET-LYON/members/6195/club-view';
 const TOURNAMENT_JOIN_URL = '/tournaments/join';
 const TOURNAMENT_MATCH_URL = '/tournaments/ABCD/teams/AB12/match';
 
@@ -105,6 +107,24 @@ function playerMatch(): PlayerMatchDto {
 
 /** Empty but well-formed answer for the side requests of the player pages. */
 function sideAnswer(url: string): object {
+  if (url.endsWith(TRAINING_CLUB_VIEW_URL)) {
+    return {
+      clubName: 'Palet Lyon',
+      memberId: 'mb1',
+      memberName: 'Jean Dubois',
+      sessions: [
+        {
+          code: '1234',
+          name: null,
+          date: '2026-01-01T10:00:00.000Z',
+          status: 'OPEN',
+          participated: true,
+          participantCode: '4821',
+          result: null,
+        },
+      ],
+    };
+  }
   if (url.endsWith('/trainings/sessions/1234')) {
     return {
       id: 's1',
@@ -162,7 +182,9 @@ function setup() {
         provide: ActivatedRoute,
         useValue: {
           // Training page: observable params. Tournament page: snapshot.
-          paramMap: of(convertToParamMap({ sessionCode: '1234', participantCode: '4821' })),
+          paramMap: of(
+            convertToParamMap({ clubCode: 'PALET-LYON', memberCode: '6195', sessionCode: '1234' }),
+          ),
           queryParamMap: of(convertToParamMap({})),
           snapshot: {
             paramMap: convertToParamMap({ tournamentCode: 'ABCD', teamCode: 'AB12' }),
@@ -259,6 +281,8 @@ describe('Score entry lock around a resync (integration)', () => {
       const env = setup();
       const fixture: ComponentFixture<PlayerTrainingSessionPage> =
         TestBed.createComponent(PlayerTrainingSessionPage);
+      fixture.detectChanges();
+      env.answer(TRAINING_CLUB_VIEW_URL, sideAnswer(TRAINING_CLUB_VIEW_URL));
       fixture.detectChanges();
       env.answer(TRAINING_MATCH_URL, trainingCurrentMatch(7));
       env.answerOthers(TRAINING_MATCH_URL);

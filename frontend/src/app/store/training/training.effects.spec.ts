@@ -7,9 +7,18 @@ import { of, ReplaySubject, Subject, throwError } from 'rxjs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TrainingService } from 'src/app/services/training.service';
 import { TrainingStatsService } from 'src/app/services/training-stats.service';
-import { addNotification } from 'src/app/store/app-config/app-config.actions';
+import {
+  addNotification,
+  removeLocalStorageData,
+  setLocalStorageData,
+} from 'src/app/store/app-config/app-config.actions';
+import {
+  STORAGE_TRAINING_CLUB_CODE_KEY,
+  STORAGE_TRAINING_MEMBER_CODE_KEY,
+} from 'src/app/store/app-config/app-config.effects';
 import { TrainingEffects } from './training.effects';
 import {
+  TrainingClubViewDto,
   TrainingCurrentMatchDto,
   TrainingMatchDto,
   TrainingMemberStatsDto,
@@ -19,6 +28,7 @@ import {
   TrainingSessionStatus,
 } from './training.models';
 import {
+  loadClubMemberStats,
   loadClubRanking,
   loadClubRankingFailure,
   loadClubRankingSuccess,
@@ -40,6 +50,10 @@ import {
   validateTrainingMatchSuccess,
 } from './training.match.actions';
 import {
+  forgetTrainingClubAccess,
+  loadTrainingClubView,
+  loadTrainingClubViewFailure,
+  loadTrainingClubViewSuccess,
   loadTrainingParticipantCurrentMatch,
   loadTrainingParticipantHistory,
 } from './training.actions';
@@ -54,6 +68,7 @@ import {
   selectCurrentTrainingAdminInformations,
   selectOwnStatsSeasonId,
   selectCurrentTrainingParticipantInformations,
+  selectSavedTrainingClubAccess,
   selectCurrentTrainingSessionData,
   selectTrainingParticipantCurrentMatch,
   selectTrainingRounds,
@@ -648,6 +663,127 @@ describe('TrainingEffects', () => {
       update(adminSession('654321', 'CLOSED'));
 
       expect(emitted).toEqual([]);
+    });
+  });
+
+  describe('club view', () => {
+    const view = { clubName: 'Palet Lyon', sessions: [] } as unknown as TrainingClubViewDto;
+
+    function setupClubView(
+      getClubView: () => unknown,
+      saved: { clubCode: string; memberCode: string } | null = null,
+    ) {
+      const actions$ = new ReplaySubject<Action>(1);
+      const trainingService = { getClubView: vi.fn(getClubView) };
+      TestBed.configureTestingModule({
+        providers: [
+          TrainingEffects,
+          provideMockActions(() => actions$),
+          provideMockStore({
+            selectors: [{ selector: selectSavedTrainingClubAccess, value: saved }],
+          }),
+          { provide: TrainingService, useValue: trainingService },
+          { provide: TrainingStatsService, useValue: {} },
+        ],
+      });
+      const emitted: Action[] = [];
+      TestBed.inject(TrainingEffects).loadTrainingClubView$.subscribe((action) =>
+        emitted.push(action),
+      );
+      actions$.next(loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195' }));
+      return { trainingService, emitted };
+    }
+
+    it('keeps the codes on success', () => {
+      const { trainingService, emitted } = setupClubView(() => of(view));
+
+      expect(trainingService.getClubView).toHaveBeenCalledWith('PALET-LYON', '6195');
+      expect(emitted).toEqual([
+        loadTrainingClubViewSuccess({
+          clubCode: 'PALET-LYON',
+          memberCode: '6195',
+          view,
+          loadedAt: expect.any(Number),
+        }),
+        setLocalStorageData({ key: STORAGE_TRAINING_CLUB_CODE_KEY, value: 'PALET-LYON' }),
+        setLocalStorageData({ key: STORAGE_TRAINING_MEMBER_CODE_KEY, value: '6195' }),
+      ]);
+    });
+
+    it('forgets the saved codes when the server refuses them', () => {
+      const { emitted } = setupClubView(
+        () => throwError(() => new HttpErrorResponse({ status: 404 })),
+        { clubCode: 'PALET-LYON', memberCode: '6195' },
+      );
+
+      expect(emitted.map((action) => action.type)).toEqual([
+        loadTrainingClubViewFailure.type,
+        forgetTrainingClubAccess.type,
+        removeLocalStorageData.type,
+        removeLocalStorageData.type,
+      ]);
+      expect(emitted.slice(2)).toEqual([
+        removeLocalStorageData({ key: STORAGE_TRAINING_CLUB_CODE_KEY }),
+        removeLocalStorageData({ key: STORAGE_TRAINING_MEMBER_CODE_KEY }),
+      ]);
+    });
+
+    it('keeps other codes when the refusal is for a typo', () => {
+      const { emitted } = setupClubView(
+        () => throwError(() => new HttpErrorResponse({ status: 404 })),
+        { clubCode: 'OTHER', memberCode: '1111' },
+      );
+
+      expect(emitted.map((action) => action.type)).toEqual([loadTrainingClubViewFailure.type]);
+    });
+
+    it('only reports a network failure', () => {
+      const { emitted } = setupClubView(
+        () => throwError(() => new HttpErrorResponse({ status: 500 })),
+        { clubCode: 'PALET-LYON', memberCode: '6195' },
+      );
+
+      expect(emitted.map((action) => action.type)).toEqual([loadTrainingClubViewFailure.type]);
+    });
+
+    it('tells a refusal of the codes (404) from any other failure', () => {
+      const refused = setupClubView(() => throwError(() => new HttpErrorResponse({ status: 404 })))
+        .emitted[0];
+      TestBed.resetTestingModule();
+      const throttled = setupClubView(() =>
+        throwError(() => new HttpErrorResponse({ status: 429 })),
+      ).emitted[0];
+
+      expect(refused).toEqual(expect.objectContaining({ status: 404 }));
+      expect(throttled).toEqual(expect.objectContaining({ status: 429 }));
+    });
+  });
+
+  describe('club member statistics', () => {
+    it('loadClubMemberStats reads the stats from the club and member codes', () => {
+      const stats = { memberId: 'm1', name: 'Jean' } as TrainingMemberStatsDto;
+      const statsService = { getClubMemberStats: vi.fn(() => of(stats)) };
+      const actions$ = new ReplaySubject<Action>(1);
+      TestBed.configureTestingModule({
+        providers: [
+          TrainingEffects,
+          provideMockActions(() => actions$),
+          provideMockStore({ selectors: [{ selector: selectOwnStatsSeasonId, value: 'all' }] }),
+          { provide: TrainingService, useValue: {} },
+          { provide: TrainingStatsService, useValue: statsService },
+        ],
+      });
+      const emitted: Action[] = [];
+      TestBed.inject(TrainingEffects).loadClubMemberStats$.subscribe((action) =>
+        emitted.push(action),
+      );
+
+      actions$.next(
+        loadClubMemberStats({ clubCode: 'PALET-LYON', memberCode: '6195', seasonId: 'all' }),
+      );
+
+      expect(statsService.getClubMemberStats).toHaveBeenCalledWith('PALET-LYON', '6195', 'all');
+      expect(emitted).toEqual([loadMemberStatsSuccess({ stats, live: false })]);
     });
   });
 });

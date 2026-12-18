@@ -130,14 +130,21 @@ const trainingRoutes: Routes = [
     data: { [CONNECTION_ROUTE_DATA_KEY]: PLAYER_TRAINING_CONNECTION },
   },
   {
-    path: 'player/training/:sessionCode/:participantCode',
+    path: 'player/training/:clubCode/:memberCode',
+    loadComponent: () =>
+      import('./pages/player-training-club-page/player-training-club-page').then(
+        (m) => m.PlayerTrainingClubPage,
+      ),
+  },
+  {
+    path: 'player/training/:clubCode/:memberCode/session/:sessionCode',
     loadComponent: () =>
       import('./pages/player-training-session-page/player-training-session-page').then(
         (m) => m.PlayerTrainingSessionPage,
       ),
   },
   {
-    path: 'player/training/:sessionCode/:participantCode/stats',
+    path: 'player/training/:clubCode/:memberCode/stats',
     loadComponent: () =>
       import('./pages/player-training-stats-page/player-training-stats-page').then(
         (m) => m.PlayerTrainingStatsPage,

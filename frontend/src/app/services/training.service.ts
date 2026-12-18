@@ -6,6 +6,7 @@ import { environment } from 'src/environments/environment';
 import { Nullable } from 'src/app/models/nullable.model';
 import {
   AdminTrainingDto,
+  TrainingClubViewDto,
   TrainingCurrentMatchDto,
   TrainingClubLeaderboardEntryDto,
   TrainingLeaderboardEntryDto,
@@ -126,9 +127,10 @@ export class TrainingService {
     password: string,
     configuration: TrainingSessionConfigurationDto,
   ): Observable<TrainingSessionAdminDto> {
+    const { name, ...settings } = configuration;
     return this.http.post<TrainingSessionAdminDto>(
       `${this.apiBaseUrl}/trainings/${encodeURIComponent(trainingCode)}/sessions`,
-      { password, ...configuration },
+      { password, ...settings, ...(name ? { name } : {}) },
     );
   }
 
@@ -139,6 +141,13 @@ export class TrainingService {
     return this.http.post<TrainingSessionSummaryDto[]>(
       `${this.apiBaseUrl}/trainings/${encodeURIComponent(trainingCode)}/sessions/list`,
       { password },
+    );
+  }
+
+  /** What a member sees of their club, from the club code and their own member code. */
+  public getClubView(clubCode: string, memberCode: string): Observable<TrainingClubViewDto> {
+    return this.http.get<TrainingClubViewDto>(
+      `${this.apiBaseUrl}/trainings/${encodeURIComponent(clubCode)}/members/${encodeURIComponent(memberCode)}/club-view`,
     );
   }
 

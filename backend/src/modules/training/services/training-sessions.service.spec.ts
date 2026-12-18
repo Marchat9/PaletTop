@@ -1,4 +1,5 @@
 import { NotificationEventType } from 'src/modules/notifications/notification-event.types';
+import { CreateTrainingSessionDto } from '../dto/create-training-session.dto';
 import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
@@ -254,7 +255,7 @@ describe('TrainingSessionsService.create notification', () => {
             new TrainingClubRankingCache(),
             { publish } as never,
         );
-        return { service, publish };
+        return { service, publish, sessionRepo };
     }
 
     const dto = {
@@ -262,7 +263,7 @@ describe('TrainingSessionsService.create notification', () => {
         date: new Date('2026-12-10T18:00:00Z'),
         playersPerTeam: 2,
         allowedTeamSizes: [2],
-    } as never;
+    } as CreateTrainingSessionDto;
 
     it('tells the super-admin about a created session, with its club and the IP', async () => {
         const { service, publish } = build();
@@ -275,6 +276,32 @@ describe('TrainingSessionsService.create notification', () => {
             clubName: 'Club du jeudi',
             date: new Date('2026-12-10T18:00:00Z'),
         });
+    });
+
+    it('saves the trimmed name of the session', async () => {
+        const { service, sessionRepo } = build();
+
+        await service.create('CLUB', { ...dto, name: '  Tournoi du jeudi ' });
+
+        expect(sessionRepo.create).toHaveBeenCalledWith(
+            expect.objectContaining({ name: 'Tournoi du jeudi' }),
+        );
+    });
+
+    it('saves no name when it is blank or missing', async () => {
+        const { service, sessionRepo } = build();
+
+        await service.create('CLUB', { ...dto, name: '   ' });
+        await service.create('CLUB', dto);
+
+        expect(sessionRepo.create).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({ name: null }),
+        );
+        expect(sessionRepo.create).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({ name: null }),
+        );
     });
 });
 

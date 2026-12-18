@@ -1,9 +1,19 @@
 <section class="player-training-page">
   @if (canBackToAdmin()) {
     <app-back-link label="Retour à l'administration" (clicked)="backToAdmin()" />
+  } @else {
+    <app-back-link label="Retour au club" (clicked)="backToClub()" />
   }
 
-  @if (isLoading() && !me()) {
+  @if (clubAccess() === 'error') {
+    <app-page-state tone="error" [message]="clubViewError()!">
+      <app-button title="Ressaisir mes codes" icon="edit" (clicked)="retypeCodes()" />
+    </app-page-state>
+  } @else if (clubAccess() === 'not-registered') {
+    <app-page-state tone="error" icon="event_busy" [message]="notRegisteredMessage">
+      <app-button title="Retour au club" icon="arrow_back" (clicked)="backToClub()" />
+    </app-page-state>
+  } @else if (clubAccess() === 'loading' || (isLoading() && !me())) {
     <app-page-state tone="loading" message="Chargement de votre séance…" />
   } @else if (error()) {
     <app-page-state tone="error" [message]="error()!">
