@@ -16,10 +16,23 @@ const STATUS_TONES: Record<SeasonStatus, StatusPillTone> = {
   upcoming: 'pending',
 };
 
+/** True when no later season is at the same level before the group (its parent) ends. */
+function isLastOfGroup(all: ArrangedSeason[], index: number): boolean {
+  const depth = all[index].depth;
+  for (let next = index + 1; next < all.length && all[next].depth >= depth; next++) {
+    if (all[next].depth === depth) {
+      return false;
+    }
+  }
+  return true;
+}
+
 interface SeasonRow {
   id: string;
   name: string;
   depth: number;
+  /** Last season of its group: the guide line stops at it instead of going on. */
+  last: boolean;
   statusLabel: string;
   tone: StatusPillTone;
   subtitle: string;
@@ -44,12 +57,13 @@ export class SeasonList {
   public readonly addRequested = output<void>();
 
   protected readonly rows = computed<SeasonRow[]>(() =>
-    this.seasons().map(({ season, depth }) => {
+    this.seasons().map(({ season, depth }, index, all) => {
       const status = seasonStatus(season, this.today());
       return {
         id: season.id,
         name: season.name,
         depth,
+        last: isLastOfGroup(all, index),
         statusLabel: SEASON_STATUS_LABELS[status],
         tone: STATUS_TONES[status],
         subtitle: seasonSubtitle(season, true),

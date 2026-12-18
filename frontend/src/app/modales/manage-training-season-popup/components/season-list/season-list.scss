@@ -19,6 +19,41 @@
     padding: 0;
     list-style: none;
 
+    // A season included in another one: indented, with a guide line to its parent. The line comes
+    // down from the previous row (across the gap) to this one, and goes on to the next sibling
+    // unless this is the last of its group.
+    .depth-1,
+    .depth-2 {
+      position: relative;
+
+      &::before,
+      &::after {
+        content: '';
+        position: absolute;
+        left: -0.7rem;
+        border-color: var(--color-outline-variant);
+        pointer-events: none;
+      }
+
+      // Vertical guide, from the row above to the middle of this one (to its bottom if it goes on).
+      &::before {
+        top: -0.5rem;
+        bottom: 0;
+        border-left: 2px solid;
+      }
+
+      // Horizontal tick into the row.
+      &::after {
+        top: 50%;
+        width: 0.7rem;
+        border-top: 2px solid;
+      }
+
+      &.last::before {
+        bottom: 50%;
+      }
+    }
+
     .depth-1 {
       margin-left: 1.1rem;
     }
