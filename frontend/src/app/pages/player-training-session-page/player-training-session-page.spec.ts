@@ -322,6 +322,7 @@ function buildOwnStats(): TrainingMemberStatsDto {
     seasons: [],
     clubRank: 2,
     clubSize: 3,
+    clubTarget: null,
     badges: [
       { key: 'streak', tier: 0, value: 3, next: 5 },
       { key: 'social', tier: 1, value: 10, next: 15 },

@@ -1,0 +1,188 @@
+:host {
+  display: block;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  padding: 1.2rem;
+  border: 1px solid var(--color-outline-variant);
+  border-radius: 0.8rem;
+  background: var(--color-surface-container-low);
+
+  .identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.9rem;
+
+    .avatar {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 3.4rem;
+      height: 3.4rem;
+      border-radius: 50%;
+      background: var(--gradient-brass);
+      color: var(--color-on-primary);
+      font-family: var(--font-headline);
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .who {
+      flex: 1;
+      min-width: 0;
+
+      .club {
+        margin: 0;
+        font-family: var(--font-label);
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-primary);
+      }
+
+      .name {
+        margin: 0.1rem 0 0;
+        font-family: var(--font-headline);
+        font-size: 1.6rem;
+        overflow-wrap: anywhere;
+      }
+
+      .rank {
+        margin: 0.2rem 0 0;
+        font-size: 0.9rem;
+        color: var(--color-on-surface-variant);
+      }
+    }
+  }
+
+  .goal {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+
+    .bar {
+      height: 0.55rem;
+      border-radius: 999px;
+      background: var(--color-surface-container-highest);
+      overflow: hidden;
+
+      .fill {
+        display: block;
+        height: 100%;
+        border-radius: 999px;
+        background: var(--gradient-brass);
+      }
+    }
+
+    .sentence {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+  }
+
+  .form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.8rem;
+
+    .form-label {
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--color-on-surface-variant);
+    }
+
+    .dots {
+      display: flex;
+      gap: 0.35rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+
+      .dot {
+        display: grid;
+        place-items: center;
+        width: 1.7rem;
+        height: 1.7rem;
+        border: 1px solid var(--color-status-ended-border);
+        border-radius: 50%;
+        background: var(--color-status-ended-bg);
+        color: var(--color-status-ended-text);
+        font-family: var(--font-label);
+        font-size: 0.75rem;
+        font-weight: 700;
+
+        &.win {
+          border-color: var(--color-status-success-border);
+          background: var(--color-status-success-bg);
+          color: var(--color-status-success-text);
+        }
+
+        &.loss {
+          border-color: var(--color-status-error-border);
+          background: var(--color-status-error-bg);
+          color: var(--color-status-error-text);
+        }
+
+        &.draw {
+          border-color: var(--color-status-pending-border);
+          background: var(--color-status-pending-bg);
+          color: var(--color-status-pending-text);
+        }
+      }
+    }
+
+    .streak {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--color-status-pending-text);
+    }
+  }
+
+  .figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.6rem;
+    margin: 0;
+
+    .figure {
+      padding: 0.7rem 0.8rem;
+      border-radius: 0.6rem;
+      background: var(--color-surface-container);
+
+      dt {
+        font-family: var(--font-label);
+        font-size: 0.65rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-on-surface-variant);
+      }
+
+      dd {
+        margin: 0;
+      }
+
+      .value {
+        margin-top: 0.15rem;
+        font-family: var(--font-headline);
+        font-size: 1.4rem;
+        font-weight: 700;
+      }
+
+      .detail {
+        font-size: 0.75rem;
+        color: var(--color-on-surface-variant);
+      }
+    }
+  }
+}

@@ -12,6 +12,7 @@ import { DragScrollDirective } from 'src/app/shared/drag-scroll/drag-scroll.dire
 import { Icon } from 'src/app/shared/icon/icon';
 import { InfoTile } from 'src/app/shared/info-tile/info-tile';
 import { TrainingBadge } from 'src/app/shared/training-badge/training-badge';
+import { ordinal } from 'src/app/utils/ordinal.util';
 import {
   TrainingDuoDto,
   TrainingFormPointDto,
@@ -85,10 +86,6 @@ const numberFormat = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }
 
 function signed(value: number): string {
   return value > 0 ? `+${value}` : String(value);
-}
-
-function ordinal(rank: number): string {
-  return rank === 1 ? '1er' : `${rank}e`;
 }
 
 /** `YYYY-MM-DD` → `dd/MM` (or `dd/MM/yyyy`). */

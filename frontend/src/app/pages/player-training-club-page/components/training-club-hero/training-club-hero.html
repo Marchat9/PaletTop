@@ -1,0 +1,60 @@
+<section class="hero">
+  <div class="identity">
+    <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+    <div class="who">
+      <p class="club">{{ clubName() }}</p>
+      <h1 class="name">{{ memberName() }}</h1>
+      <p class="rank">{{ rankLabel() }}</p>
+    </div>
+    <app-button
+      class="stats-button"
+      variant="secondary"
+      title="Mes statistiques"
+      icon="bar_chart"
+      (clicked)="openStats.emit()"
+    />
+  </div>
+
+  @if (goal(); as currentGoal) {
+    <div class="goal">
+      <div
+        class="bar"
+        role="progressbar"
+        [attr.aria-valuenow]="currentGoal.percent"
+        aria-valuemin="0"
+        aria-valuemax="100"
+      >
+        <span class="fill" [style.width.%]="currentGoal.percent"></span>
+      </div>
+      <p class="sentence">{{ currentGoal.sentence }}</p>
+    </div>
+  }
+
+  @if (formDots().length) {
+    <div class="form">
+      <span class="form-label">Forme</span>
+      <ul class="dots">
+        @for (dot of formDots(); track dot.key) {
+          <li class="dot" [class]="dot.kind" [title]="dot.title">{{ dot.symbol }}</li>
+        }
+      </ul>
+      @if (streak(); as streak) {
+        <span class="streak"
+          ><app-icon name="local_fire_department" /> {{ streak }} victoires de suite</span
+        >
+      }
+    </div>
+  }
+
+  @if (figures().length) {
+    <dl class="figures">
+      @for (figure of figures(); track figure.label) {
+        <div class="figure">
+          <dt>{{ figure.label }}</dt>
+          <dd class="value">{{ figure.value }}</dd>
+          <dd class="detail">{{ figure.detail }}</dd>
+        </div>
+      }
+    </dl>
+  }
+</section>
