@@ -16,6 +16,9 @@ import { Icon } from 'src/app/shared/icon/icon';
 import { InlineNotice } from 'src/app/shared/inline-notice/inline-notice';
 import { SessionGuidedStep } from 'src/app/utils/session-guided-step.util';
 
+/** Time the page needs to finish drawing before the highlighted block is scrolled to. */
+const SCROLL_SETTLE_MS = 600;
+
 export const TEAMS_NOTE =
   'Les équipes fixes restent ensemble à chaque round. Vous pouvez en créer ou en défaire à tout moment, même en plein milieu de la séance.';
 
@@ -33,10 +36,19 @@ export const TEAMS_NOTE =
 })
 export class SessionActions {
   constructor() {
-    // The highlighted block may sit below the fold on a phone: bring it into view once drawn.
-    effect(() => {
+    // The highlighted block may sit below the fold on a phone: bring it into view. The page is
+    // still filling in when the block first shows (rounds, participants), which moves it: the
+    // scroll waits for the layout to settle.
+    effect((onCleanup) => {
       const target = this.closeTarget()?.nativeElement;
-      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (!target) {
+        return;
+      }
+      const timer = setTimeout(
+        () => target.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+        SCROLL_SETTLE_MS,
+      );
+      onCleanup(() => clearTimeout(timer));
     });
   }
 

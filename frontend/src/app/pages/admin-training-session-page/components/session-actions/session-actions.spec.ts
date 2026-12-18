@@ -289,6 +289,21 @@ describe('SessionActions', () => {
       expect(find(host, 'Terminer la séance')?.disabled).toBe(false);
     });
 
+    it('scrolls to the block once the page settled, not while it is still filling in', () => {
+      vi.useFakeTimers();
+      const scrollIntoView = vi.fn();
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        value: scrollIntoView,
+        configurable: true,
+      });
+      highlighted('play', { canCloseSession: false });
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(600);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      vi.useRealTimers();
+    });
+
     it('warns that closing before any round leaves an empty ranking', () => {
       const { host } = highlighted('launch', { canCloseSession: true });
 
