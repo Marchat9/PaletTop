@@ -32,7 +32,8 @@
     }
 
     .who {
-      flex: 1;
+      // Wide enough for a name: below it the stats button wraps under the identity.
+      flex: 1 1 11rem;
       min-width: 0;
 
       .club {
