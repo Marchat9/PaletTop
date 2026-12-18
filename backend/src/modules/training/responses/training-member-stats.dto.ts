@@ -71,6 +71,14 @@ export interface MemberPeriodStats extends WinStreaks {
     history: TrainingSessionLineDto[];
 }
 
+/** A player of the club ranking, as the target of another one. */
+export interface TrainingClubTargetDto {
+    /** Rank of that player in the club ranking. */
+    rank: number;
+    wins: number;
+    goalAverage: number;
+}
+
 export interface TrainingMemberStatsDto extends MemberPeriodStats {
     memberId: string;
     name: string;
@@ -81,6 +89,11 @@ export interface TrainingMemberStatsDto extends MemberPeriodStats {
     /** Rank in the club ranking of the period, null when the member is not in it. */
     clubRank: number | null;
     clubSize: number;
+    /**
+     * The player to catch up with in the club ranking of the period: the nearest ranked above the
+     * member, or below when the member is first. Null when there is none.
+     */
+    clubTarget: TrainingClubTargetDto | null;
     /** Computed over the whole history, whatever the period. */
     badges: TrainingBadgeDto[];
 }

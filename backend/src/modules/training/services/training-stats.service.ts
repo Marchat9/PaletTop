@@ -1,3 +1,4 @@
+import { clubTargetOf } from '../utils/club-target.utils';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Training } from 'src/entities/training.entity';
 import { TrainingMatchRepository } from '../repositories/training-match.repository';
@@ -150,6 +151,7 @@ export class TrainingStatsService {
             seasons: seasons.map(toTrainingSeasonDto),
             clubRank: clubIndex === -1 ? null : competitionRanks(clubRanking)[clubIndex],
             clubSize: clubRanking.length,
+            clubTarget: clubTargetOf(clubRanking, member.id),
             ...buildMemberStats(member.id, periodMatches, periodSessions),
             badges: computeBadges(history.matches, history.sessions),
         };
