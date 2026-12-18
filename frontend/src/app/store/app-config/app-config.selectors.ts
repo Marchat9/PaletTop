@@ -1,5 +1,9 @@
 import { createFeatureSelector, createSelector } from '@ngrx/store';
-import { AppConfigState, SeenTrainingBadgesEntry } from './app-config.model';
+import {
+  AppConfigState,
+  SeenTrainingBadgesEntry,
+  TrainingGuidePreference,
+} from './app-config.model';
 
 export const appConfigFeatureKey = 'AppConfig';
 
@@ -41,6 +45,25 @@ export const selectSeenTrainingBadges = createSelector(
     return Array.isArray(entries) ? entries.filter(isSeenTrainingBadgesEntry) : [];
   },
 );
+
+/** Choices about the « Prochaine étape » card, per training group (see `TrainingGuidePreference`). */
+export const TRAINING_GUIDE_STORAGE_KEY = 'trainingGuide';
+export const selectTrainingGuidePreferences = createSelector(
+  selectLocalStorageData,
+  (data): TrainingGuidePreference[] => {
+    const entries = data[TRAINING_GUIDE_STORAGE_KEY];
+    return Array.isArray(entries) ? entries.filter(isTrainingGuidePreference) : [];
+  },
+);
+
+function isTrainingGuidePreference(entry: unknown): entry is TrainingGuidePreference {
+  const candidate = entry as TrainingGuidePreference | null;
+  return (
+    typeof candidate?.trainingCode === 'string' &&
+    typeof candidate.hidden === 'boolean' &&
+    typeof candidate.adminStepSkipped === 'boolean'
+  );
+}
 
 function isSeenTrainingBadgesEntry(entry: unknown): entry is SeenTrainingBadgesEntry {
   const candidate = entry as SeenTrainingBadgesEntry | null;
