@@ -303,7 +303,8 @@ export class AdminTrainingPage implements OnInit {
   public goToRoster(): void {
     const field = this.document.getElementById('training-new-member');
     field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    field?.querySelector('input')?.focus({ preventScroll: true });
+    // The id sits on the input itself.
+    field?.focus({ preventScroll: true });
     this.blink(this.rosterFieldAttention);
   }
 

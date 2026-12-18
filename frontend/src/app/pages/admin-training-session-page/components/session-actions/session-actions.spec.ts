@@ -289,6 +289,14 @@ describe('SessionActions', () => {
       expect(find(host, 'Terminer la séance')?.disabled).toBe(false);
     });
 
+    it('warns that closing before any round leaves an empty ranking', () => {
+      const { host } = highlighted('launch', { canCloseSession: true });
+
+      expect(host.querySelector('.close-highlight')?.textContent).toContain(
+        'classement restera vide',
+      );
+    });
+
     it('explains what is missing while matches are still to play', () => {
       const { host } = highlighted('play', { canCloseSession: false });
 

@@ -117,6 +117,9 @@ export class SessionActions {
     if (this.step() === 'done') {
       return 'Cette séance est déjà terminée.';
     }
+    if (this.canCloseSession() && (this.step() === 'welcome' || this.step() === 'launch')) {
+      return "Aucun round n'a été joué : vous pouvez terminer la séance, mais son classement restera vide.";
+    }
     if (this.canCloseSession()) {
       return 'Tous les matchs sont joués : vous pouvez terminer la séance.';
     }

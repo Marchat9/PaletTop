@@ -415,6 +415,21 @@ describe('AdminTrainingPage guide', () => {
     );
   });
 
+  it('puts the cursor in the field adding a member and makes it blink', () => {
+    const { fixture } = connected();
+    // jsdom has no scrollIntoView.
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      value: vi.fn(),
+      configurable: true,
+    });
+
+    fixture.componentInstance.goToRoster();
+
+    expect(document.activeElement?.id).toBe('training-new-member');
+    expect(fixture.componentInstance.rosterFieldAttention()).toBe(true);
+    delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+  });
+
   it('tells the store who the admin is', () => {
     const { fixture, store } = connected();
     const dispatchSpy = vi.spyOn(store, 'dispatch');
