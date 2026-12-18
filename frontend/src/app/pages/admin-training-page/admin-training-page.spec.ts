@@ -176,7 +176,7 @@ describe('AdminTrainingPage', () => {
     });
   });
 
-  it('counts only the sessions with a validated match in the club ranking PDF', async () => {
+  it('dates the club ranking PDF by its latest session with a validated match', async () => {
     const { fixture, store, pdfExport } = setup();
     store.overrideSelector(selectCurrentTrainingData, training);
     store.overrideSelector(selectClubRanking, ranking);
@@ -206,6 +206,7 @@ describe('AdminTrainingPage', () => {
     const [document] = pdfExport.download.mock.calls[0] as unknown as [{ content: unknown }];
     const content = JSON.stringify(document.content);
     expect(content).toContain('Classement du club · Saison 2026-2027');
+    expect(content).toContain('21/10/2026');
     expect(content).toContain('"text":"8"');
     expect(content).not.toContain('29/11/2026');
   });

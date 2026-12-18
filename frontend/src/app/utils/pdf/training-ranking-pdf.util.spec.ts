@@ -97,11 +97,14 @@ describe('buildClubRankingPdf', () => {
     expect(shown).toContain('Classement du club · Saison 2026-2027');
     expect(shown).toContain('EXPORTÉ LE');
     expect(shown).toContain('05/11/2026');
+    expect(shown).toContain('21/10/2026');
   });
 
   it('highlights the period, the date and the session count (sessions with a validated match)', () => {
     const shown = texts(buildClubRankingPdf('Palet Club Vannetais', ranking()).content);
-    expect(shown).toEqual(expect.arrayContaining(['PÉRIODE', 'EXPORTÉ LE', 'SÉANCES']));
+    expect(shown).toEqual(
+      expect.arrayContaining(['PÉRIODE', 'EXPORTÉ LE', 'DERNIÈRE SÉANCE LE', 'SÉANCES']),
+    );
     expect(shown).toContain('du 01/09/2026 au 31/08/2027');
     expect(shown).toContain('8');
     expect(JSON.stringify(buildClubRankingPdf('X', ranking()).content)).not.toContain('→');
@@ -121,6 +124,7 @@ describe('buildClubRankingPdf', () => {
     });
     const shown = texts(pdf.content);
     expect(shown).toContain('EXPORTÉ LE');
+    expect(shown).not.toContain('DERNIÈRE SÉANCE LE');
     expect(shown).not.toContain('SÉANCES');
   });
 
@@ -132,6 +136,7 @@ describe('buildClubRankingPdf', () => {
     });
     const shown = texts(pdf.content);
     expect(shown).toContain('EXPORTÉ LE');
+    expect(shown).not.toContain('DERNIÈRE SÉANCE LE');
     expect(shown).not.toContain('SÉANCES');
   });
 

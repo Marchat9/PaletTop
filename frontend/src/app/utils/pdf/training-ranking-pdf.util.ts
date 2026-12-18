@@ -71,7 +71,7 @@ function header(
   seasonName: string,
   period: string | null,
   exportedOn: string,
-  hasPlayedSession: boolean,
+  lastSessionDate: string | null,
   sessionCount: number,
 ): Content[] {
   const facts: Column[] = [];
@@ -79,8 +79,9 @@ function header(
     facts.push(fact('PÉRIODE', periodText(period)));
   }
   facts.push(fact('EXPORTÉ LE', frenchDate(exportedOn)));
-  // The count comes from the sessions with a validated match: without a dated one, it is left out.
-  if (hasPlayedSession) {
+  // Both come from the sessions with a validated match: without a dated one, neither is shown.
+  if (lastSessionDate) {
+    facts.push(fact('DERNIÈRE SÉANCE LE', frenchDate(lastSessionDate)));
     facts.push(fact('SÉANCES', String(sessionCount)));
   }
   const content: Content[] = [
@@ -151,7 +152,7 @@ export function buildClubRankingPdf(
         seasonName,
         seasonPeriodOf(ranking.seasons, ranking.seasonId),
         parisDay(exportedAt),
-        ranking.lastSessionDate !== null,
+        ranking.lastSessionDate,
         ranking.sessionCount,
       ),
       {
