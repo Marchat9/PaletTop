@@ -13,10 +13,10 @@ export const SEASON_STATUS_LABELS: Record<SeasonStatus, string> = {
   upcoming: 'À venir',
 };
 
-/** A season of the list and how far it is indented (0: first level, 2: deepest). */
+/** A season of the list and how far it is indented (0: first level, 1: inside another). */
 export interface ArrangedSeason {
   season: TrainingSeasonDto;
-  depth: 0 | 1 | 2;
+  depth: 0 | 1;
 }
 
 /** Status of a season on `today` (Paris day, `YYYY-MM-DD`); `to` is exclusive. */
@@ -58,7 +58,7 @@ function byRecency(first: TrainingSeasonDto, second: TrainingSeasonDto): number 
 /**
  * Seasons in display order: each one goes under the smallest season that contains it entirely
  * (display only, nothing is stored), children and first-level seasons most recent first. Two
- * seasons with the same dates are not nested. Indentation stops at two levels.
+ * seasons with the same dates are not nested. Indentation stops at one level: what is deeper is listed at the same level.
  */
 export function arrangeSeasons(seasons: TrainingSeasonDto[]): ArrangedSeason[] {
   const parentOf = new Map<string, TrainingSeasonDto>();
@@ -83,7 +83,7 @@ export function arrangeSeasons(seasons: TrainingSeasonDto[]): ArrangedSeason[] {
   const arranged: ArrangedSeason[] = [];
   const walk = (list: TrainingSeasonDto[], level: number): void => {
     for (const season of [...list].sort(byRecency)) {
-      arranged.push({ season, depth: Math.min(level, 2) as 0 | 1 | 2 });
+      arranged.push({ season, depth: Math.min(level, 1) as 0 | 1 });
       walk(childrenOf.get(season.id) ?? [], level + 1);
     }
   };
@@ -94,7 +94,7 @@ export function arrangeSeasons(seasons: TrainingSeasonDto[]): ArrangedSeason[] {
   return arranged;
 }
 
-/** Native select options of the seasons in tree order: name, status and dates, indented if nested. */
+/** Native select options of the seasons in tree order: name, status and dates, indented if inside another. */
 export function seasonSelectOptions(
   seasons: TrainingSeasonDto[],
   today: string,

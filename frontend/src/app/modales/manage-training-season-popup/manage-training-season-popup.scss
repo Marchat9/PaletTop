@@ -6,13 +6,14 @@
 // styles/dialog.scss: only this popup's own layout is left here.
 .popup-container {
   width: 100%;
-  max-height: 90dvh;
-  overflow: auto;
+  // The popup takes the height of the page: the list of seasons and the sessions of the one shown
+  // each scroll inside it, so the form and « Enregistrer » stay in view.
+  height: 90dvh;
+  overflow: hidden;
 
   // Mobile bottom sheet (see `.popup-sheet-panel` in styles/overload.scss): full width, with the
   // handle it is swiped down by.
   &.sheet {
-    max-height: 90dvh;
     gap: 1.25rem;
     padding: 0.6rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
     border-radius: 1.2rem 1.2rem 0 0;
@@ -49,11 +50,26 @@
     display: grid;
     grid-template-columns: 19rem minmax(0, 1fr);
     gap: 1.25rem;
-    min-height: 26rem;
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
 
     .list-pane {
+      min-height: 0;
       padding-right: 1.25rem;
       border-right: 1px solid var(--color-border-subtle);
+      overflow-y: auto;
+    }
+
+    .detail-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+
+      app-season-detail {
+        flex: 1;
+        min-height: 0;
+      }
     }
 
     .placeholder {
@@ -64,17 +80,27 @@
 
   // Narrow screen: one pane at a time, the title of the list gives way to the back button.
   @media (width < 768px) {
+    // A sheet is as high as its content, up to 90% of the page.
+    height: auto;
+    max-height: 90dvh;
+
     .manager {
-      display: block;
-      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      grid-template-rows: none;
 
       .list-pane {
         padding-right: 0;
         border-right: 0;
       }
 
+      .list-pane {
+        flex: 1;
+      }
+
       .detail-pane {
         display: none;
+        flex: 1;
       }
     }
 
@@ -85,7 +111,7 @@
         }
 
         .detail-pane {
-          display: block;
+          display: flex;
         }
       }
 

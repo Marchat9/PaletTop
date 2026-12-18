@@ -22,8 +22,7 @@
     // A season included in another one: indented, with a guide line to its parent. The line comes
     // down from the previous row (across the gap) to this one, and goes on to the next sibling
     // unless this is the last of its group.
-    .depth-1,
-    .depth-2 {
+    .depth-1 {
       position: relative;
 
       &::before,
@@ -56,10 +55,6 @@
 
     .depth-1 {
       margin-left: 1.1rem;
-    }
-
-    .depth-2 {
-      margin-left: 2.2rem;
     }
   }
 

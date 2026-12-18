@@ -49,22 +49,18 @@ describe('arrangeSeasons', () => {
     ]);
   });
 
-  it('puts a season under the smallest container and caps the depth at 2', () => {
+  it('puts a season under the smallest container and keeps a single level of indentation', () => {
     const outer = season('o', 'Mois', '2026-10-01', '2026-11-01', true);
     const week = season('w', 'Semaine', '2026-10-05', '2026-10-12', true);
     const day = season('d', 'Jour', '2026-10-06', '2026-10-07', true);
-    const hour = season('h', 'Heure', '2026-10-06', '2026-10-07', true);
-    const nested = season('n', 'Imbriquée', '2026-10-06', '2026-10-07', true);
 
-    const arranged = arrangeSeasons([AUTO_2026, outer, week, day, hour, nested]);
+    const arranged = arrangeSeasons([AUTO_2026, outer, week, day]);
 
     expect(arranged.map((item) => [item.season.id, item.depth])).toEqual([
       ['2026-09-01', 0],
       ['o', 1],
-      ['w', 2],
-      ['d', 2],
-      ['h', 2],
-      ['n', 2],
+      ['w', 1],
+      ['d', 1],
     ]);
   });
 
