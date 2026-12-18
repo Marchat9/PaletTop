@@ -6,9 +6,11 @@ import {
     TrainingClubViewDto,
     TrainingClubViewSessionDto,
 } from '../responses/training-club-view.dto';
+import { TrainingClubRankingDto } from '../responses/training-club-ranking.dto';
 import { TrainingSessionLineDto } from '../responses/training-member-stats.dto';
 import { countDistinctParticipants } from '../utils/participant-count.utils';
 import { TrainingClubMemberResolver } from './training-club-member-resolver.service';
+import { TrainingLeaderboardService } from './training-leaderboard.service';
 import { TrainingStatsService } from './training-stats.service';
 
 /** Which sessions of the club a view carries. */
@@ -29,7 +31,24 @@ export class TrainingClubViewService {
         private readonly clubMemberResolver: TrainingClubMemberResolver,
         private readonly sessionRepo: TrainingSessionRepository,
         private readonly statsService: TrainingStatsService,
+        private readonly leaderboardService: TrainingLeaderboardService,
     ) {}
+
+    /** The club ranking over a season (the newest by default) or `all`, for a player of the club. */
+    async getClubRanking(
+        clubCode: string,
+        memberCode: string,
+        seasonId?: string,
+    ): Promise<TrainingClubRankingDto> {
+        const { training, member } = await this.clubMemberResolver.resolveClubMember(
+            clubCode,
+            memberCode,
+        );
+        this.logger.debug(
+            `Club ranking of training ${training.code} served to member ${member.id}`,
+        );
+        return this.leaderboardService.getClubRankingOf(training, seasonId);
+    }
 
     /** The sessions of the club, each reduced to what concerns the member behind `memberCode`. */
     async getClubView(

@@ -3,6 +3,7 @@ import { Throttle } from '@nestjs/throttler';
 import { runGuarded } from 'src/utils/run-guarded.util';
 import { TrainingClubViewQueryDto } from '../dto/training-club-view-query.dto';
 import { TrainingOwnStatsQueryDto } from '../dto/training-own-stats-query.dto';
+import { TrainingClubRankingDto } from '../responses/training-club-ranking.dto';
 import { TrainingClubViewDto } from '../responses/training-club-view.dto';
 import { TrainingMemberStatsDto } from '../responses/training-member-stats.dto';
 import { TrainingClubViewService } from '../services/training-club-view.service';
@@ -49,6 +50,19 @@ export class TrainingClubViewController {
     ): Promise<TrainingMemberStatsDto> {
         return runGuarded(this.logger, 'Erreur lors de la récupération des statistiques.', () =>
             this.statsService.getClubMemberStats(clubCode, memberCode, query.seasonId),
+        );
+    }
+
+    /** The club ranking of a season, from the two codes of a player. */
+    @Get(':clubCode/members/:memberCode/club-ranking')
+    @Throttle({ default: CLUB_VIEW_THROTTLE })
+    getClubRanking(
+        @Param('clubCode') clubCode: string,
+        @Param('memberCode') memberCode: string,
+        @Query() query: TrainingOwnStatsQueryDto,
+    ): Promise<TrainingClubRankingDto> {
+        return runGuarded(this.logger, 'Erreur lors de la récupération du classement.', () =>
+            this.clubViewService.getClubRanking(clubCode, memberCode, query.seasonId),
         );
     }
 }

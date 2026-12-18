@@ -5,6 +5,7 @@ import { TrainingMemberRepository } from '../repositories/training-member.reposi
 import { TrainingRepository } from '../repositories/training.repository';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 import { TrainingClubMemberResolver } from './training-club-member-resolver.service';
+import { TrainingLeaderboardService } from './training-leaderboard.service';
 import { TrainingStatsService } from './training-stats.service';
 import { TrainingClubViewService } from './training-club-view.service';
 
@@ -83,6 +84,9 @@ function setup(
     const statsService = {
         getMemberStats: vi.fn().mockResolvedValue({ history: options.history ?? [] }),
     };
+    const leaderboardService = {
+        getClubRankingOf: vi.fn().mockResolvedValue({ entries: [] }),
+    };
     const service = new TrainingClubViewService(
         new TrainingClubMemberResolver(
             trainingRepo as unknown as TrainingRepository,
@@ -90,8 +94,9 @@ function setup(
         ),
         sessionRepo as unknown as TrainingSessionRepository,
         statsService as unknown as TrainingStatsService,
+        leaderboardService as unknown as TrainingLeaderboardService,
     );
-    return { service, trainingRepo, memberRepo, sessionRepo, statsService };
+    return { service, trainingRepo, memberRepo, sessionRepo, statsService, leaderboardService };
 }
 
 const INVALID = 'Code club ou code joueur incorrect.';
@@ -302,5 +307,22 @@ describe('TrainingClubViewService pagination', () => {
         expect(noCode.focusSession).toBeNull();
         expect(unknown.focusSession).toBeNull();
         expect(sessionRepo.findOneForClubView).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('TrainingClubViewService club ranking', () => {
+    it('serves the ranking of the club of the player, for the season asked', async () => {
+        const { service, leaderboardService } = setup();
+
+        await service.getClubRanking('PALET-LYON', '6195', 'all');
+
+        expect(leaderboardService.getClubRankingOf).toHaveBeenCalledWith(CLUB, 'all');
+    });
+
+    it('refuses unknown codes with the same error as the club view', async () => {
+        const { service, leaderboardService } = setup({ member: null });
+
+        await expect(service.getClubRanking('PALET-LYON', '0000')).rejects.toThrow(INVALID);
+        expect(leaderboardService.getClubRankingOf).not.toHaveBeenCalled();
     });
 });

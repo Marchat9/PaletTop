@@ -10,8 +10,12 @@ import {
     TrainingClubViewController,
 } from './training-club-view.controller';
 
-function makeController(getClubView = vi.fn(), getClubMemberStats = vi.fn()) {
-    const service = { getClubView };
+function makeController(
+    getClubView = vi.fn(),
+    getClubMemberStats = vi.fn(),
+    getClubRanking = vi.fn(),
+) {
+    const service = { getClubView, getClubRanking };
     const statsService = { getClubMemberStats };
     const controller = new TrainingClubViewController(
         service as unknown as TrainingClubViewService,
@@ -104,6 +108,40 @@ describe('TrainingClubViewController.getStats', () => {
 
     it('shares the rate limit of the club view', () => {
         const handler = TrainingClubViewController.prototype.getStats;
+        expect(Reflect.getMetadata('THROTTLER:LIMITdefault', handler)).toBe(30);
+        expect(Reflect.getMetadata('THROTTLER:TTLdefault', handler)).toBe(60_000);
+    });
+});
+
+describe('TrainingClubViewController.getClubRanking', () => {
+    it('returns the ranking of the season of the query', async () => {
+        const ranking = { entries: [] };
+        const { controller, service } = makeController(
+            vi.fn(),
+            vi.fn(),
+            vi.fn().mockResolvedValue(ranking),
+        );
+
+        await expect(controller.getClubRanking('CLUB', '6195', { seasonId: 'all' })).resolves.toBe(
+            ranking,
+        );
+        expect(service.getClubRanking).toHaveBeenCalledWith('CLUB', '6195', 'all');
+    });
+
+    it('lets the HTTP errors of the service through', async () => {
+        const { controller } = makeController(
+            vi.fn(),
+            vi.fn(),
+            vi.fn().mockRejectedValue(new NotFoundException('Code club ou code joueur incorrect.')),
+        );
+
+        await expect(controller.getClubRanking('CLUB', '0000', {})).rejects.toThrow(
+            NotFoundException,
+        );
+    });
+
+    it('shares the rate limit of the club view', () => {
+        const handler = TrainingClubViewController.prototype.getClubRanking;
         expect(Reflect.getMetadata('THROTTLER:LIMITdefault', handler)).toBe(30);
         expect(Reflect.getMetadata('THROTTLER:TTLdefault', handler)).toBe(60_000);
     });

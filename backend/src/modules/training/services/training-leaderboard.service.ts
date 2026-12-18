@@ -77,6 +77,20 @@ export class TrainingLeaderboardService {
             password,
             seasonId,
         );
+        return this.toClubRanking(training, seasons, season);
+    }
+
+    /** Club ranking of an already authenticated club: the season asked for, or `all`. */
+    async getClubRankingOf(training: Training, seasonId?: string): Promise<TrainingClubRankingDto> {
+        const { seasons, season } = await this.trainingSeasonsService.resolve(training, seasonId);
+        return this.toClubRanking(training, seasons, season);
+    }
+
+    private async toClubRanking(
+        training: Training,
+        seasons: TrainingSeason[],
+        season: TrainingSeason | null,
+    ): Promise<TrainingClubRankingDto> {
         const { entries, sessionCount, lastSessionDate } = await this.clubRankingFigures(
             training,
             season,

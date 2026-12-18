@@ -476,6 +476,15 @@ describe('TrainingLeaderboardService club ranking by season', () => {
         ]);
     });
 
+    it('ranks an already authenticated club the same way as the admin does', async () => {
+        const service = makeService();
+
+        const forAdmin = await service.getClubRankingForAdmin('CLUB-1', 'secret', 'all');
+        const forClub = await service.getClubRankingOf({ id: 'T' } as never, 'all');
+
+        expect(forClub).toEqual(forAdmin);
+    });
+
     it('serves the admin club ranking from the cache until it is invalidated', async () => {
         const cache = new TrainingClubRankingCache();
         const stored = vi.spyOn(cache, 'set');
