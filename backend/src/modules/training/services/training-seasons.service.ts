@@ -74,7 +74,12 @@ export class TrainingSeasonsService {
             );
             return { seasons, season: legacy ?? defaultSeason };
         }
-        this.logger.warn(`Unknown season ${seasonId} for training ${training.code}`);
+        this.logger.warn({
+            event: 'season.refused',
+            message: 'Season lookup refused: unknown season',
+            reason: 'unknown_season',
+            seasonId,
+        });
         throw new BadRequestException(UNKNOWN_SEASON);
     }
 
@@ -95,13 +100,17 @@ export class TrainingSeasonsService {
         input: SeasonInput,
     ): Promise<TrainingSeasonDto[]> {
         const training = await this.trainingAuthService.findWithAdminAuth(code, password);
-        this.assertPeriod(code, input);
+        this.assertPeriod(input);
         const season = this.manualSeasonRepo.create({ training, ...input });
         await this.manualSeasonRepo.save(season);
         this.clubRankingCache.invalidate(training.id);
-        this.logger.log(
-            `Season ${input.name} (${input.startsOn} to ${input.endsOn}) created for training ${code}`,
-        );
+        this.logger.log({
+            event: 'season.created',
+            message: 'Custom season created',
+            seasonId: season.id,
+            startsOn: input.startsOn,
+            endsOn: input.endsOn,
+        });
         return this.seasonDtosOf(training);
     }
 
@@ -114,11 +123,17 @@ export class TrainingSeasonsService {
     ): Promise<TrainingSeasonDto[]> {
         const training = await this.trainingAuthService.findWithAdminAuth(code, password);
         const season = await this.findCustomSeason(training, seasonId);
-        this.assertPeriod(code, input);
+        this.assertPeriod(input);
         Object.assign(season, input);
         await this.manualSeasonRepo.save(season);
         this.clubRankingCache.invalidate(training.id);
-        this.logger.log(`Season ${seasonId} of training ${code} updated`);
+        this.logger.log({
+            event: 'season.updated',
+            message: 'Custom season updated',
+            seasonId,
+            startsOn: input.startsOn,
+            endsOn: input.endsOn,
+        });
         return this.seasonDtosOf(training);
     }
 
@@ -132,15 +147,23 @@ export class TrainingSeasonsService {
         const season = await this.findCustomSeason(training, seasonId);
         await this.manualSeasonRepo.remove(season);
         this.clubRankingCache.invalidate(training.id);
-        this.logger.log(`Season ${seasonId} of training ${code} deleted`);
+        this.logger.log({
+            event: 'season.deleted',
+            message: 'Custom season deleted',
+            seasonId,
+        });
         return this.seasonDtosOf(training);
     }
 
-    private assertPeriod(code: string, input: SeasonInput): void {
+    private assertPeriod(input: SeasonInput): void {
         if (input.endsOn < input.startsOn) {
-            this.logger.warn(
-                `Season refused for training ${code}: end ${input.endsOn} before start ${input.startsOn}`,
-            );
+            this.logger.warn({
+                event: 'season.refused',
+                message: 'Season refused: end before start',
+                reason: 'end_before_start',
+                startsOn: input.startsOn,
+                endsOn: input.endsOn,
+            });
             throw new BadRequestException(END_BEFORE_START);
         }
     }
@@ -151,7 +174,12 @@ export class TrainingSeasonsService {
     ): Promise<TrainingManualSeason> {
         const season = await this.manualSeasonRepo.findById(seasonId, training.id);
         if (!season) {
-            this.logger.warn(`Custom season ${seasonId} not found in training ${training.code}`);
+            this.logger.warn({
+                event: 'season.refused',
+                message: 'Season refused: not found in this training',
+                reason: 'season_not_found',
+                seasonId,
+            });
             throw new NotFoundException(UNKNOWN_SEASON);
         }
         return season;

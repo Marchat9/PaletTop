@@ -143,9 +143,11 @@ export class TrainingSessionsService {
         );
         await this.trainingSessionRepo.setCountsInStats(session.id, countsInStats);
         this.clubRankingCache.invalidate(session.training?.id);
-        this.logger.log(
-            `Training session ${sessionCode} ${countsInStats ? 'now counts in' : 'no longer counts in'} the statistics`,
-        );
+        this.logger.log({
+            event: 'session.counts_in_stats_changed',
+            message: 'Training session statistics inclusion changed',
+            countsInStats,
+        });
         return toTrainingSessionSummaryDto({ ...session, countsInStats } as TrainingSession);
     }
 
