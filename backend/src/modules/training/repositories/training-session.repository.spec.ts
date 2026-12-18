@@ -62,6 +62,22 @@ describe('TrainingSessionRepository season queries', () => {
         expect(leavesCancelledOut(conditions)).toBe(true);
     });
 
+    it('leaves out the sessions that do not count in stats', async () => {
+        const { repository, conditions } = setup({ rows: [{ id: 's1' }] });
+
+        await repository.findIdsByTrainingBetween('training-1', null, null);
+
+        expect(conditions.some((c) => c.sql === 'session.counts_in_stats = true')).toBe(true);
+    });
+
+    it('still counts an excluded session as the first session day', async () => {
+        const { repository, conditions } = setup({ row: { day: '2026-10-05' } });
+
+        await repository.findFirstDayByTraining('training-1');
+
+        expect(conditions.some((c) => c.sql.includes('counts_in_stats'))).toBe(false);
+    });
+
     it('leaves cancelled sessions out of the first session day', async () => {
         const { repository, conditions } = setup({ row: { day: '2026-10-05' } });
 

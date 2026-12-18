@@ -66,6 +66,7 @@ function makeService(
     const sessionRepo = {
         touchLastActivity: vi.fn(),
         closeSession: vi.fn(() => Promise.resolve()),
+        setCountsInStats: vi.fn(() => Promise.resolve()),
     };
     const roundRepo = {
         findLatestBySession: vi.fn(() => Promise.resolve(latestRound)),
@@ -502,5 +503,17 @@ describe('TrainingSessionsService.removeParticipant', () => {
         expect(participantRepo.remove).not.toHaveBeenCalled();
         expect(participantRepo.save).not.toHaveBeenCalled();
         expect(session.participants).toHaveLength(1);
+    });
+});
+
+describe('TrainingSessionsService.setCountsInStats', () => {
+    it('writes the flag, invalidates the club ranking of the training and returns the summary', async () => {
+        const { service, sessionRepo, invalidate } = makeService([]);
+
+        const summary = await service.setCountsInStats('1234', 'pw', false);
+
+        expect(sessionRepo.setCountsInStats).toHaveBeenCalledWith('session-1', false);
+        expect(invalidate).toHaveBeenCalledWith('training-1');
+        expect(summary).toMatchObject({ code: '1234', countsInStats: false });
     });
 });

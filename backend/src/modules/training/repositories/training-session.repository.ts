@@ -365,6 +365,11 @@ export class TrainingSessionRepository {
     }
 
     // A targeted .update() too, for the same reason as closeSession().
+    setCountsInStats(sessionId: string, countsInStats: boolean): Promise<UpdateResult> {
+        return this.repo.update(sessionId, { countsInStats });
+    }
+
+    // A targeted .update() too, for the same reason as closeSession().
     updateClosingState(
         sessionId: string,
         state: TrainingSessionClosingState,
@@ -526,7 +531,8 @@ export class TrainingSessionRepository {
 
     /**
      * Sessions of a training whose Paris calendar day is in [`from`, `to`) (`YYYY-MM-DD`, either
-     * bound open when null). Cancelled sessions do not count.
+     * bound open when null). Cancelled sessions, and those the admin left out of the statistics,
+     * do not count: this is the single entry point of the sessions behind a ranking or stats.
      */
     async findIdsByTrainingBetween(
         trainingId: string,
@@ -539,7 +545,8 @@ export class TrainingSessionRepository {
             .where('session.training_id = :trainingId', { trainingId })
             .andWhere('session.status != :cancelled', {
                 cancelled: TrainingSessionStatus.CANCELLED,
-            });
+            })
+            .andWhere('session.counts_in_stats = true');
         if (from !== null) {
             query.andWhere(`${SESSION_PARIS_DAY} >= :from`, { from });
         }

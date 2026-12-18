@@ -7,9 +7,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { connectTrainingAdministrator } from 'src/app/store/training/training.admin.actions';
 import { loadTrainingSessions } from 'src/app/store/training/training.session.actions';
 import {
+  createSeason,
+  deleteSeason,
   loadClubRanking,
-  resumeAutomaticSeasons,
-  startManualSeason,
+  setSessionCountsInStats,
+  updateSeason,
 } from 'src/app/store/training/training.stats.actions';
 import { ManageTrainingSeasonPopup } from 'src/app/modales/manage-training-season-popup/manage-training-season-popup';
 import { AdminTrainingDto, TrainingClubRankingDto } from 'src/app/store/training/training.models';
@@ -115,6 +117,7 @@ describe('AdminTrainingPage', () => {
         date: '2026-11-11T18:00:00.000Z',
         status: 'OPEN',
         participantsCount: 0,
+        countsInStats: true,
       },
       {
         code: '2',
@@ -122,6 +125,7 @@ describe('AdminTrainingPage', () => {
         date: '2026-11-09T18:00:00.000Z',
         status: 'CLOSED',
         participantsCount: 0,
+        countsInStats: true,
       },
     ]);
     store.refreshState();
@@ -184,6 +188,7 @@ describe('AdminTrainingPage', () => {
         date: '2026-11-29T18:00:00.000Z',
         status: 'OPEN',
         participantsCount: 6,
+        countsInStats: true,
       },
       {
         code: '2',
@@ -191,6 +196,7 @@ describe('AdminTrainingPage', () => {
         date: '2026-10-21T18:00:00.000Z',
         status: 'CLOSED',
         participantsCount: 8,
+        countsInStats: true,
       },
     ]);
     store.refreshState();
@@ -199,7 +205,9 @@ describe('AdminTrainingPage', () => {
 
     const [document] = pdfExport.download.mock.calls[0] as unknown as [{ content: unknown }];
     const content = JSON.stringify(document.content);
-    expect(content).toContain('Classement du club · Saison 2026-2027 · au 21/10/2026 · 8 séances');
+    expect(content).toContain('Classement du club · Saison 2026-2027');
+    expect(content).toContain('21/10/2026');
+    expect(content).toContain('"text":"8"');
     expect(content).not.toContain('29/11/2026');
   });
 
@@ -226,38 +234,61 @@ describe('AdminTrainingPage', () => {
       return { ...context, dispatchSpy, dialog, popup, answer };
     }
 
-    const input = { startsOn: '2026-09-01', endsOn: null, name: null };
+    const input = { name: 'Hiver', startsOn: '2026-12-01', endsOn: '2027-02-28' };
 
-    it('sends the season, keeps the popup open on a refusal and shows it there', () => {
+    it('sends a created season and keeps the popup open', () => {
       const { dispatchSpy, dialog, popup, answer } = openSeasonPopup();
       try {
-        popup.seasonRequested.emit({ kind: 'manual', input });
-        expect(dispatchSpy).toHaveBeenCalledWith(startManualSeason({ input }));
+        popup.seasonRequested.emit({ kind: 'create', input });
+        expect(dispatchSpy).toHaveBeenCalledWith(createSeason({ input }));
 
         answer(true, null);
-        expect(dialog.openDialogs).toHaveLength(1);
+        answer(false, null);
 
-        answer(false, 'Une saison commence déjà à cette date.');
         expect(dialog.openDialogs).toHaveLength(1);
-        expect(
-          document.querySelector('app-manage-training-season-popup .season-request-error')
-            ?.textContent,
-        ).toContain('Une saison commence déjà à cette date.');
       } finally {
         dialog.closeAll();
       }
     });
 
-    it('closes the popup once the season went through', () => {
-      const { dispatchSpy, dialog, popup, answer } = openSeasonPopup();
+    it('shows the refusal of a request inside the popup', () => {
+      const { dialog, popup, answer } = openSeasonPopup();
       try {
-        popup.seasonRequested.emit({ kind: 'automatic' });
-        expect(dispatchSpy).toHaveBeenCalledWith(resumeAutomaticSeasons());
+        popup.seasonRequested.emit({ kind: 'create', input });
 
         answer(true, null);
-        answer(false, null);
+        answer(false, 'La fin de la saison ne peut pas précéder son début.');
 
-        expect(dialog.openDialogs).toHaveLength(0);
+        expect(dialog.openDialogs).toHaveLength(1);
+        expect(document.querySelector('app-manage-training-season-popup')?.textContent).toContain(
+          'La fin de la saison ne peut pas précéder son début.',
+        );
+      } finally {
+        dialog.closeAll();
+      }
+    });
+
+    it('sends the update and the deletion of a season', () => {
+      const { dispatchSpy, dialog, popup } = openSeasonPopup();
+      try {
+        popup.seasonRequested.emit({ kind: 'update', seasonId: 'u1', input });
+        popup.seasonRequested.emit({ kind: 'delete', seasonId: 'u1' });
+
+        expect(dispatchSpy).toHaveBeenCalledWith(updateSeason({ seasonId: 'u1', input }));
+        expect(dispatchSpy).toHaveBeenCalledWith(deleteSeason({ seasonId: 'u1' }));
+      } finally {
+        dialog.closeAll();
+      }
+    });
+
+    it('sends the counts-in-stats switch of a session', () => {
+      const { dispatchSpy, dialog, popup } = openSeasonPopup();
+      try {
+        popup.countsInStatsChanged.emit({ sessionCode: '1', countsInStats: false });
+
+        expect(dispatchSpy).toHaveBeenCalledWith(
+          setSessionCountsInStats({ sessionCode: '1', countsInStats: false }),
+        );
       } finally {
         dialog.closeAll();
       }
@@ -297,10 +328,15 @@ const training: AdminTrainingDto = {
 
 const ranking: TrainingClubRankingDto = {
   seasons: [
-    { id: '2026-09-01', name: 'Saison 2026-2027', from: '2026-09-01', to: null, manual: false },
+    {
+      id: '2026-09-01',
+      name: 'Saison 2026-2027',
+      from: '2026-09-01',
+      to: '2027-09-01',
+      manual: false,
+    },
   ],
   seasonId: '2026-09-01',
-  automatic: true,
   sessionCount: 8,
   lastSessionDate: '2026-10-21',
   entries: [

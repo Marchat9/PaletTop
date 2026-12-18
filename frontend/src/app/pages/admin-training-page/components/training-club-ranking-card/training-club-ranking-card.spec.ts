@@ -17,7 +17,13 @@ const entry = (memberId: string, name: string, wins: number) => ({
 
 const automaticRanking: TrainingClubRankingDto = {
   seasons: [
-    { id: '2026-09-01', name: 'Saison 2026-2027', from: '2026-09-01', to: null, manual: false },
+    {
+      id: '2026-09-01',
+      name: 'Saison 2026-2027',
+      from: '2026-09-01',
+      to: '2027-09-01',
+      manual: false,
+    },
     {
       id: '2025-09-01',
       name: 'Saison 2025-2026',
@@ -27,7 +33,6 @@ const automaticRanking: TrainingClubRankingDto = {
     },
   ],
   seasonId: '2026-09-01',
-  automatic: true,
   sessionCount: 8,
   lastSessionDate: '2026-10-21',
   entries: [entry('M1', 'Julie', 5), entry('M2', 'Paul', 3)],
@@ -36,11 +41,16 @@ const automaticRanking: TrainingClubRankingDto = {
 const manualRanking: TrainingClubRankingDto = {
   ...automaticRanking,
   seasons: [
-    { id: '2026-11-15', name: "Saison d'hiver", from: '2026-11-15', to: null, manual: true },
+    {
+      id: '2026-11-15',
+      name: "Saison d'hiver",
+      from: '2026-11-15',
+      to: '2027-09-01',
+      manual: true,
+    },
     ...automaticRanking.seasons,
   ],
   seasonId: '2026-11-15',
-  automatic: false,
   sessionCount: 1,
   lastSessionDate: '2026-11-20',
 };
@@ -71,24 +81,32 @@ describe('TrainingClubRankingCard', () => {
     expect(element.textContent).toContain(TRAINING_RANKING_LEGEND);
   });
 
-  it('emits manageSeason from « Gérer la saison » next to the period select', () => {
+  it('emits manageSeason from « Gérer les saisons » next to the period select', () => {
     const { card, element } = setup();
     const manageSeason = vi.fn();
     card.manageSeason.subscribe(manageSeason);
 
     const toolbar = element.querySelector('.toolbar')!;
     expect(toolbar.querySelector('app-input-select')).not.toBeNull();
-    buttonByText(toolbar as HTMLElement, 'Gérer la saison').click();
+    buttonByText(toolbar as HTMLElement, 'Gérer les saisons').click();
 
     expect(manageSeason).toHaveBeenCalled();
-    expect(element.textContent).toContain('Saisons automatiques : du 1er septembre au 31 août.');
+    expect(element.querySelector('.hint-text')?.textContent).toMatch(/→/);
   });
 
-  it('shows the manual season hint when the season is manual', () => {
+  it('lists a season included in another one indented under it, with its status, and shows the dates in the hint', () => {
     const { element } = setup(manualRanking);
 
-    expect(element.querySelector('.hint-text')?.textContent?.trim()).toBe(
-      "Saison manuelle « Saison d'hiver » depuis le 15/11/2026, sans date de fin.",
+    const labels = Array.from(element.querySelectorAll('select option')).map(
+      (option) => option.textContent ?? '',
+    );
+    expect(labels).toHaveLength(4);
+    expect(labels[0].trim()).toMatch(/^Saison 2026-2027 · .+$/);
+    expect(labels[1].trim()).toMatch(/^Saison d'hiver · .+$/);
+    expect(labels[1]).toMatch(/^\s*\u00a0/);
+    expect(labels[3].trim()).toBe('Toutes les séances');
+    expect(element.querySelector('.hint-text strong')?.textContent?.trim()).toMatch(
+      /^\d{2}\/\d{2}\/\d{4} → \d{2}\/\d{2}\/\d{4}$/,
     );
   });
 
@@ -99,7 +117,10 @@ describe('TrainingClubRankingCard', () => {
 
     const select = element.querySelector('select')!;
     const options = Array.from(select.options).map((option) => option.textContent?.trim());
-    expect(options).toEqual(['Saison 2026-2027', 'Saison 2025-2026', 'Toutes les séances']);
+    expect(options).toHaveLength(3);
+    expect(options[0]).toContain('Saison 2026-2027');
+    expect(options[1]).toContain('Saison 2025-2026');
+    expect(options[2]).toBe('Toutes les séances');
     expect(select.value).toBe('2026-09-01');
 
     select.value = 'all';

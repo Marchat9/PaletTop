@@ -87,6 +87,20 @@
   }
 }
 
+// Season manager: two columns (the list, the detail), so wider than the other popups.
+.season-manager-panel {
+  display: block;
+  width: min(100vw - 1rem, 60rem);
+
+  .cdk-dialog-container {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+  }
+}
+
 // Launch check and start summary: they draw their own frame. The launch check is a wide modal
 // on desktop and a full-screen dialog on mobile (the page picks the class).
 .launch-check-panel,

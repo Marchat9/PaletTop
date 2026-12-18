@@ -102,6 +102,8 @@ export interface TrainingSessionSummaryDto {
   date: string;
   status: TrainingSessionStatus;
   participantsCount: number;
+  /** False when the admin left the session out of every season's statistics. */
+  countsInStats: boolean;
 }
 
 /**
@@ -237,13 +239,14 @@ export interface TrainingClubLeaderboardEntryDto {
 }
 
 export interface TrainingSeasonDto {
-  /** ISO start date (`YYYY-MM-DD`). */
+  /** Start date (`YYYY-MM-DD`) of an automatic season, uuid of a custom one. */
   id: string;
   name: string;
   /** Inclusive start date. */
   from: string;
-  /** Exclusive end date, null while the season runs. */
-  to: string | null;
+  /** Exclusive end date. */
+  to: string;
+  /** True for a custom season, false for an automatic one. */
   manual: boolean;
 }
 
@@ -253,8 +256,6 @@ export interface TrainingClubRankingDto {
   seasons: TrainingSeasonDto[];
   /** Id of the season ranked, or `all`. */
   seasonId: string;
-  /** True when the training is on automatic seasons (no manual season running). */
-  automatic: boolean;
   /** Sessions of the period with at least one validated match: the ones the ranking adds up. */
   sessionCount: number;
   /** Paris day (`YYYY-MM-DD`) of the latest of those sessions, null when there is none. */
@@ -262,13 +263,11 @@ export interface TrainingClubRankingDto {
   entries: TrainingClubLeaderboardEntryDto[];
 }
 
-/** A manual season to start (`YYYY-MM-DD` dates, the end included). */
-export interface StartManualSeasonInput {
+/** A custom season as the admin writes it (`YYYY-MM-DD` dates, the end included). */
+export interface TrainingSeasonInput {
+  name: string;
   startsOn: string;
-  /** No end planned when null. */
-  endsOn: string | null;
-  /** The server names it after the season it starts in, numbered, when null. */
-  name: string | null;
+  endsOn: string;
 }
 
 export type TrainingBadgeKey =

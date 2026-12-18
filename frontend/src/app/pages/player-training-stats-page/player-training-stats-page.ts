@@ -22,7 +22,13 @@ import {
   selectOwnStatsSeasonId,
 } from 'src/app/store/training/training.selectors';
 import { loadClubMemberStats } from 'src/app/store/training/training.stats.actions';
-import { ALL_SEASONS_ID, ALL_SEASONS_LABEL } from 'src/app/utils/training-season.util';
+import { parisDay } from 'src/app/utils/paris-date.util';
+import {
+  ALL_SEASONS_ID,
+  ALL_SEASONS_LABEL,
+  seasonPeriodOf,
+  seasonSelectOptions,
+} from 'src/app/utils/training-season.util';
 
 /** The player's own statistics, reached from their club page with the club and member codes. */
 @Component({
@@ -50,10 +56,13 @@ export class PlayerTrainingStatsPage implements OnInit {
   /** Nothing loading and nothing to show (a guest has no statistics): only the message is left. */
   public readonly unavailable = computed(() => !this.stats() && !this.statsLoading());
   public readonly periodOptions = computed<InputSelectOption[]>(() => [
-    ...(this.stats()?.seasons ?? []).map((season) => ({ value: season.id, label: season.name })),
+    ...seasonSelectOptions(this.stats()?.seasons ?? [], parisDay(new Date())),
     { value: ALL_SEASONS_ID, label: ALL_SEASONS_LABEL },
   ]);
   /** The season picked last while it loads (the stats in memory are still the previous one's). */
+  public readonly periodDates = computed(() =>
+    seasonPeriodOf(this.stats()?.seasons ?? [], this.selectedPeriod()),
+  );
   public readonly selectedPeriod = computed(() => {
     const picked = this.pickedSeasonId();
     if (picked && this.statsLoading()) {

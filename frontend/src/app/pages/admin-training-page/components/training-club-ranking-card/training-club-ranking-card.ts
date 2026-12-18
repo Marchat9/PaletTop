@@ -15,7 +15,13 @@ import { InputSelect, InputSelectOption } from 'src/app/shared/input-select/inpu
 import { Leaderboard } from 'src/app/shared/leaderboard/leaderboard';
 import { TrainingClubRankingDto } from 'src/app/store/training/training.models';
 import { toClubLeaderboard, TRAINING_RANKING_LEGEND } from 'src/app/utils/leaderboard.util';
-import { ALL_SEASONS_ID, ALL_SEASONS_LABEL, seasonHint } from 'src/app/utils/training-season.util';
+import { parisDay } from 'src/app/utils/paris-date.util';
+import {
+  ALL_SEASONS_ID,
+  ALL_SEASONS_LABEL,
+  seasonPeriodOf,
+  seasonSelectOptions,
+} from 'src/app/utils/training-season.util';
 
 /**
  * Club ranking of the training admin page: one season (or every session) at a time, exports, and
@@ -50,13 +56,12 @@ export class TrainingClubRankingCard {
   }));
   protected readonly hasEntries = computed(() => (this.ranking()?.entries.length ?? 0) > 0);
   protected readonly seasonOptions = computed<InputSelectOption[]>(() => [
-    ...(this.ranking()?.seasons ?? []).map((season) => ({ value: season.id, label: season.name })),
+    ...seasonSelectOptions(this.ranking()?.seasons ?? [], parisDay(new Date())),
     { value: ALL_SEASONS_ID, label: ALL_SEASONS_LABEL },
   ]);
-  protected readonly hint = computed(() => {
-    const ranking = this.ranking();
-    return seasonHint(ranking?.automatic ?? true, ranking?.seasons[0] ?? null);
-  });
+  protected readonly periodDates = computed(() =>
+    seasonPeriodOf(this.ranking()?.seasons ?? [], this.selectedSeasonId()),
+  );
 
   /**
    * Season shown in the select. Follows the pick, then the ranking loaded: when the new season

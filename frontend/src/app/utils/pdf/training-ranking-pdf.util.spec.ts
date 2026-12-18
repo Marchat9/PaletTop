@@ -7,10 +7,18 @@ import {
   clubRankingSeasonName,
 } from './training-ranking-pdf.util';
 
+const EXPORTED_AT = new Date('2026-11-05T10:00:00Z');
+
 function ranking(seasonId = '2026-09-01'): TrainingClubRankingDto {
   return {
     seasons: [
-      { id: '2026-09-01', name: 'Saison 2026-2027', from: '2026-09-01', to: null, manual: false },
+      {
+        id: '2026-09-01',
+        name: 'Saison 2026-2027',
+        from: '2026-09-01',
+        to: '2027-09-01',
+        manual: false,
+      },
       {
         id: '2025-09-01',
         name: 'Saison 2025-2026',
@@ -20,7 +28,6 @@ function ranking(seasonId = '2026-09-01'): TrainingClubRankingDto {
       },
     ],
     seasonId,
-    automatic: true,
     sessionCount: 8,
     lastSessionDate: '2026-10-21',
     entries: [
@@ -82,21 +89,31 @@ describe('buildClubRankingPdf', () => {
     expect(JSON.stringify(pdf.content)).not.toContain('"svg"');
   });
 
-  it('club ranking pdf header shows the club, the season and "au 21/10/2026"', () => {
-    const pdf = buildClubRankingPdf('Palet Club Vannetais', ranking());
-    const shown = texts(pdf.content);
+  it('club ranking pdf header shows the club, the season and the export date', () => {
+    const shown = texts(
+      buildClubRankingPdf('Palet Club Vannetais', ranking(), EXPORTED_AT).content,
+    );
     expect(shown).toContain('Palet Club Vannetais');
-    expect(
-      shown.some((text) => text.includes('Saison 2026-2027') && text.includes('au 21/10/2026')),
-    ).toBe(true);
+    expect(shown).toContain('Classement du club · Saison 2026-2027');
+    expect(shown).toContain('EXPORTÉ LE');
+    expect(shown).toContain('05/11/2026');
+    expect(shown).toContain('21/10/2026');
   });
 
-  it('club ranking pdf header ends with the session count of the ranking (sessions with a validated match)', () => {
+  it('highlights the period, the date and the session count (sessions with a validated match)', () => {
     const shown = texts(buildClubRankingPdf('Palet Club Vannetais', ranking()).content);
-    expect(shown).toContain('Classement du club · Saison 2026-2027 · au 21/10/2026 · 8 séances');
-    expect(
-      texts(buildClubRankingPdf('Palet Club Vannetais', { ...ranking(), sessionCount: 1 }).content),
-    ).toContain('Classement du club · Saison 2026-2027 · au 21/10/2026 · 1 séance');
+    expect(shown).toEqual(
+      expect.arrayContaining(['PÉRIODE', 'EXPORTÉ LE', 'DERNIÈRE SÉANCE LE', 'SÉANCES']),
+    );
+    expect(shown).toContain('du 01/09/2026 au 31/08/2027');
+    expect(shown).toContain('8');
+    expect(JSON.stringify(buildClubRankingPdf('X', ranking()).content)).not.toContain('→');
+  });
+
+  it('leaves the period out when every session is ranked', () => {
+    const shown = texts(buildClubRankingPdf('Palet Club Vannetais', ranking('all')).content);
+    expect(shown).toContain('Classement du club · Toutes les séances');
+    expect(shown).not.toContain('PÉRIODE');
   });
 
   it('leaves the date and the count out when no session was played', () => {
@@ -105,8 +122,10 @@ describe('buildClubRankingPdf', () => {
       sessionCount: 0,
       lastSessionDate: null,
     });
-    expect(JSON.stringify(pdf.content)).not.toContain(' au ');
-    expect(JSON.stringify(pdf.content)).not.toContain('séance');
+    const shown = texts(pdf.content);
+    expect(shown).toContain('EXPORTÉ LE');
+    expect(shown).not.toContain('DERNIÈRE SÉANCE LE');
+    expect(shown).not.toContain('SÉANCES');
   });
 
   it('shows neither the date nor the count without a dated session', () => {
@@ -115,8 +134,10 @@ describe('buildClubRankingPdf', () => {
       sessionCount: 3,
       lastSessionDate: null,
     });
-    expect(JSON.stringify(pdf.content)).not.toContain(' au ');
-    expect(JSON.stringify(pdf.content)).not.toContain('séance');
+    const shown = texts(pdf.content);
+    expect(shown).toContain('EXPORTÉ LE');
+    expect(shown).not.toContain('DERNIÈRE SÉANCE LE');
+    expect(shown).not.toContain('SÉANCES');
   });
 
   it('shows the legend and one table with tied ranks and signed goal average', () => {

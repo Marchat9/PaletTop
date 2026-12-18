@@ -5,47 +5,125 @@
 // The shell (background, header, close button, fields) comes from `.popup-surface`, in
 // styles/dialog.scss: only this popup's own layout is left here.
 .popup-container {
-  width: min(100vw - 2rem, 30rem);
-  max-height: 90dvh;
-  overflow: auto;
+  width: 100%;
+  // The popup takes the height of the page: the list of seasons and the sessions of the one shown
+  // each scroll inside it, so the form and « Enregistrer » stay in view.
+  height: 90dvh;
+  overflow: hidden;
 
-  .season-form {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+  // Mobile bottom sheet (see `.popup-sheet-panel` in styles/overload.scss): full width, with the
+  // handle it is swiped down by.
+  &.sheet {
+    gap: 1.25rem;
+    padding: 0.6rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+    border-radius: 1.2rem 1.2rem 0 0;
 
-    .dates {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 1rem;
-
-      @media (width < 480px) {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .optional {
-      font-weight: 400;
-      text-transform: none;
-      letter-spacing: normal;
-      color: var(--color-on-surface-variant);
-    }
-
-    .field-error {
-      margin: 0;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--color-error);
+    .handle {
+      flex: none;
+      align-self: center;
+      width: 2.5rem;
+      height: 0.25rem;
+      margin-bottom: -0.5rem;
+      border-radius: 999px;
+      background: var(--color-outline-variant);
     }
   }
 
-  .actions {
-    display: flex;
-    gap: 1rem;
-    width: 100%;
+  .popup-header {
+    .back-button {
+      display: none;
+      align-items: center;
+      gap: 0.3rem;
+      border: 0;
+      background: none;
+      color: var(--color-primary);
+      font-family: var(--font-label);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+  }
 
-    app-button {
-      flex: 1;
+  .manager {
+    display: grid;
+    grid-template-columns: 19rem minmax(0, 1fr);
+    gap: 1.25rem;
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+
+    .list-pane {
+      min-height: 0;
+      padding-right: 1.25rem;
+      border-right: 1px solid var(--color-border-subtle);
+      overflow-y: auto;
+    }
+
+    .detail-pane {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+
+      app-season-detail {
+        flex: 1;
+        min-height: 0;
+      }
+    }
+
+    .placeholder {
+      margin: 0;
+      color: var(--color-on-surface-variant);
+    }
+  }
+
+  // Narrow screen: one pane at a time, the title of the list gives way to the back button.
+  @media (width < 768px) {
+    // A sheet is as high as its content, up to 90% of the page.
+    height: auto;
+    max-height: 90dvh;
+
+    .manager {
+      display: flex;
+      flex-direction: column;
+      grid-template-rows: none;
+
+      .list-pane {
+        flex: 1;
+        // Room between the content and the scrollbar.
+        padding-right: 0.9rem;
+        border-right: 0;
+      }
+
+      .detail-pane {
+        display: none;
+        flex: 1;
+        overflow-y: auto;
+        padding-right: 0.9rem;
+      }
+    }
+
+    &.show-detail {
+      .manager {
+        .list-pane {
+          display: none;
+        }
+
+        .detail-pane {
+          display: flex;
+        }
+      }
+
+      .popup-header {
+        .back-button {
+          display: inline-flex;
+        }
+
+        .popup-title {
+          display: none;
+        }
+      }
     }
   }
 }

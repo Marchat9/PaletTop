@@ -1,0 +1,187 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.season-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1;
+  min-height: 0;
+
+  .detail-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+
+    .detail-title {
+      margin: 0;
+      font-family: var(--font-headline);
+      font-size: 1.05rem;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // Name, start and end share one row on a wide screen; the name takes its own row on a narrow one.
+  .fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 0.75rem;
+
+    .dates {
+      display: contents;
+    }
+
+    .field-group {
+      min-width: 0;
+      gap: 0.3rem;
+    }
+
+    .field-error {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-error);
+    }
+  }
+
+  .sessions-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+
+    .count {
+      font-size: 0.75rem;
+      color: var(--color-on-surface-variant);
+    }
+  }
+
+  .empty {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-on-surface-variant);
+  }
+
+  .sessions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    flex: 0 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0 0.9rem 0 0;
+    overflow-y: auto;
+    list-style: none;
+
+    .session-row {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.5rem 0.7rem;
+      border-radius: 0.6rem;
+      border: 1px solid var(--color-border-subtle);
+      background: var(--color-hover-surface-soft);
+      font-size: 0.85rem;
+
+      .date {
+        flex: 1;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        font-weight: 700;
+        text-transform: capitalize;
+      }
+
+      .participants {
+        font-size: 0.75rem;
+        color: var(--color-on-surface-variant);
+      }
+
+      &.excluded {
+        opacity: 0.65;
+
+        .date {
+          text-decoration: line-through;
+        }
+      }
+    }
+  }
+
+  .detail-header,
+  .fields,
+  app-inline-notice,
+  .sessions-header,
+  .actions {
+    flex: none;
+  }
+
+  .actions {
+    display: flex;
+
+    app-button {
+      flex: 1;
+    }
+  }
+
+  // Narrow screen: the date takes a line, the participants and the switch share the next one.
+  @media (width < 480px) {
+    .sessions .session-row {
+      flex-wrap: wrap;
+      gap: 0.25rem 0.7rem;
+
+      .date {
+        flex: 1 1 100%;
+      }
+
+      .participants {
+        flex: 1;
+      }
+    }
+
+    .sessions-header {
+      flex-wrap: wrap;
+    }
+  }
+
+  .list-notice {
+    display: none;
+    flex: none;
+  }
+
+  // A short screen: the list keeps room for a few sessions, the detail scrolls around it.
+  @media (height < 700px) {
+    .sessions {
+      flex-shrink: 0;
+      min-height: 9rem;
+    }
+  }
+
+  @media (width < 768px) {
+    // Narrow screen: the notice goes to the end of the list, and everything is tighter.
+    gap: 0.5rem;
+
+    .desktop-only {
+      display: none;
+    }
+
+    .list-notice {
+      display: block;
+    }
+
+    .fields {
+      gap: 0.35rem 0.6rem;
+
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+
+      > .field-group:first-child {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+}

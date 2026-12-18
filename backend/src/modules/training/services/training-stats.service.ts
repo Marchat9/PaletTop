@@ -176,5 +176,5 @@ function isInSeason(session: PeriodSession, season: TrainingSeason | null): bool
         return true;
     }
     const day = toParisDate(session.date);
-    return day >= season.from && (season.to === null || day < season.to);
+    return day >= season.from && day < season.to;
 }

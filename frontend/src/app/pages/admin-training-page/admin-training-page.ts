@@ -28,9 +28,11 @@ import {
 } from 'src/app/store/training/training.admin.actions';
 import { loadTrainingSessions } from 'src/app/store/training/training.session.actions';
 import {
+  createSeason,
+  deleteSeason,
   loadClubRanking,
-  resumeAutomaticSeasons,
-  startManualSeason,
+  setSessionCountsInStats,
+  updateSeason,
 } from 'src/app/store/training/training.stats.actions';
 import {
   selectAddTrainingMemberLoading,
@@ -69,7 +71,6 @@ import {
   clubRankingFileName,
   clubRankingSeasonName,
 } from 'src/app/utils/pdf/training-ranking-pdf.util';
-import { resumedAutomaticSeasonName } from 'src/app/utils/training-season.util';
 import { newId } from 'src/app/utils/unique-id.util';
 import { TrainingClubRankingCard } from './components/training-club-ranking-card/training-club-ranking-card';
 import { TrainingHeader } from './components/training-header/training-header';
@@ -107,17 +108,16 @@ export class AdminTrainingPage implements OnInit {
   private readonly trainingIsLoading = this.store.selectSignal(selectCurrentTrainingIsLoading);
   public readonly clubRanking = this.store.selectSignal(selectClubRanking);
   public readonly clubRankingLoading = this.store.selectSignal(selectClubRankingLoading);
+  private readonly seasons = computed(() => this.clubRanking()?.seasons ?? []);
 
   public readonly isPdfExporting = signal(false);
 
-  // Season popup: open until its request goes through, a refusal shown inside it.
+  // Season popup: it stays open while the admin works; a refusal is shown inside it.
   private readonly manageSeasonLoading = this.store.selectSignal(selectManageSeasonLoading);
   private readonly manageSeasonError = this.store.selectSignal(selectManageSeasonError);
   private seasonDialogRef: DialogRef<void, ManageTrainingSeasonPopup> | null = null;
   /** A request sent from the open popup; the store has not answered it yet if loading. */
   private readonly seasonRequestSent = signal(false);
-  /** Plain field: set once the request is seen loading, so a stale idle state cannot close. */
-  private seasonRequestSeenLoading = false;
   /** Only the refusal of a request sent from the popup on screen, not one left from before. */
   private readonly seasonRequestError = computed(() =>
     this.seasonRequestSent() ? (this.manageSeasonError() ?? null) : null,
@@ -168,22 +168,6 @@ export class AdminTrainingPage implements OnInit {
       this.sessionsRequestedFor = code;
       this.store.dispatch(loadTrainingSessions({ trainingCode: code }));
       this.store.dispatch(loadClubRanking({}));
-    });
-
-    // The season popup closes once its request went through; a refusal keeps it open, shown in it.
-    effect(() => {
-      const loading = this.manageSeasonLoading();
-      const error = this.manageSeasonError();
-      if (!this.seasonRequestSent()) {
-        return;
-      }
-      if (loading) {
-        this.seasonRequestSeenLoading = true;
-        return;
-      }
-      if (this.seasonRequestSeenLoading && !error) {
-        untracked(() => this.seasonDialogRef?.close());
-      }
     });
   }
 
@@ -292,28 +276,30 @@ export class AdminTrainingPage implements OnInit {
   }
 
   public openSeasonSettings(): void {
-    const ranking = this.clubRanking();
-    const current = ranking?.seasons[0];
-    if (!ranking || !current) {
+    if (!this.clubRanking()) {
       return;
     }
 
-    const today = parisDay(new Date());
     this.seasonRequestSent.set(false);
-    this.seasonRequestSeenLoading = false;
+    // Same limit as the leaderboards: below it, the popup opens from the bottom and swipes down.
+    const isSheet = this.breakpointObserver.isMatched(LEADERBOARD_MOBILE_QUERY);
     const dialogRef = this.dialog.open<void, ManageTrainingSeasonData, ManageTrainingSeasonPopup>(
       ManageTrainingSeasonPopup,
       {
         data: {
-          automatic: ranking.automatic,
-          current,
-          seasons: ranking.seasons,
-          today,
-          resumedSeasonName: resumedAutomaticSeasonName(ranking.seasons, today),
+          seasons: this.seasons,
+          sessions: this.sessions,
+          today: parisDay(new Date()),
           loading: this.manageSeasonLoading,
           error: this.seasonRequestError,
+          isSheet,
         },
-        panelClass: 'dialog-panel',
+        ...(isSheet
+          ? {
+              positionStrategy: this.overlay.position().global().bottom('0').width('100%'),
+              panelClass: 'popup-sheet-panel',
+            }
+          : { panelClass: 'season-manager-panel' }),
         backdropClass: 'dialog-backdrop-light',
         disableClose: false,
       },
@@ -321,6 +307,9 @@ export class AdminTrainingPage implements OnInit {
     this.seasonDialogRef = dialogRef;
     dialogRef.componentInstance?.seasonRequested.subscribe((request) =>
       this.sendSeasonRequest(request),
+    );
+    dialogRef.componentInstance?.countsInStatsChanged.subscribe(({ sessionCode, countsInStats }) =>
+      this.store.dispatch(setSessionCountsInStats({ sessionCode, countsInStats })),
     );
     dialogRef.closed.subscribe(() => {
       if (this.seasonDialogRef === dialogRef) {
@@ -331,12 +320,17 @@ export class AdminTrainingPage implements OnInit {
   }
 
   private sendSeasonRequest(request: ManageTrainingSeasonRequest): void {
-    this.seasonRequestSeenLoading = false;
     this.seasonRequestSent.set(true);
-    if (request.kind === 'manual') {
-      this.store.dispatch(startManualSeason({ input: request.input }));
-    } else {
-      this.store.dispatch(resumeAutomaticSeasons());
+    switch (request.kind) {
+      case 'create':
+        this.store.dispatch(createSeason({ input: request.input }));
+        break;
+      case 'update':
+        this.store.dispatch(updateSeason({ seasonId: request.seasonId, input: request.input }));
+        break;
+      case 'delete':
+        this.store.dispatch(deleteSeason({ seasonId: request.seasonId }));
+        break;
     }
   }
 

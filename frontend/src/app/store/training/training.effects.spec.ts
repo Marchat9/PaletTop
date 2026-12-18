@@ -39,7 +39,10 @@ import {
   loadOwnStatsUnavailable,
   manageSeasonFailure,
   manageSeasonSuccess,
-  startManualSeason,
+  createSeason,
+  setSessionCountsInStats,
+  setSessionCountsInStatsFailure,
+  setSessionCountsInStatsSuccess,
 } from './training.stats.actions';
 import {
   updateTrainingScore,
@@ -65,6 +68,7 @@ import {
   regenerateTrainingMemberCodeSuccess,
 } from './training.admin.actions';
 import {
+  selectClubRanking,
   selectCurrentTrainingAdminInformations,
   selectOwnStatsSeasonId,
   selectCurrentTrainingParticipantInformations,
@@ -311,7 +315,7 @@ describe('TrainingEffects', () => {
   });
 
   describe('training stats', () => {
-    function setupStats(statsService: object) {
+    function setupStats(statsService: object, trainingService: object = {}) {
       const actions$ = new ReplaySubject<Action>(1);
       TestBed.configureTestingModule({
         providers: [
@@ -324,9 +328,10 @@ describe('TrainingEffects', () => {
                 value: { code: 'CLUB-1', password: 'secret' },
               },
               { selector: selectOwnStatsSeasonId, value: null },
+              { selector: selectClubRanking, value: { seasonId: '2026-09-01' } },
             ],
           }),
-          { provide: TrainingService, useValue: {} },
+          { provide: TrainingService, useValue: trainingService },
           { provide: TrainingStatsService, useValue: statsService },
         ],
       });
@@ -337,16 +342,88 @@ describe('TrainingEffects', () => {
       };
     }
 
-    it('manageSeasonSuccess dispatches loadClubRanking with the newest season id', () => {
+    const SEASONS = [
+      { id: 'u1', name: 'Hiver', from: '2026-12-01', to: '2027-03-01', manual: true },
+      {
+        id: '2026-09-01',
+        name: 'Saison 2026-2027',
+        from: '2026-09-01',
+        to: '2027-09-01',
+        manual: false,
+      },
+    ];
+
+    it('manageSeasonSuccess reloads the season the ranking shows when it still exists', () => {
       const { actions$, effects } = setupStats({});
       const emitted: Action[] = [];
       effects.reloadClubRankingAfterSeasonChange$.subscribe((action) => emitted.push(action));
-      const seasons = [
-        { id: '2026-09-01', name: 'Automne 2026', from: '2026-09-01', to: null, manual: true },
-        { id: '2026-06-21', name: 'Été 2026', from: '2026-06-21', to: '2026-09-01', manual: false },
-      ];
 
-      actions$.next(manageSeasonSuccess({ seasons }));
+      actions$.next(manageSeasonSuccess({ seasons: SEASONS }));
+
+      expect(emitted).toEqual([loadClubRanking({ seasonId: '2026-09-01' })]);
+    });
+
+    it('manageSeasonSuccess falls back to the default season when the shown one is gone', () => {
+      const { actions$, effects } = setupStats({});
+      const emitted: Action[] = [];
+      effects.reloadClubRankingAfterSeasonChange$.subscribe((action) => emitted.push(action));
+
+      actions$.next(manageSeasonSuccess({ seasons: [SEASONS[0]] }));
+
+      expect(emitted).toEqual([loadClubRanking({ seasonId: undefined })]);
+    });
+
+    it('setSessionCountsInStats calls the service with the admin password and then succeeds', () => {
+      const trainingService = { setSessionCountsInStats: vi.fn(() => of({})) };
+      const { actions$, effects } = setupStats({}, trainingService);
+      const emitted: Action[] = [];
+      effects.setSessionCountsInStats$.subscribe((action) => emitted.push(action));
+
+      actions$.next(setSessionCountsInStats({ sessionCode: '123456', countsInStats: false }));
+
+      expect(trainingService.setSessionCountsInStats).toHaveBeenCalledWith(
+        '123456',
+        'secret',
+        false,
+      );
+      expect(emitted).toEqual([setSessionCountsInStatsSuccess()]);
+    });
+
+    it('setSessionCountsInStats fails with the value to go back to', () => {
+      const trainingService = {
+        setSessionCountsInStats: vi.fn(() =>
+          throwError(
+            () =>
+              new HttpErrorResponse({
+                status: 400,
+                error: { statusCode: 400, message: 'Indisponible.' },
+              }),
+          ),
+        ),
+      };
+      const { actions$, effects } = setupStats({}, trainingService);
+      const emitted: Action[] = [];
+      effects.setSessionCountsInStats$.subscribe((action) => emitted.push(action));
+
+      actions$.next(setSessionCountsInStats({ sessionCode: '123456', countsInStats: false }));
+
+      expect(emitted).toEqual([
+        setSessionCountsInStatsFailure({
+          sessionCode: '123456',
+          previous: true,
+          error: 'Indisponible.',
+        }),
+      ]);
+    });
+
+    it('a successful switch reloads the ranking on the same season', () => {
+      const { actions$, effects } = setupStats({});
+      const emitted: Action[] = [];
+      effects.reloadClubRankingAfterCountsInStatsChange$.subscribe((action) =>
+        emitted.push(action),
+      );
+
+      actions$.next(setSessionCountsInStatsSuccess());
 
       expect(emitted).toEqual([loadClubRanking({ seasonId: '2026-09-01' })]);
     });
@@ -532,7 +609,6 @@ describe('TrainingEffects', () => {
       const ranking = {
         seasons: [],
         seasonId: 'all',
-        automatic: true,
         sessionCount: 0,
         lastSessionDate: null,
         entries: [],
@@ -550,26 +626,29 @@ describe('TrainingEffects', () => {
 
     it('turns a season refusal into a failure carrying the server message', () => {
       const statsService = {
-        startManualSeason: vi.fn(() =>
+        createSeason: vi.fn(() =>
           throwError(
             () =>
               new HttpErrorResponse({
-                status: 409,
-                error: { statusCode: 409, message: 'Une saison commence déjà à cette date.' },
+                status: 400,
+                error: {
+                  statusCode: 400,
+                  message: 'La fin de la saison ne peut pas précéder son début.',
+                },
               }),
           ),
         ),
       };
       const { actions$, effects } = setupStats(statsService);
       const emitted: Action[] = [];
-      effects.startManualSeason$.subscribe((action) => emitted.push(action));
-      const input = { startsOn: '2026-09-01', endsOn: null, name: null };
+      effects.createSeason$.subscribe((action) => emitted.push(action));
+      const input = { name: 'Hiver', startsOn: '2026-12-20', endsOn: '2026-12-15' };
 
-      actions$.next(startManualSeason({ input }));
+      actions$.next(createSeason({ input }));
 
-      expect(statsService.startManualSeason).toHaveBeenCalledWith('CLUB-1', 'secret', input);
+      expect(statsService.createSeason).toHaveBeenCalledWith('CLUB-1', 'secret', input);
       expect(emitted).toEqual([
-        manageSeasonFailure({ error: 'Une saison commence déjà à cette date.' }),
+        manageSeasonFailure({ error: 'La fin de la saison ne peut pas précéder son début.' }),
       ]);
     });
 

@@ -151,6 +151,18 @@ export class TrainingService {
     );
   }
 
+  /** Includes or leaves out a session of every season's statistics. */
+  public setSessionCountsInStats(
+    sessionCode: string,
+    password: string,
+    countsInStats: boolean,
+  ): Observable<TrainingSessionSummaryDto> {
+    return this.http.post<TrainingSessionSummaryDto>(
+      `${this.apiBaseUrl}/trainings/sessions/${encodeURIComponent(sessionCode)}/counts-in-stats`,
+      { password, countsInStats },
+    );
+  }
+
   public getSessionPublic(sessionCode: string): Observable<TrainingSessionPublicDto> {
     return this.http.get<TrainingSessionPublicDto>(
       `${this.apiBaseUrl}/trainings/sessions/${sessionCode}`,

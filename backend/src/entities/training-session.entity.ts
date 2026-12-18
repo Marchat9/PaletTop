@@ -46,6 +46,10 @@ export class TrainingSession {
     })
     status!: TrainingSessionStatus;
 
+    /** False when the admin left this session out of every season's statistics. */
+    @Column({ name: 'counts_in_stats', default: true })
+    countsInStats!: boolean;
+
     @Column({ type: 'int' })
     playersPerTeam!: number;
 

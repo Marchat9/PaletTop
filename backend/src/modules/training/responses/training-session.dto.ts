@@ -138,6 +138,8 @@ export interface TrainingSessionSummaryDto {
     date: string;
     status: TrainingSessionStatus;
     participantsCount: number;
+    /** False when the admin left the session out of every season's statistics. */
+    countsInStats: boolean;
 }
 
 export function toTrainingSessionSummaryDto(session: TrainingSession): TrainingSessionSummaryDto {
@@ -147,5 +149,6 @@ export function toTrainingSessionSummaryDto(session: TrainingSession): TrainingS
         date: session.date.toISOString(),
         status: session.status,
         participantsCount: countDistinctParticipants(session.participants),
+        countsInStats: session.countsInStats,
     };
 }

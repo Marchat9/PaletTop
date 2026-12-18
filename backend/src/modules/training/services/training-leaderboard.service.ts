@@ -14,7 +14,7 @@ import { toParisDate } from '../utils/paris-date.utils';
 import { buildClubRanking, ClubRankingFigures } from '../utils/club-ranking.utils';
 import { HistoryMatch, HistoryTeam } from '../utils/history-match.types';
 import { rankTrainingPlayers } from '../utils/training-ranking.utils';
-import { ALL_SEASONS_ID, findSeason, isAutomatic, TrainingSeason } from '../utils/season.utils';
+import { ALL_SEASONS_ID, findSeason, TrainingSeason } from '../utils/season.utils';
 import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingSeasonsService } from './training-seasons.service';
 
@@ -84,7 +84,6 @@ export class TrainingLeaderboardService {
         return {
             seasons: seasons.map(toTrainingSeasonDto),
             seasonId: season?.id ?? ALL_SEASONS_ID,
-            automatic: isAutomatic(seasons),
             sessionCount,
             lastSessionDate,
             entries,

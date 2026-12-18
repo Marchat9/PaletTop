@@ -66,8 +66,10 @@ import {
   loadOwnStatsUnavailable,
   manageSeasonFailure,
   manageSeasonSuccess,
-  resumeAutomaticSeasons,
-  startManualSeason,
+  createSeason,
+  deleteSeason,
+  setSessionCountsInStats,
+  setSessionCountsInStatsFailure,
 } from './training.stats.actions';
 import { updateTrainingScoreFailure } from './training.match.actions';
 
@@ -617,6 +619,7 @@ describe('trainingReducer', () => {
             date: '2026-01-01T18:00:00.000Z',
             status: 'CLOSED' as const,
             participantsCount: 3,
+            countsInStats: true,
           },
         ],
         isLoading: false,
@@ -703,7 +706,6 @@ describe('trainingReducer', () => {
     const ranking = {
       seasons: [],
       seasonId: 'all',
-      automatic: true,
       sessionCount: 8,
       lastSessionDate: '2026-10-21',
       entries: [],
@@ -842,17 +844,54 @@ describe('trainingReducer', () => {
     it('tracks the season management call', () => {
       const loading = trainingReducer(
         initialTrainingState,
-        startManualSeason({ input: { startsOn: '2026-09-01', endsOn: null, name: null } }),
+        createSeason({ input: { name: 'Hiver', startsOn: '2026-12-01', endsOn: '2027-02-28' } }),
       );
       const failed = trainingReducer(loading, manageSeasonFailure({ error: 'Conflit' }));
       const done = trainingReducer(
-        trainingReducer(initialTrainingState, resumeAutomaticSeasons()),
+        trainingReducer(initialTrainingState, deleteSeason({ seasonId: 'u1' })),
         manageSeasonSuccess({ seasons: [] }),
       );
 
       expect(loading.manageSeason.isLoading).toBe(true);
       expect(failed.manageSeason).toEqual({ data: null, isLoading: false, error: 'Conflit' });
       expect(done.manageSeason).toEqual({ data: null, isLoading: false, error: null });
+    });
+
+    describe('switch counting a session in the stats', () => {
+      const withSessions = {
+        ...initialTrainingState,
+        sessions: {
+          data: [
+            { code: 'A', countsInStats: true },
+            { code: 'B', countsInStats: true },
+          ],
+          isLoading: false,
+          error: null,
+        },
+      } as unknown as typeof initialTrainingState;
+
+      it('flips the session at once', () => {
+        const next = trainingReducer(
+          withSessions,
+          setSessionCountsInStats({ sessionCode: 'A', countsInStats: false }),
+        );
+
+        expect(next.sessions.data?.map((session) => session.countsInStats)).toEqual([false, true]);
+      });
+
+      it('puts the previous value back when the request fails', () => {
+        const flipped = trainingReducer(
+          withSessions,
+          setSessionCountsInStats({ sessionCode: 'A', countsInStats: false }),
+        );
+
+        const next = trainingReducer(
+          flipped,
+          setSessionCountsInStatsFailure({ sessionCode: 'A', previous: true, error: 'x' }),
+        );
+
+        expect(next.sessions.data?.map((session) => session.countsInStats)).toEqual([true, true]);
+      });
     });
 
     it('forgets the stats when the training changes', () => {

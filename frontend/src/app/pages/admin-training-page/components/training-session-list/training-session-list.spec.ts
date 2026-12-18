@@ -11,6 +11,7 @@ const sessions = (count: number): TrainingSessionSummaryDto[] =>
     date: `2026-10-${`${index + 1}`.padStart(2, '0')}T18:00:00.000Z`,
     status: 'CLOSED' as const,
     participantsCount: 6,
+    countsInStats: true,
   })).reverse();
 
 function setup(list: TrainingSessionSummaryDto[]) {
@@ -61,6 +62,7 @@ describe('TrainingSessionList', () => {
       date: '2026-10-15T18:30:00.000Z',
       status: 'CLOSED',
       participantsCount: 6,
+      countsInStats: true,
     };
 
     it('montre le nom en titre et la date dessous quand la séance en a un', () => {

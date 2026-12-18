@@ -128,6 +128,29 @@ export class TrainingSessionsService {
         return sessions.map(toTrainingSessionSummaryDto);
     }
 
+    /**
+     * Includes or leaves out a session of every season's statistics. Its matches stay: only the
+     * rankings, badges and stats built from the sessions of a period ignore it.
+     */
+    async setCountsInStats(
+        sessionCode: string,
+        password: string,
+        countsInStats: boolean,
+    ): Promise<TrainingSessionSummaryDto> {
+        const session = await this.trainingSessionAuthService.findWithAdminAuth(
+            sessionCode,
+            password,
+        );
+        await this.trainingSessionRepo.setCountsInStats(session.id, countsInStats);
+        this.clubRankingCache.invalidate(session.training?.id);
+        this.logger.log({
+            event: 'session.counts_in_stats_changed',
+            message: 'Training session statistics inclusion changed',
+            countsInStats,
+        });
+        return toTrainingSessionSummaryDto({ ...session, countsInStats } as TrainingSession);
+    }
+
     async close(sessionCode: string, password: string): Promise<TrainingSessionAdminDto> {
         const session = await this.trainingSessionAuthService.findWithAdminAuth(
             sessionCode,

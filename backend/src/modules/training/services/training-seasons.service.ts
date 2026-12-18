@@ -1,21 +1,11 @@
-import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Training } from 'src/entities/training.entity';
 import { TrainingManualSeason } from 'src/entities/training-manual-season.entity';
 import { TrainingManualSeasonRepository } from '../repositories/training-manual-season.repository';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
 import { toTrainingSeasonDto, TrainingSeasonDto } from '../responses/training-season.dto';
-import { frenchDay, oneYearBefore, todayInParis } from '../utils/paris-date.utils';
-import {
-    addDays,
-    ALL_SEASONS_ID,
-    findSeason,
-    isAutomatic,
-    numberedSeasonName,
-    resolveSeasons,
-    SEASON_NUMBER_SUFFIX,
-    seasonNumber,
-    TrainingSeason,
-} from '../utils/season.utils';
+import { todayInParis } from '../utils/paris-date.utils';
+import { ALL_SEASONS_ID, findSeason, resolveSeasons, TrainingSeason } from '../utils/season.utils';
 import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingAuthService } from './training-auth.service';
 
@@ -30,13 +20,16 @@ export interface AdminResolvedSeason extends ResolvedSeason {
     training: Training;
 }
 
-export interface StartManualSeasonInput {
+/** A custom season as the admin writes it (`YYYY-MM-DD` dates, the end included). */
+export interface SeasonInput {
+    name: string;
     startsOn: string;
-    /** Inclusive end date, null when no end is planned. */
-    endsOn: string | null;
-    /** Null for the default name: the season it starts in, numbered. */
-    name: string | null;
+    endsOn: string;
 }
+
+const DATE_ID = /^\d{4}-\d{2}-\d{2}$/;
+const END_BEFORE_START = 'La fin de la saison ne peut pas précéder son début.';
+const UNKNOWN_SEASON = 'Saison introuvable.';
 
 @Injectable()
 export class TrainingSeasonsService {
@@ -51,7 +44,10 @@ export class TrainingSeasonsService {
 
     /**
      * Seasons of a training and the one asked for, none for `all`. When `seasonId` is absent: the
-     * season containing `defaultDay` if given, the newest otherwise. An unknown id is refused.
+     * automatic season containing `defaultDay` (today when absent). An id that is a date and
+     * matches no season is an old identifier (custom seasons used to be identified by their start):
+     * it finds the custom season starting that day, else the default season. Any other unknown id
+     * is refused.
      *
      * @param defaultDay Paris day (`YYYY-MM-DD`) whose season is the default
      */
@@ -64,18 +60,27 @@ export class TrainingSeasonsService {
         if (seasonId === ALL_SEASONS_ID) {
             return { seasons, season: null };
         }
+        const defaultSeason = findSeason(seasons, defaultDay ?? todayInParis());
         if (seasonId === undefined) {
-            return {
-                seasons,
-                season: defaultDay === undefined ? seasons[0] : findSeason(seasons, defaultDay),
-            };
+            return { seasons, season: defaultSeason };
         }
         const season = seasons.find((candidate) => candidate.id === seasonId);
-        if (!season) {
-            this.logger.warn(`Unknown season ${seasonId} for training ${training.code}`);
-            throw new BadRequestException('Saison introuvable.');
+        if (season) {
+            return { seasons, season };
         }
-        return { seasons, season };
+        if (DATE_ID.test(seasonId)) {
+            const legacy = seasons.find(
+                (candidate) => candidate.manual && candidate.from === seasonId,
+            );
+            return { seasons, season: legacy ?? defaultSeason };
+        }
+        this.logger.warn({
+            event: 'season.refused',
+            message: 'Season lookup refused: unknown season',
+            reason: 'unknown_season',
+            seasonId,
+        });
+        throw new BadRequestException(UNKNOWN_SEASON);
     }
 
     /** Same as `resolve`, once the admin password has been checked. */
@@ -88,113 +93,96 @@ export class TrainingSeasonsService {
         return { training, ...(await this.resolve(training, seasonId)) };
     }
 
-    /**
-     * Starts a manual season. It may start in the past (one year back at most, not in the future),
-     * but only after the latest manual one: the history is not rewritten. The manual season still
-     * running at its start ends the day before.
-     */
-    async startManualSeason(
+    /** Creates a custom season; it may overlap any other season. Returns every season. */
+    async createSeason(
         code: string,
         password: string,
-        input: StartManualSeasonInput,
+        input: SeasonInput,
     ): Promise<TrainingSeasonDto[]> {
         const training = await this.trainingAuthService.findWithAdminAuth(code, password);
-        const today = todayInParis();
-        if (input.startsOn > today) {
-            this.logger.warn(
-                `Manual season refused for training ${code}: start ${input.startsOn} is in the future`,
-            );
-            throw new BadRequestException('Une saison ne peut pas commencer dans le futur.');
-        }
-        const earliestStart = oneYearBefore(today);
-        if (input.startsOn < earliestStart) {
-            this.logger.warn(
-                `Manual season refused for training ${code}: start ${input.startsOn} before ${earliestStart}, more than one year back`,
-            );
-            throw new BadRequestException(
-                `Une saison ne peut pas commencer plus d'un an dans le passé : au plus tôt le ${frenchDay(earliestStart)}.`,
-            );
-        }
-        if (input.endsOn !== null && input.endsOn < input.startsOn) {
-            this.logger.warn(
-                `Manual season refused for training ${code}: end ${input.endsOn} before start ${input.startsOn}`,
-            );
-            throw new BadRequestException('La fin de la saison ne peut pas précéder son début.');
-        }
-
-        const manualSeasons = await this.manualSeasonsOf(training);
-        const latest = manualSeasons.at(-1);
-        if (latest && input.startsOn <= latest.startsOn) {
-            this.logger.warn(
-                `Manual season refused for training ${code}: start ${input.startsOn} not after the latest manual start ${latest.startsOn}`,
-            );
-            throw new ConflictException(
-                `Une nouvelle saison doit commencer après le ${frenchDay(latest.startsOn)}, début de la dernière saison manuelle.`,
-            );
-        }
-
-        const name =
-            input.name || this.defaultName(await this.seasonsOf(training, manualSeasons), input);
-        // The cut and the new season are written together: a failed insert must not leave the
-        // previous manual season ended with no successor.
-        const changes: TrainingManualSeason[] = [];
-        const cut = latest && (latest.endsOn === null || latest.endsOn >= input.startsOn);
-        if (cut) {
-            latest.endsOn = addDays(input.startsOn, -1);
-            changes.push(latest);
-        }
-        changes.push(
-            this.manualSeasonRepo.create({
-                training,
-                name,
-                startsOn: input.startsOn,
-                endsOn: input.endsOn,
-            }),
-        );
-        await this.manualSeasonRepo.saveAll(changes);
+        this.assertPeriod(input);
+        const season = this.manualSeasonRepo.create({ training, ...input });
+        await this.manualSeasonRepo.save(season);
         this.clubRankingCache.invalidate(training.id);
-        if (cut) {
-            this.logger.log(
-                `Manual season ${latest.name} of training ${code} now ends on ${latest.endsOn}`,
-            );
-        }
-        this.logger.log(`Manual season ${name} started on ${input.startsOn} for training ${code}`);
+        this.logger.log({
+            event: 'season.created',
+            message: 'Custom season created',
+            seasonId: season.id,
+            startsOn: input.startsOn,
+            endsOn: input.endsOn,
+        });
         return this.seasonDtosOf(training);
     }
 
-    /**
-     * Back to automatic seasons from today: the running manual season ends yesterday, or is
-     * deleted when it only started today.
-     */
-    async resumeAutomatic(code: string, password: string): Promise<TrainingSeasonDto[]> {
+    /** Changes the name and the dates of a custom season. Returns every season. */
+    async updateSeason(
+        code: string,
+        password: string,
+        seasonId: string,
+        input: SeasonInput,
+    ): Promise<TrainingSeasonDto[]> {
         const training = await this.trainingAuthService.findWithAdminAuth(code, password);
-        const manualSeasons = await this.manualSeasonsOf(training);
-        const seasons = await this.seasonsOf(training, manualSeasons);
-        const running = isAutomatic(seasons)
-            ? undefined
-            : manualSeasons.find((season) => season.startsOn === seasons[0].id);
-        if (!running) {
-            this.logger.warn(
-                `Back to automatic seasons refused for training ${code}: already automatic`,
-            );
-            throw new BadRequestException('Les saisons sont déjà automatiques.');
-        }
-
-        // Whichever branch, the seasons change (invalidated even if the write fails: harmless).
+        const season = await this.findCustomSeason(training, seasonId);
+        this.assertPeriod(input);
+        Object.assign(season, input);
+        await this.manualSeasonRepo.save(season);
         this.clubRankingCache.invalidate(training.id);
-        const today = todayInParis();
-        if (running.startsOn >= today) {
-            await this.manualSeasonRepo.remove(running);
-            this.logger.log(`Manual season ${running.name} of training ${code} deleted`);
-        } else {
-            running.endsOn = addDays(today, -1);
-            await this.manualSeasonRepo.save(running);
-            this.logger.log(
-                `Manual season ${running.name} of training ${code} now ends on ${running.endsOn}`,
-            );
-        }
-        this.logger.log(`Training ${code} back to automatic seasons`);
+        this.logger.log({
+            event: 'season.updated',
+            message: 'Custom season updated',
+            seasonId,
+            startsOn: input.startsOn,
+            endsOn: input.endsOn,
+        });
         return this.seasonDtosOf(training);
+    }
+
+    /** Deletes a custom season (sessions and matches are not touched). Returns every season. */
+    async deleteSeason(
+        code: string,
+        password: string,
+        seasonId: string,
+    ): Promise<TrainingSeasonDto[]> {
+        const training = await this.trainingAuthService.findWithAdminAuth(code, password);
+        const season = await this.findCustomSeason(training, seasonId);
+        await this.manualSeasonRepo.remove(season);
+        this.clubRankingCache.invalidate(training.id);
+        this.logger.log({
+            event: 'season.deleted',
+            message: 'Custom season deleted',
+            seasonId,
+        });
+        return this.seasonDtosOf(training);
+    }
+
+    private assertPeriod(input: SeasonInput): void {
+        if (input.endsOn < input.startsOn) {
+            this.logger.warn({
+                event: 'season.refused',
+                message: 'Season refused: end before start',
+                reason: 'end_before_start',
+                startsOn: input.startsOn,
+                endsOn: input.endsOn,
+            });
+            throw new BadRequestException(END_BEFORE_START);
+        }
+    }
+
+    private async findCustomSeason(
+        training: Training,
+        seasonId: string,
+    ): Promise<TrainingManualSeason> {
+        const season = await this.manualSeasonRepo.findById(seasonId, training.id);
+        if (!season) {
+            this.logger.warn({
+                event: 'season.refused',
+                message: 'Season refused: not found in this training',
+                reason: 'season_not_found',
+                seasonId,
+            });
+            throw new NotFoundException(UNKNOWN_SEASON);
+        }
+        return season;
     }
 
     private manualSeasonsOf(training: Training): Promise<TrainingManualSeason[]> {
@@ -212,17 +200,5 @@ export class TrainingSeasonsService {
     private async seasonDtosOf(training: Training): Promise<TrainingSeasonDto[]> {
         const seasons = await this.seasonsOf(training, await this.manualSeasonsOf(training));
         return seasons.map(toTrainingSeasonDto);
-    }
-
-    /**
-     * Name of the season the new one starts in, numbered after the seasons already named after it:
-     * `Saison 2026-2027 (2)`, then `(3)`.
-     */
-    private defaultName(seasons: TrainingSeason[], input: StartManualSeasonInput): string {
-        const base = findSeason(seasons, input.startsOn).name.replace(SEASON_NUMBER_SUFFIX, '');
-        const numbers = seasons
-            .map((season) => seasonNumber(season.name, base))
-            .filter((number) => number !== null);
-        return numberedSeasonName(base, Math.max(1, ...numbers) + 1);
     }
 }
