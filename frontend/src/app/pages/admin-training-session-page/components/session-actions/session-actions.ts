@@ -1,5 +1,14 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { Nullable } from 'src/app/models/nullable.model';
 import { Button } from 'src/app/shared/button/button';
 import { GuidedStep } from 'src/app/shared/guided-step/guided-step';
@@ -23,6 +32,14 @@ export const TEAMS_NOTE =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SessionActions {
+  constructor() {
+    // The highlighted block may sit below the fold on a phone: bring it into view once drawn.
+    effect(() => {
+      const target = this.closeTarget()?.nativeElement;
+      target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }
+
   public readonly step = input<Nullable<SessionGuidedStep>>(null);
   /** Players present in the session. */
   public readonly participantCount = input<number>(0);
@@ -48,6 +65,13 @@ export class SessionActions {
   public readonly adminIsParticipant = input<boolean>(false);
   /** No round generated yet, or the admin's match of this round is validated: nothing to play. */
   public readonly playMyMatchesDisabled = input<boolean>(false);
+  /**
+   * The admin came from « Terminer la séance » of the club page: the closing button is shown and
+   * highlighted whatever the step, with a message saying whether it can be pressed.
+   */
+  public readonly highlightClose = input<boolean>(false);
+
+  private readonly closeTarget = viewChild<ElementRef<HTMLElement>>('closeTarget');
 
   public readonly openCheckin = output<void>();
   public readonly generateRound = output<void>();
@@ -84,6 +108,23 @@ export class SessionActions {
     this.canGenerateRound()
       ? `Vous pouvez lancer le round ${this.nextRoundNumber()}, ou terminer la séance.`
       : 'Vous pouvez terminer la séance.',
+  );
+  /** Where the closing already is the main action, or the session is over: no second button. */
+  public readonly showCloseButton = computed(
+    () =>
+      this.step() !== 'done' && !(this.step() === 'finish' && !this.canGenerateRound()),
+  );
+  public readonly closeMessage = computed(() => {
+    if (this.step() === 'done') {
+      return 'Cette séance est déjà terminée.';
+    }
+    if (this.canCloseSession()) {
+      return 'Tous les matchs sont joués : vous pouvez terminer la séance.';
+    }
+    return 'Pas encore possible : il reste des matchs à jouer. Saisissez leur score (ou annulez le round), puis terminez la séance.';
+  });
+  public readonly closeMessageIcon = computed(() =>
+    this.step() === 'done' || this.canCloseSession() ? 'check_circle' : 'info',
   );
   public readonly footerHint = computed(() =>
     this.canCloseSession()

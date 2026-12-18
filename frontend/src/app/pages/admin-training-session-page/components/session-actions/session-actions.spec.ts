@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionGuidedStep } from 'src/app/utils/session-guided-step.util';
 import { SessionActions } from './session-actions';
 
@@ -256,6 +256,61 @@ describe('SessionActions', () => {
       });
 
       expect(find(host, 'Jouer mes matchs')?.disabled).toBe(true);
+    });
+  });
+
+  describe('highlighted closing', () => {
+    beforeEach(() => {
+      // jsdom has no scrollIntoView.
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        value: vi.fn(),
+        configurable: true,
+      });
+    });
+    afterEach(() => {
+      delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+
+    const highlighted = (step: SessionGuidedStep, inputs: Inputs = {}) =>
+      setup(step, { highlightClose: true, nextRoundNumber: 2, canGenerateRound: true, ...inputs });
+
+    it('draws nothing more unless the admin came for it', () => {
+      const { host } = setup('play', { nextRoundNumber: 2 });
+
+      expect(host.querySelector('.close-highlight')).toBeNull();
+    });
+
+    it('says the session can be closed once every match is played', () => {
+      const { host } = highlighted('finish', { canCloseSession: true });
+
+      expect(host.querySelector('.close-highlight')?.textContent).toContain(
+        'vous pouvez terminer la séance',
+      );
+      expect(find(host, 'Terminer la séance')?.disabled).toBe(false);
+    });
+
+    it('explains what is missing while matches are still to play', () => {
+      const { host } = highlighted('play', { canCloseSession: false });
+
+      expect(host.querySelector('.close-highlight')?.textContent).toContain('il reste des matchs');
+      expect(find(host, 'Terminer la séance')?.disabled).toBe(true);
+    });
+
+    it('emits the closing request from the highlighted button', () => {
+      const { fixture, host } = highlighted('play', { canCloseSession: true });
+      const closed = vi.fn();
+      fixture.componentInstance.closeSession.subscribe(closed);
+
+      click(host, 'Terminer la séance');
+
+      expect(closed).toHaveBeenCalledTimes(1);
+    });
+
+    it('only tells that a closed session is over', () => {
+      const { host } = highlighted('done');
+
+      expect(host.querySelector('.close-highlight')?.textContent).toContain('déjà terminée');
+      expect(has(host, 'Terminer la séance')).toBe(false);
     });
   });
 });
