@@ -7,6 +7,8 @@ import {
   clubRankingSeasonName,
 } from './training-ranking-pdf.util';
 
+const EXPORTED_AT = new Date('2026-11-05T10:00:00Z');
+
 function ranking(seasonId = '2026-09-01'): TrainingClubRankingDto {
   return {
     seasons: [
@@ -87,16 +89,19 @@ describe('buildClubRankingPdf', () => {
     expect(JSON.stringify(pdf.content)).not.toContain('"svg"');
   });
 
-  it('club ranking pdf header shows the club, the season and the date of the last session', () => {
-    const shown = texts(buildClubRankingPdf('Palet Club Vannetais', ranking()).content);
+  it('club ranking pdf header shows the club, the season and the export date', () => {
+    const shown = texts(
+      buildClubRankingPdf('Palet Club Vannetais', ranking(), EXPORTED_AT).content,
+    );
     expect(shown).toContain('Palet Club Vannetais');
     expect(shown).toContain('Classement du club · Saison 2026-2027');
-    expect(shown).toContain('21/10/2026');
+    expect(shown).toContain('EXPORTÉ LE');
+    expect(shown).toContain('05/11/2026');
   });
 
   it('highlights the period, the date and the session count (sessions with a validated match)', () => {
     const shown = texts(buildClubRankingPdf('Palet Club Vannetais', ranking()).content);
-    expect(shown).toEqual(expect.arrayContaining(['PÉRIODE', 'AU', 'SÉANCES']));
+    expect(shown).toEqual(expect.arrayContaining(['PÉRIODE', 'EXPORTÉ LE', 'SÉANCES']));
     expect(shown).toContain('du 01/09/2026 au 31/08/2027');
     expect(shown).toContain('8');
     expect(JSON.stringify(buildClubRankingPdf('X', ranking()).content)).not.toContain('→');
@@ -115,7 +120,7 @@ describe('buildClubRankingPdf', () => {
       lastSessionDate: null,
     });
     const shown = texts(pdf.content);
-    expect(shown).not.toContain('AU');
+    expect(shown).toContain('EXPORTÉ LE');
     expect(shown).not.toContain('SÉANCES');
   });
 
@@ -126,7 +131,7 @@ describe('buildClubRankingPdf', () => {
       lastSessionDate: null,
     });
     const shown = texts(pdf.content);
-    expect(shown).not.toContain('AU');
+    expect(shown).toContain('EXPORTÉ LE');
     expect(shown).not.toContain('SÉANCES');
   });
 

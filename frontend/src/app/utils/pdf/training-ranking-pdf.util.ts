@@ -1,6 +1,7 @@
 import type { Column, Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
 import { TrainingClubRankingDto } from 'src/app/store/training/training.models';
 import { toClubLeaderboard } from 'src/app/utils/leaderboard.util';
+import { parisDay } from 'src/app/utils/paris-date.util';
 import { seasonPeriodOf } from 'src/app/utils/training-season.util';
 import {
   buildPdfFooter,
@@ -69,16 +70,17 @@ function header(
   clubName: string,
   seasonName: string,
   period: string | null,
-  lastSessionDate: string | null,
+  exportedOn: string,
+  hasPlayedSession: boolean,
   sessionCount: number,
 ): Content[] {
   const facts: Column[] = [];
   if (period) {
     facts.push(fact('PÉRIODE', periodText(period)));
   }
-  // Both come from the sessions with a validated match: without a dated one, neither is shown.
-  if (lastSessionDate) {
-    facts.push(fact('AU', frenchDate(lastSessionDate)));
+  facts.push(fact('EXPORTÉ LE', frenchDate(exportedOn)));
+  // The count comes from the sessions with a validated match: without a dated one, it is left out.
+  if (hasPlayedSession) {
     facts.push(fact('SÉANCES', String(sessionCount)));
   }
   const content: Content[] = [
@@ -133,6 +135,7 @@ function rankingTable(ranking: TrainingClubRankingDto): Content {
 export function buildClubRankingPdf(
   clubName: string,
   ranking: TrainingClubRankingDto,
+  exportedAt: Date = new Date(),
 ): TDocumentDefinitions {
   const seasonName = clubRankingSeasonName(ranking);
   return {
@@ -147,7 +150,8 @@ export function buildClubRankingPdf(
         clubName,
         seasonName,
         seasonPeriodOf(ranking.seasons, ranking.seasonId),
-        ranking.lastSessionDate,
+        parisDay(exportedAt),
+        ranking.lastSessionDate !== null,
         ranking.sessionCount,
       ),
       {
