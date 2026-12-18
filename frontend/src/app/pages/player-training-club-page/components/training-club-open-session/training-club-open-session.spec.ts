@@ -8,6 +8,7 @@ const SESSION: TrainingClubViewSessionDto = {
   name: 'Tournoi du jeudi',
   date: '2026-12-17T18:30:00.000Z',
   status: 'OPEN',
+  participantsCount: 6,
   participated: true,
   participantCode: '4821',
   result: null,

@@ -19,6 +19,7 @@ import {
 } from 'rxjs';
 import { Nullable } from 'src/app/models/nullable.model';
 import {
+  loadedPastSessionCount,
   TrainingMemberStatsDto,
   TrainingRoundDto,
   TrainingSessionAdminDto,
@@ -53,6 +54,9 @@ import {
   disconnectTrainingAdministrator,
   forgetTrainingClubAccess,
   forgetTrainingParticipantCodes,
+  loadMoreTrainingClubSessions,
+  loadMoreTrainingClubSessionsFailure,
+  loadMoreTrainingClubSessionsSuccess,
   loadTrainingClubView,
   loadTrainingClubViewFailure,
   loadTrainingClubViewSuccess,
@@ -159,6 +163,7 @@ import {
   validateTrainingMatchSuccess,
 } from './training.match.actions';
 import {
+  loadClubMemberRanking,
   loadClubRanking,
   loadClubRankingFailure,
   loadClubRankingSuccess,
@@ -184,6 +189,7 @@ import {
   selectOwnStatsSeasonId,
   selectSavedTrainingClubAccess,
   selectCurrentTrainingSessionData,
+  selectTrainingClubView,
   selectTrainingParticipantCurrentMatch,
   selectTrainingRounds,
 } from './training.selectors';
@@ -296,12 +302,33 @@ export class TrainingEffects {
     ),
   );
 
+  loadMoreTrainingClubSessions$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(loadMoreTrainingClubSessions),
+      withLatestFrom(this.store.select(selectTrainingClubView)),
+      // The page asked for starts after the past sessions already in memory.
+      switchMap(([{ clubCode, memberCode }, loaded]) =>
+        this.trainingService
+          .getClubView(clubCode, memberCode, {
+            pastOffset: loaded ? loadedPastSessionCount(loaded) : 0,
+          })
+          .pipe(
+            withTimeoutAndOneRetry(),
+            map((view) => loadMoreTrainingClubSessionsSuccess({ clubCode, memberCode, view })),
+            catchError((error) =>
+              of(loadMoreTrainingClubSessionsFailure({ error: convertErrorToString(error) })),
+            ),
+          ),
+      ),
+    ),
+  );
+
   loadTrainingClubView$ = createEffect(() =>
     this.actions$.pipe(
       ofType(loadTrainingClubView),
       withLatestFrom(this.store.select(selectSavedTrainingClubAccess)),
-      switchMap(([{ clubCode, memberCode }, savedAccess]) =>
-        this.trainingService.getClubView(clubCode, memberCode).pipe(
+      switchMap(([{ clubCode, memberCode, sessionCode }, savedAccess]) =>
+        this.trainingService.getClubView(clubCode, memberCode, { sessionCode }).pipe(
           withTimeoutAndOneRetry(),
           switchMap((view) =>
             of(
@@ -851,6 +878,19 @@ export class TrainingEffects {
               of(loadClubRankingFailure({ error: convertErrorToString(error) })),
             ),
           ),
+      ),
+    ),
+  );
+
+  // The same ranking for a player, from their club and member codes.
+  loadClubMemberRanking$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(loadClubMemberRanking),
+      switchMap(({ clubCode, memberCode, seasonId }) =>
+        this.trainingStatsService.getClubMemberRanking(clubCode, memberCode, seasonId).pipe(
+          map((ranking) => loadClubRankingSuccess({ ranking })),
+          catchError((error) => of(loadClubRankingFailure({ error: convertErrorToString(error) }))),
+        ),
       ),
     ),
   );

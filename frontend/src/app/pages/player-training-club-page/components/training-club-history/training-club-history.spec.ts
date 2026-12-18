@@ -9,9 +9,10 @@ function session(overrides: Partial<TrainingClubViewSessionDto> = {}): TrainingC
     name: 'Tournoi du jeudi',
     date: '2026-12-17T18:30:00.000Z',
     status: 'CLOSED',
+    participantsCount: 8,
     participated: true,
     participantCode: '4821',
-    result: { played: 5, wins: 3, losses: 2 },
+    result: { played: 5, wins: 3, losses: 2, rank: 2, of: 8 },
     ...overrides,
   };
 }
@@ -35,7 +36,7 @@ describe('TrainingClubHistory', () => {
   });
 
   it('colours the result of a winning session', () => {
-    const { rows } = setup([session(), session({ result: { played: 5, wins: 2, losses: 3 } })]);
+    const { rows } = setup([session(), session({ result: { played: 5, wins: 2, losses: 3, rank: 5, of: 8 } })]);
 
     expect(rows[0].querySelector('.result')?.classList).toContain('positive');
     expect(rows[1].querySelector('.result')?.classList).not.toContain('positive');

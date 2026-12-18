@@ -8,6 +8,9 @@ import {
   forgetTrainingClubAccess,
   forgetTrainingParticipantCodes,
   loadTrainingClubView,
+  loadMoreTrainingClubSessions,
+  loadMoreTrainingClubSessionsFailure,
+  loadMoreTrainingClubSessionsSuccess,
   loadTrainingClubViewFailure,
   loadTrainingClubViewSuccess,
   loadTrainingParticipantCurrentMatchFailure,
@@ -55,6 +58,7 @@ import {
 } from './training.models';
 import { initialTrainingState, trainingReducer } from './training.reducer';
 import {
+  loadClubMemberRanking,
   loadClubRanking,
   loadClubRankingFailure,
   loadClubRankingSuccess,
@@ -906,12 +910,44 @@ describe('trainingReducer', () => {
     });
   });
 
+  describe('club member ranking', () => {
+    const shown = {
+      ...initialTrainingState,
+      clubRanking: {
+        data: { seasonId: 'a', entries: [] } as unknown as TrainingClubRankingDto,
+        isLoading: false,
+        error: null,
+      },
+    };
+
+    it('forgets the ranking in memory on a first load, which may be another club', () => {
+      const state = trainingReducer(
+        shown,
+        loadClubMemberRanking({ clubCode: 'PALET-LYON', memberCode: '6195' }),
+      );
+
+      expect(state.clubRanking).toEqual({ data: null, isLoading: true, error: null });
+    });
+
+    it('keeps the ranking on screen while another season loads', () => {
+      const state = trainingReducer(
+        shown,
+        loadClubMemberRanking({ clubCode: 'PALET-LYON', memberCode: '6195', seasonId: 'all' }),
+      );
+
+      expect(state.clubRanking.data).toBe(shown.clubRanking.data);
+      expect(state.clubRanking.isLoading).toBe(true);
+    });
+  });
+
   describe('club view', () => {
     const view: TrainingClubViewDto = {
       clubName: 'Palet Lyon',
       memberId: 'm1',
       memberName: 'Jean',
       sessions: [],
+      pastTotal: 0,
+      focusSession: null,
     };
 
     it('starts loading and clears the previous error', () => {
@@ -954,6 +990,88 @@ describe('trainingReducer', () => {
         clubCode: 'PALET-LYON',
         memberCode: '6195',
         loadedAt: 1000,
+      });
+    });
+
+    describe('next page of past sessions', () => {
+      const line = (code: string): TrainingClubViewDto['sessions'][number] => ({
+        code,
+        name: null,
+        date: '2026-12-01T18:00:00.000Z',
+        status: 'CLOSED',
+        participantsCount: 4,
+        participated: false,
+        participantCode: null,
+        result: null,
+      });
+      const first: TrainingClubViewDto = {
+        ...view,
+        sessions: [line('A'), line('B')],
+        pastTotal: 4,
+      };
+      const loaded = trainingReducer(
+        initialTrainingState,
+        loadTrainingClubViewSuccess({
+          clubCode: 'PALET-LYON',
+          memberCode: '6195',
+          view: first,
+          loadedAt: 1,
+        }),
+      );
+
+      it('flags the loading and clears the previous error', () => {
+        const failed = trainingReducer(loaded, loadMoreTrainingClubSessionsFailure({ error: 'x' }));
+
+        const state = trainingReducer(
+          failed,
+          loadMoreTrainingClubSessions({ clubCode: 'PALET-LYON', memberCode: '6195' }),
+        );
+
+        expect(state.clubViewMoreLoading).toBe(true);
+        expect(state.clubViewMoreError).toBeNull();
+      });
+
+      it('appends the page, skips a session already loaded and updates the total', () => {
+        const state = trainingReducer(
+          loaded,
+          loadMoreTrainingClubSessionsSuccess({
+            clubCode: 'PALET-LYON',
+            memberCode: '6195',
+            view: { ...view, sessions: [line('B'), line('C')], pastTotal: 5 },
+          }),
+        );
+
+        expect(state.clubView.data?.sessions.map((session) => session.code)).toEqual([
+          'A',
+          'B',
+          'C',
+        ]);
+        expect(state.clubView.data?.pastTotal).toBe(5);
+        expect(state.clubViewMoreLoading).toBe(false);
+      });
+
+      it('drops a page that belongs to another sign-in', () => {
+        const state = trainingReducer(
+          loaded,
+          loadMoreTrainingClubSessionsSuccess({
+            clubCode: 'PALET-LYON',
+            memberCode: '0001',
+            view: { ...view, sessions: [line('C')], pastTotal: 5 },
+          }),
+        );
+
+        expect(state.clubView.data).toBe(first);
+      });
+
+      it('keeps the list and records the error on failure', () => {
+        const state = trainingReducer(
+          loaded,
+          loadMoreTrainingClubSessionsFailure({ error: 'boom' }),
+        );
+
+        expect(state.clubView.data).toBe(first);
+        expect(state.clubViewMoreError).toBe('boom');
+        expect(state.clubViewMoreLoading).toBe(false);
       });
     });
 

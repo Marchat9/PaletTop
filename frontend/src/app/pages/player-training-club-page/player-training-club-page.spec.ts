@@ -25,6 +25,7 @@ function session(overrides: Partial<TrainingClubViewSessionDto>): TrainingClubVi
     name: null,
     date: '2026-12-17T18:30:00.000Z',
     status: 'OPEN',
+    participantsCount: 6,
     participated: true,
     participantCode: '4821',
     result: null,
@@ -43,7 +44,7 @@ const VIEW: TrainingClubViewDto = {
       code: '333333',
       name: 'Séance de rentrée',
       status: 'CLOSED',
-      result: { played: 5, wins: 3, losses: 2 },
+      result: { played: 5, wins: 3, losses: 2, rank: 2, of: 8 },
     }),
     session({
       code: '444444',
@@ -53,6 +54,8 @@ const VIEW: TrainingClubViewDto = {
       participantCode: null,
     }),
   ],
+  pastTotal: 2,
+  focusSession: null,
 };
 
 function setup(

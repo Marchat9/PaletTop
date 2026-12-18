@@ -1,5 +1,6 @@
 import { selectTrainingParticipantAwaitingResync } from 'src/app/store/training/training.selectors';
 import { isClubViewOf, isSessionFinished } from 'src/app/store/training/training.models';
+import { findClubViewSession } from 'src/app/utils/club-view.util';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -210,7 +211,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
     if (!sessionCode || this.clubViewLoading()) {
       return null;
     }
-    const session = this.clubView()?.sessions.find((candidate) => candidate.code === sessionCode);
+    const session = findClubViewSession(this.clubView(), sessionCode);
     return session?.participated ? session.participantCode : null;
   });
 
@@ -497,7 +498,8 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
       // Gives the player's code in this session: the rest of the page loads from it. The view
       // the club page has just loaded is enough, which spares the per-IP request quota.
       if (!this.canReuseClubView(clubCode, memberCode, sessionCode)) {
-        this.store.dispatch(loadTrainingClubView({ clubCode, memberCode }));
+        // The session is asked for by its code: an old one may not be on the first page.
+        this.store.dispatch(loadTrainingClubView({ clubCode, memberCode, sessionCode }));
       }
     });
 
@@ -522,7 +524,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
     ) {
       return false;
     }
-    const session = this.clubView()?.sessions.find((candidate) => candidate.code === sessionCode);
+    const session = findClubViewSession(this.clubView(), sessionCode);
     return !!session?.participated && !!session.participantCode;
   }
 

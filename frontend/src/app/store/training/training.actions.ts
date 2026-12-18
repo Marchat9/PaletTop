@@ -41,9 +41,10 @@ export const forgetTrainingParticipantCodes = createAction(
 // -------------------------------------------------------
 
 // ----------- Load the club view of a member -----------
+/** `sessionCode`: a session the view must carry even when it is not on the first page. */
 export const loadTrainingClubView = createAction(
   '[Training] Load Training Club View',
-  props<{ clubCode: string; memberCode: string }>(),
+  props<{ clubCode: string; memberCode: string; sessionCode?: string }>(),
 );
 export const loadTrainingClubViewSuccess = createAction(
   '[Training] Load Training Club View Success',
@@ -53,6 +54,19 @@ export const loadTrainingClubViewSuccess = createAction(
 export const loadTrainingClubViewFailure = createAction(
   '[Training] Load Training Club View Failure',
   props<{ error: string; status?: number | null }>(),
+);
+// Next page of the past sessions of the club view in memory.
+export const loadMoreTrainingClubSessions = createAction(
+  '[Training] Load More Training Club Sessions',
+  props<{ clubCode: string; memberCode: string }>(),
+);
+export const loadMoreTrainingClubSessionsSuccess = createAction(
+  '[Training] Load More Training Club Sessions Success',
+  props<{ clubCode: string; memberCode: string; view: TrainingClubViewDto }>(),
+);
+export const loadMoreTrainingClubSessionsFailure = createAction(
+  '[Training] Load More Training Club Sessions Failure',
+  props<{ error: string }>(),
 );
 // The saved club and member codes were refused by the server: they must no longer be offered.
 export const forgetTrainingClubAccess = createAction('[Training] Forget Training Club Access');
