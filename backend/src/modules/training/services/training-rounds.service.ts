@@ -252,7 +252,12 @@ export class TrainingRoundsService {
 
         const round = await this.trainingRoundRepo.findLatestBySession(session.id);
         if (!round) {
-            this.logger.warn(`Round cancellation refused in session ${sessionCode}: no round`);
+            // Who, from where and in which session: the request context adds ip, role and code.
+            this.logger.warn({
+                event: 'round.cancel_refused',
+                message: 'Round cancellation refused: no round yet',
+                reason: 'no_round',
+            });
             throw new BadRequestException("Aucun round n'a encore été généré dans cette séance.");
         }
 
@@ -260,9 +265,13 @@ export class TrainingRoundsService {
             (match) => !match.isBye && match.status !== MatchStatus.PENDING,
         );
         if (startedMatches.length > 0 && !confirmLoseScores) {
-            this.logger.warn(
-                `Round ${round.roundNumber} cancellation refused in session ${sessionCode}: ${startedMatches.length} match(es) begun, not confirmed`,
-            );
+            this.logger.warn({
+                event: 'round.cancel_refused',
+                message: 'Round cancellation refused: scores would be lost, not confirmed',
+                reason: 'scores_not_confirmed',
+                roundNumber: round.roundNumber,
+                lostMatches: startedMatches.length,
+            });
             throw new BadRequestException(
                 `${startedMatches.length} match(s) du round ${round.roundNumber} ont commencé : leurs scores seraient perdus. Confirmez pour annuler quand même.`,
             );
@@ -289,9 +298,13 @@ export class TrainingRoundsService {
         }
         await this.trainingSessionRepo.touchLastActivity(session.id);
 
-        this.logger.log(
-            `Round ${round.roundNumber} cancelled in session ${sessionCode} (${startedMatches.length} begun match(es) dropped)`,
-        );
+        this.logger.log({
+            event: 'round.cancelled',
+            message: 'Training round cancelled',
+            roundNumber: round.roundNumber,
+            lostMatches: startedMatches.length,
+            reopenedRound: previousRound?.roundNumber ?? null,
+        });
 
         const cancelled: TrainingRoundCancelledDto = {
             roundNumber: round.roundNumber,

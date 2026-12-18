@@ -367,15 +367,27 @@ export class SessionService {
             (match) => !match.isBye && match.status !== MatchStatus.PENDING,
         ).length;
         if (beganCount > 0 && !confirmLoseScores) {
+            this.logger.warn({
+                event: 'round.cancel_refused',
+                message: 'Round cancellation refused: scores would be lost, not confirmed',
+                reason: 'scores_not_confirmed',
+                roundNumber: lastSession.sessionNumber,
+                lostMatches: beganCount,
+            });
             throw new BadRequestException(
                 `${beganCount} match(s) du round ${lastSession.sessionNumber} ont commencé : leurs scores seraient perdus. Confirmez pour annuler quand même.`,
             );
         }
 
         const reopened = await this.writeSessionCancellation(lastSession, previousSession);
-        this.logger.log(
-            `Tournament ${tournament.code}: round ${lastSession.sessionNumber} cancelled (${beganCount} begun match(es) lost), round ${reopened.sessionNumber} reopened`,
-        );
+        // Who, from where and in which tournament: the request context adds ip, role and code.
+        this.logger.log({
+            event: 'round.cancelled',
+            message: 'Tournament round cancelled',
+            roundNumber: lastSession.sessionNumber,
+            lostMatches: beganCount,
+            reopenedRound: reopened.sessionNumber,
+        });
 
         // ======= Common steps (after commit) =======
         const strategy = this.strategyFactory.create(tournament.configuration.competitionMode);
