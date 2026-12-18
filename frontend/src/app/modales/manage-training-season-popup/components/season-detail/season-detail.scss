@@ -75,7 +75,7 @@
     flex: 0 1 auto;
     min-height: 0;
     margin: 0;
-    padding: 0 0.2rem 0 0;
+    padding: 0 0.9rem 0 0;
     overflow-y: auto;
     list-style: none;
 
@@ -149,17 +149,68 @@
     }
   }
 
+  // Wide screen: « Supprimer » is next to the title and the notice under the list; they move
+  // (see the narrow screen below) to save room.
+  .name-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+
+    .delete-button {
+      display: none;
+    }
+  }
+
+  .list-notice {
+    display: none;
+    flex: none;
+  }
+
   // A short screen: the list keeps room for a few sessions, the detail scrolls around it.
   @media (height < 700px) {
     .sessions {
       flex-shrink: 0;
       min-height: 9rem;
-      max-height: 9rem;
     }
   }
 
   @media (width < 768px) {
+    // Narrow screen: the name field already says which season it is, « Supprimer » shrinks to an
+    // icon in the label row, the notice goes to the end of the list, and everything is tighter.
+    gap: 0.5rem;
+
+    .desktop-only {
+      display: none;
+    }
+
+    .detail-header.editable {
+      display: none;
+    }
+
+    .name-label .delete-button {
+      display: block;
+
+      ::ng-deep .button {
+        padding: 0.4rem 0.55rem;
+
+        .text {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+      }
+    }
+
+    .list-notice {
+      display: block;
+    }
+
     .fields {
+      gap: 0.35rem 0.6rem;
+
       grid-template-columns: repeat(2, minmax(0, 1fr));
 
       > .field-group:first-child {

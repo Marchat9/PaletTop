@@ -90,19 +90,17 @@
       grid-template-rows: none;
 
       .list-pane {
-        padding-right: 0;
-        border-right: 0;
-      }
-
-      .list-pane {
         flex: 1;
+        // Room between the content and the scrollbar.
+        padding-right: 0.9rem;
+        border-right: 0;
       }
 
       .detail-pane {
         display: none;
         flex: 1;
         overflow-y: auto;
-        padding-right: 0.6rem;
+        padding-right: 0.9rem;
       }
     }
 

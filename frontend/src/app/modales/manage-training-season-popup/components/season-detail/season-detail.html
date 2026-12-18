@@ -1,9 +1,9 @@
 <div class="season-detail">
-  <div class="detail-header">
+  <div class="detail-header" [class.editable]="!readOnly()">
     <h3 class="detail-title">{{ title() }}</h3>
     @if (canDelete()) {
       <app-button
-        class="delete-button"
+        class="delete-button desktop-only"
         title="Supprimer"
         icon="delete"
         variant="error"
@@ -18,7 +18,19 @@
   } @else {
     <div class="fields">
       <div class="field-group">
-        <label class="field-label" for="season-name">Nom</label>
+        <div class="name-label">
+          <label class="field-label" for="season-name">Nom</label>
+          @if (canDelete()) {
+            <app-button
+              class="delete-button compact"
+              title="Supprimer"
+              icon="delete"
+              variant="error"
+              [disabled]="loading()"
+              (clicked)="deleteRequested.emit()"
+            />
+          }
+        </div>
         <app-input-text
           id="season-name"
           icon="label"
@@ -76,10 +88,16 @@
             />
           </li>
         }
+        <li class="list-notice">
+          <app-inline-notice>
+            Une séance décochée ne compte dans aucune saison (classement, badges, stats des
+            joueurs). Ses matchs restent consultables.
+          </app-inline-notice>
+        </li>
       </ul>
     }
 
-    <app-inline-notice>
+    <app-inline-notice class="desktop-only">
       Une séance décochée ne compte dans aucune saison (classement, badges, stats des joueurs). Ses
       matchs restent consultables.
     </app-inline-notice>
