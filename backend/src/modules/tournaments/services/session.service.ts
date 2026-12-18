@@ -51,6 +51,15 @@ export interface StartRequest extends StartChoice {
     expectedTeamCount?: number;
 }
 
+/** What a refusal log may carry next to its reason. */
+interface RefusalFields {
+    status?: string;
+    teams?: number;
+    expectedTeams?: number;
+    roundNumber?: number;
+    lostMatches?: number;
+}
+
 @Injectable()
 export class SessionService {
     private readonly logger = new Logger(SessionService.name);
@@ -84,22 +93,26 @@ export class SessionService {
         });
         const { competitionMode, expectedTeamCount, ...choice } = request;
         if (competitionMode && competitionMode !== tournament.configuration.competitionMode) {
+            this.logRefusal('tournament.start_refused', 'competition_mode_changed');
             throw new BadRequestException(
                 `Le tournoi n'est pas en mode ${competitionMode}, relancez la vérification.`,
             );
         }
 
         if (tournament.status !== TournamentStatus.DRAFT) {
+            this.logRefusal('tournament.start_refused', 'not_draft', { status: tournament.status });
             throw new BadRequestException('Le tournoi doit être en mode brouillon pour démarrer.');
         }
         if (!tournament.teams.length) {
+            this.logRefusal('tournament.start_refused', 'no_team');
             throw new BadRequestException('Aucune équipe inscrite au tournoi.');
         }
         // Checked before any write: the admin confirmed a plan computed for another team count.
         if (expectedTeamCount !== undefined && expectedTeamCount !== tournament.teams.length) {
-            this.logger.warn(
-                `Start of ${tournament.code} refused: ${tournament.teams.length} teams, ${expectedTeamCount} expected`,
-            );
+            this.logRefusal('tournament.start_refused', 'team_count_changed', {
+                teams: tournament.teams.length,
+                expectedTeams: expectedTeamCount,
+            });
             throw new ConflictException("Le nombre d'équipes a changé, relancez la vérification.");
         }
 
@@ -217,6 +230,9 @@ export class SessionService {
         });
 
         if (tournament.status !== TournamentStatus.ACTIVE) {
+            this.logRefusal('round.generate_refused', 'tournament_not_active', {
+                status: tournament.status,
+            });
             throw new BadRequestException(
                 `Impossible de générer le prochain round pour un tournoi en statut "${tournament.status}".`,
             );
@@ -232,6 +248,7 @@ export class SessionService {
 
         // Strategy step: Check if next session could be started.
         if (!currentSession || !strategy.canStartNextSession(currentSession)) {
+            this.logRefusal('round.generate_refused', 'round_not_finished');
             throw new BadRequestException(
                 'Tous les matchs du round en cours doivent être validés avant de lancer le suivant.',
             );
@@ -239,6 +256,7 @@ export class SessionService {
         // Phase limits (rounds count, final reached) were only enforced by the UI buttons.
         const statusBeforeNext = await this.computePhaseStatus(strategy, tournament);
         if (!statusBeforeNext.canGenerateNewSession) {
+            this.logRefusal('round.generate_refused', 'no_round_left');
             throw new BadRequestException(
                 "Aucun round supplémentaire n'est prévu : le tournoi peut être clôturé.",
             );
@@ -347,6 +365,9 @@ export class SessionService {
             withSessions: true,
         });
         if (tournament.status !== TournamentStatus.ACTIVE) {
+            this.logRefusal('round.cancel_refused', 'tournament_not_active', {
+                status: tournament.status,
+            });
             throw new BadRequestException(
                 `Impossible d'annuler un round pour un tournoi en statut "${tournament.status}".`,
             );
@@ -358,6 +379,7 @@ export class SessionService {
         const lastSession = sessions[sessions.length - 1];
         const previousSession = sessions[sessions.length - 2];
         if (!lastSession || !previousSession) {
+            this.logRefusal('round.cancel_refused', 'first_round');
             throw new BadRequestException(
                 "Le premier round ne peut pas être annulé : il n'y a aucun round avant lui.",
             );
@@ -367,10 +389,7 @@ export class SessionService {
             (match) => !match.isBye && match.status !== MatchStatus.PENDING,
         ).length;
         if (beganCount > 0 && !confirmLoseScores) {
-            this.logger.warn({
-                event: 'round.cancel_refused',
-                message: 'Round cancellation refused: scores would be lost, not confirmed',
-                reason: 'scores_not_confirmed',
+            this.logRefusal('round.cancel_refused', 'scores_not_confirmed', {
                 roundNumber: lastSession.sessionNumber,
                 lostMatches: beganCount,
             });
@@ -447,12 +466,16 @@ export class SessionService {
 
         // Strategy step: Check if tournament could be completed.
         if (!openSession || !strategy.canCompleteTournament(tournament)) {
+            this.logRefusal('tournament.complete_refused', 'not_in_progress', {
+                status: tournament.status,
+            });
             throw new BadRequestException(
                 `Le tournoi et un round doivent être en cours pour clôturer le tournoi. Statut actuel : "${tournament.status}".`,
             );
         }
         const statusBeforeCompletion = await this.computePhaseStatus(strategy, tournament);
         if (!statusBeforeCompletion.canFinishTournament) {
+            this.logRefusal('tournament.complete_refused', 'phases_not_played');
             throw new BadRequestException(
                 "Le tournoi ne peut pas encore être clôturé : toutes ses phases n'ont pas été jouées.",
             );
@@ -529,6 +552,11 @@ export class SessionService {
         );
 
         return { closedSession, completedTournament };
+    }
+
+    /** A business refusal, written before the exception: the request context adds who and where. */
+    private logRefusal(event: string, reason: string, fields: RefusalFields = {}): void {
+        this.logger.warn({ event, message: `${event}: ${reason}`, reason, ...fields });
     }
 
     async getSessions(tournamentCode: string): Promise<SessionResponseDto[]> {
