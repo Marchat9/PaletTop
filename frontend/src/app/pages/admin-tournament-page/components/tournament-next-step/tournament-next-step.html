@@ -117,6 +117,16 @@
           />
         }
       </div>
+      @if (canCancelRound()) {
+        <app-button
+          others
+          [title]="cancelRoundLabel()"
+          icon="undo"
+          variant="error"
+          [loading]="cancelLoading()"
+          (clicked)="cancelRound.emit()"
+        />
+      }
       <app-button
         others
         [title]="settingsLabel()"
@@ -159,6 +169,16 @@
           (clicked)="finishTournament.emit()"
         />
       </div>
+      @if (canCancelRound()) {
+        <app-button
+          others
+          [title]="cancelRoundLabel()"
+          icon="undo"
+          variant="error"
+          [loading]="cancelLoading()"
+          (clicked)="cancelRound.emit()"
+        />
+      }
       <app-button
         others
         [title]="settingsLabel()"

@@ -252,6 +252,10 @@ export const selectGenerateTrainingRoundError = createSelector(
   selectTrainingState,
   (state) => state.requestStatus.generateRound.error,
 );
+export const selectCancelTrainingRoundLoading = createSelector(
+  selectTrainingState,
+  (state) => state.requestStatus.cancelRound.isLoading,
+);
 
 // ---------- Matches / score ----------
 export const selectStartTrainingMatchLoading = createSelector(

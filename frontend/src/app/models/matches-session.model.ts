@@ -23,6 +23,14 @@ export interface MatchesSessionDto {
   matches: SessionMatchDto[];
 }
 
+/** Sent when the admin cancels the latest round: clients drop it and show the one before. */
+export interface SessionCancelledDto {
+  /** Number of the round that was deleted. */
+  sessionNumber: number;
+  /** The round reopened in its place. */
+  previousSession: MatchesSessionDto;
+}
+
 export enum SessionStatus {
   OPEN = 'OPEN',
   CLOSED = 'CLOSED',

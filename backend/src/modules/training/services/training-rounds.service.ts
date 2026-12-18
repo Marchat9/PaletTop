@@ -19,11 +19,16 @@ import {
 } from '../domain/matchmaking/matchmaking.types';
 import { TrainingRoundRepository } from '../repositories/training-round.repository';
 import { TrainingSessionRepository } from '../repositories/training-session.repository';
-import { TrainingRoundDto, toTrainingRoundDto } from '../responses/training-round.dto';
+import {
+    TrainingRoundCancelledDto,
+    TrainingRoundDto,
+    toTrainingRoundDto,
+} from '../responses/training-round.dto';
 import { assertSessionOpen } from '../utils/session-guard.utils';
 import { activeMembers } from '../utils/team-member.utils';
 import { AppSettingKey } from 'src/enum/app-setting.enum';
 import { AppSettingsService } from 'src/modules/app-settings/app-settings.service';
+import { TrainingClubRankingCache } from './training-club-ranking-cache.service';
 import { TrainingLeaderboardService } from './training-leaderboard.service';
 import { TrainingSessionAuthService } from './training-session-auth.service';
 import { TrainingRealtimeGateway } from '../training-realtime.gateway';
@@ -42,6 +47,7 @@ export class TrainingRoundsService {
         @Inject(MATCHMAKING_PORT) private readonly matchmaking: MatchmakingPort,
         @InjectDataSource() private readonly dataSource: DataSource,
         private readonly appSettingsService: AppSettingsService,
+        private readonly clubRankingCache: TrainingClubRankingCache,
     ) {}
 
     async generateNextRound(sessionCode: string, password: string): Promise<TrainingRoundDto> {
@@ -225,6 +231,112 @@ export class TrainingRoundsService {
         const roundDto = toTrainingRoundDto({ ...savedRound, matches: matchRows });
         this.trainingRealtimeGateway.emitRoundGenerated(sessionCode, roundDto);
         return roundDto;
+    }
+
+    /**
+     * Cancels the latest round, as if it had never been generated: its matches and ephemeral teams
+     * go with it, the round before becomes the current one again. Scores already entered in it are
+     * lost, hence the explicit confirmation. The pairings never depend on the scores, and the rest
+     * and partner history is read from the rounds in the database, so nothing else needs undoing.
+     */
+    async cancelLastRound(
+        sessionCode: string,
+        password: string,
+        confirmLoseScores: boolean,
+    ): Promise<TrainingRoundCancelledDto> {
+        const session = await this.trainingSessionAuthService.findWithAdminAuth(
+            sessionCode,
+            password,
+        );
+        assertSessionOpen(session, this.logger, 'Round cancellation');
+
+        const round = await this.trainingRoundRepo.findLatestBySession(session.id);
+        if (!round) {
+            // Who, from where and in which session: the request context adds ip, role and code.
+            this.logger.warn({
+                event: 'round.cancel_refused',
+                message: 'Round cancellation refused: no round yet',
+                reason: 'no_round',
+            });
+            throw new BadRequestException("Aucun round n'a encore été généré dans cette séance.");
+        }
+
+        const startedMatches = round.matches.filter(
+            (match) => !match.isBye && match.status !== MatchStatus.PENDING,
+        );
+        if (startedMatches.length > 0 && !confirmLoseScores) {
+            this.logger.warn({
+                event: 'round.cancel_refused',
+                message: 'Round cancellation refused: scores would be lost, not confirmed',
+                reason: 'scores_not_confirmed',
+                roundNumber: round.roundNumber,
+                lostMatches: startedMatches.length,
+            });
+            throw new BadRequestException(
+                `${startedMatches.length} match(s) du round ${round.roundNumber} ont commencé : leurs scores seraient perdus. Confirmez pour annuler quand même.`,
+            );
+        }
+
+        const previousRound =
+            round.roundNumber > 1
+                ? await this.trainingRoundRepo.findBySessionAndNumber(
+                      session.id,
+                      round.roundNumber - 1,
+                  )
+                : null;
+
+        // Matches and ephemeral teams go with the round (ON DELETE CASCADE).
+        await this.dataSource.transaction(async (manager) => {
+            const roundRepo = manager.getRepository(TrainingRound);
+            await roundRepo.delete(round.id);
+            if (previousRound) {
+                await roundRepo.update(previousRound.id, { status: TrainingRoundStatus.OPEN });
+            }
+        });
+        if (previousRound) {
+            previousRound.status = TrainingRoundStatus.OPEN;
+        }
+        await this.trainingSessionRepo.touchLastActivity(session.id);
+
+        this.logger.log({
+            event: 'round.cancelled',
+            message: 'Training round cancelled',
+            roundNumber: round.roundNumber,
+            lostMatches: startedMatches.length,
+            reopenedRound: previousRound?.roundNumber ?? null,
+        });
+
+        const cancelled: TrainingRoundCancelledDto = {
+            roundNumber: round.roundNumber,
+            cancelledMatchIds: round.matches.map((match) => match.id),
+            previousRound: previousRound ? toTrainingRoundDto(previousRound) : null,
+        };
+        this.trainingRealtimeGateway.emitRoundCancelled(sessionCode, cancelled);
+
+        // Validated matches took points to the leaderboards: the club ranking is cached on the
+        // server, so it is invalidated before being recomputed, not just rebroadcast.
+        if (round.matches.some((match) => match.status === MatchStatus.VALIDATED)) {
+            this.clubRankingCache.invalidate(session.training?.id);
+            await this.broadcastLeaderboards(session.id, sessionCode);
+        }
+        return cancelled;
+    }
+
+    /** The cancellation is already committed: a failure here is logged, never reported. */
+    private async broadcastLeaderboards(sessionId: string, sessionCode: string): Promise<void> {
+        try {
+            const leaderboard =
+                await this.trainingLeaderboardService.getLeaderboardBySessionId(sessionId);
+            this.trainingRealtimeGateway.emitLeaderboardUpdated(sessionCode, leaderboard);
+            const clubLeaderboard =
+                await this.trainingLeaderboardService.getClubLeaderboard(sessionCode);
+            this.trainingRealtimeGateway.emitClubLeaderboardUpdated(sessionCode, clubLeaderboard);
+        } catch (error: unknown) {
+            this.logger.error(
+                `Leaderboard broadcast failed after a round cancellation (session ${sessionCode})`,
+                error,
+            );
+        }
     }
 
     async getRound(sessionCode: string, roundNumber: number): Promise<TrainingRoundDto> {

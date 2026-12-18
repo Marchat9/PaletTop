@@ -440,3 +440,148 @@ describe('SessionService.nextSession', () => {
         expect(rankingService.scheduleRankingUpdate).toHaveBeenCalledWith('CODE');
     });
 });
+
+describe('SessionService.cancelLastSession', () => {
+    function match(id: string, status: MatchStatus, isBye = false) {
+        return {
+            id,
+            status,
+            isBye,
+            teamA: { code: `A${id}` },
+            teamB: isBye ? null : { code: `B${id}` },
+        };
+    }
+
+    function setupCancel(
+        lastSessionMatches: ReturnType<typeof match>[],
+        options: { status?: TournamentStatus; sessionCount?: number } = {},
+    ) {
+        const sessionCount = options.sessionCount ?? 2;
+        const sessions = Array.from({ length: sessionCount }, (_, index) => ({
+            id: `S${index + 1}`,
+            sessionNumber: index + 1,
+            status:
+                index === sessionCount - 1
+                    ? MatchesSessionStatus.OPEN
+                    : MatchesSessionStatus.CLOSED,
+            matches: index === sessionCount - 1 ? lastSessionMatches : [],
+        }));
+        const tournament = {
+            id: 'T1',
+            code: 'CODE',
+            status: options.status ?? TournamentStatus.ACTIVE,
+            teams: [],
+            matchsSessions: sessions,
+            configuration: { competitionMode: CompetitionMode.CHAMPIONSHIP },
+        } as unknown as Tournament;
+
+        const sessionRepo = {
+            deleteWithMatches: vi.fn(async () => undefined),
+            reopen: vi.fn(async (s: object) => ({ ...s, status: MatchesSessionStatus.OPEN })),
+        };
+        const authService = { findWithAdminAuth: vi.fn(async () => tournament) };
+        const gateway = {
+            emitSessionCancelled: vi.fn(),
+            emitTournamentUpdated: vi.fn(),
+            emitHistoryUpdated: vi.fn(),
+        };
+        const rankingService = {
+            scheduleRankingUpdate: vi.fn(),
+            getAllTeamsHistory: vi.fn(async () => new Map()),
+        };
+        const strategy = {
+            isDrawnSession: vi.fn(() => true),
+            computeTournamentStatus: vi.fn(() => ({})),
+        };
+        const service = new SessionService(
+            {} as never,
+            sessionRepo as never,
+            authService as never,
+            gateway as never,
+            rankingService as never,
+            { create: vi.fn(() => strategy) } as never,
+            { buildPlan: vi.fn(async () => null) } as never,
+            { get: vi.fn(async () => 6) } as never,
+            { publish: vi.fn() } as never,
+        );
+        return { service, sessionRepo, gateway, rankingService };
+    }
+
+    it('deletes the latest round, reopens the one before and tells everyone', async () => {
+        const { service, sessionRepo, gateway, rankingService } = setupCancel([
+            match('M1', MatchStatus.PENDING),
+        ]);
+
+        await service.cancelLastSession('CODE', 'pw', false);
+
+        expect(sessionRepo.deleteWithMatches).toHaveBeenCalledWith('S2');
+        expect(sessionRepo.reopen).toHaveBeenCalledWith(expect.objectContaining({ id: 'S1' }));
+        expect(gateway.emitSessionCancelled).toHaveBeenCalledWith(
+            'CODE',
+            expect.objectContaining({
+                sessionNumber: 2,
+                previousSession: expect.objectContaining({ id: 'S1' }),
+            }),
+        );
+        expect(gateway.emitTournamentUpdated).toHaveBeenCalled();
+        // A bye of the deleted round counted a win: the ranking changes.
+        expect(rankingService.scheduleRankingUpdate).toHaveBeenCalledWith('CODE');
+    });
+
+    it('refuses a begun match until the loss of its score is confirmed', async () => {
+        const { service, sessionRepo, gateway } = setupCancel([
+            match('M1', MatchStatus.ONGOING),
+            match('M2', MatchStatus.PENDING),
+        ]);
+
+        const attempt = service.cancelLastSession('CODE', 'pw', false);
+        await expect(attempt).rejects.toThrow(BadRequestException);
+        await expect(attempt).rejects.toThrow('1 match(s) du round 2 ont commencé');
+        expect(sessionRepo.deleteWithMatches).not.toHaveBeenCalled();
+        expect(gateway.emitSessionCancelled).not.toHaveBeenCalled();
+    });
+
+    it('cancels begun and validated matches once confirmed', async () => {
+        const { service, sessionRepo } = setupCancel([
+            match('M1', MatchStatus.VALIDATED),
+            match('M2', MatchStatus.ONGOING),
+        ]);
+
+        await service.cancelLastSession('CODE', 'pw', true);
+
+        expect(sessionRepo.deleteWithMatches).toHaveBeenCalledWith('S2');
+    });
+
+    it('does not count a bye (validated at once) as a begun match', async () => {
+        const { service, sessionRepo } = setupCancel([
+            match('M1', MatchStatus.PENDING),
+            match('M2', MatchStatus.VALIDATED, true),
+        ]);
+
+        await service.cancelLastSession('CODE', 'pw', false);
+
+        expect(sessionRepo.deleteWithMatches).toHaveBeenCalledWith('S2');
+    });
+
+    it('refuses to cancel the first round: nothing to go back to', async () => {
+        const { service, sessionRepo } = setupCancel([match('M1', MatchStatus.PENDING)], {
+            sessionCount: 1,
+        });
+
+        await expect(service.cancelLastSession('CODE', 'pw', true)).rejects.toThrow(
+            'Le premier round ne peut pas être annulé',
+        );
+        expect(sessionRepo.deleteWithMatches).not.toHaveBeenCalled();
+    });
+
+    it('refuses once the tournament is completed', async () => {
+        const { service, sessionRepo } = setupCancel([match('M1', MatchStatus.VALIDATED)], {
+            status: TournamentStatus.COMPLETED,
+        });
+
+        await expect(service.cancelLastSession('CODE', 'pw', true)).rejects.toThrow(
+            BadRequestException,
+        );
+        expect(sessionRepo.deleteWithMatches).not.toHaveBeenCalled();
+    });
+});

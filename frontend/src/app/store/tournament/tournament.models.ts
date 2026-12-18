@@ -80,6 +80,7 @@ export interface TournamentAdminRequest {
   deleteTeam: ApiCallStatus;
   startTournament: StartTournamentStatus;
   nextSession: ApiCallStatus;
+  cancelSession: ApiCallStatus;
   completeTournament: ApiCallStatus;
 }
 

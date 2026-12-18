@@ -10,6 +10,7 @@ import { connectTournamentAdministratorSuccess } from 'src/app/store/tournament/
 import { selectCurrentTournamentAdminInformations } from 'src/app/store/tournament/tournament.selectors';
 import { adminUpdateScoreSuccess } from 'src/app/store/match/match.actions';
 import {
+  cancelSessionSuccess,
   nextSessionSuccess,
   startTournamentSuccess,
 } from 'src/app/store/tournament/tournament.match.actions';
@@ -34,7 +35,7 @@ export class RankingEffects {
   // over HTTP rather than trusting the websocket alone, which may be down.
   loadRankingAfterRoundCreated$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(startTournamentSuccess, nextSessionSuccess),
+      ofType(startTournamentSuccess, nextSessionSuccess, cancelSessionSuccess),
       map(({ tournament }) => loadRanking({ code: tournament.code })),
     ),
   );

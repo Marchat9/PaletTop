@@ -66,7 +66,7 @@ import {
   selectCurrentTournament,
   selectCurrentTournamentData,
 } from 'src/app/store/tournament/tournament.selectors';
-import { onResyncRequested } from 'src/app/utils/resync-on-reconnect.util';
+import { onResyncRequested, onSessionCancelled } from 'src/app/utils/resync-on-reconnect.util';
 import { PageState } from 'src/app/shared/page-state/page-state';
 import { InlineNotice } from 'src/app/shared/inline-notice/inline-notice';
 import { PlayerParcours } from 'src/app/shared/player-parcours/player-parcours';
@@ -328,6 +328,8 @@ export class PlayerTeamMatchPageComponent {
     });
 
     onResyncRequested(() => this.resync());
+    // The round the team was playing is gone: its match must come back from the server.
+    onSessionCancelled(() => this.resync());
 
     // Resync signalled while the player was on another page: nobody reloaded the match, and the
     // tournament already in the store is not reloaded on entry, so the score would stay locked.

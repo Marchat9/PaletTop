@@ -94,6 +94,10 @@ export class TrainingRealtimeGateway {
         this.broadcast(sessionCode, 'round:generated', round);
     }
 
+    emitRoundCancelled(sessionCode: string, cancelled: unknown): void {
+        this.broadcast(sessionCode, 'round:cancelled', cancelled);
+    }
+
     emitMatchUpdated(sessionCode: string, match: unknown): void {
         this.broadcast(sessionCode, 'match:updated', match);
     }

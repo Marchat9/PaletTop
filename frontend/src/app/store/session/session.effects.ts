@@ -7,6 +7,7 @@ import { SessionService } from 'src/app/services/session.service';
 import { convertErrorToString } from 'src/app/utils/api-call.utils';
 import { connectTournamentAdministratorSuccess } from 'src/app/store/tournament/tournament.admin.actions';
 import {
+  cancelSessionSuccess,
   nextSessionSuccess,
   startTournamentSuccess,
 } from 'src/app/store/tournament/tournament.match.actions';
@@ -33,7 +34,7 @@ export class SessionEffects {
   // rather than trusting the websocket alone, which may be down.
   loadSessionsAfterRoundCreated$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(startTournamentSuccess, nextSessionSuccess),
+      ofType(startTournamentSuccess, nextSessionSuccess, cancelSessionSuccess),
       map(({ tournament }) => loadSessions({ code: tournament.code })),
     ),
   );

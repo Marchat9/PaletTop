@@ -79,6 +79,9 @@ import {
   dissolveTrainingTeamSuccess,
 } from './training.team.actions';
 import {
+  cancelTrainingRound,
+  cancelTrainingRoundFailure,
+  cancelTrainingRoundSuccess,
   generateTrainingRound,
   generateTrainingRoundFailure,
   generateTrainingRoundSuccess,
@@ -135,6 +138,7 @@ import {
   wsTrainingClubLeaderboardUpdated,
   wsTrainingLeaderboardUpdated,
   wsTrainingMatchUpdated,
+  wsTrainingRoundCancelled,
   wsTrainingRoundGenerated,
   wsTrainingSessionUpdated,
 } from '../realtime/realtime.actions';
@@ -165,6 +169,7 @@ export const initialTrainingState: TrainingState = {
     createTeam: { isLoading: false, error: null },
     dissolveTeam: { isLoading: false, error: null },
     generateRound: { isLoading: false, error: null },
+    cancelRound: { isLoading: false, error: null },
     startMatch: { isLoading: false, error: null },
     updateScore: { isLoading: false, error: null },
     validateMatch: { isLoading: false, error: null },
@@ -864,6 +869,30 @@ export const trainingReducer = createReducer(
     },
   })),
 
+  // Cancel round. As for the generation, the rounds change through the websocket broadcast
+  // (wsTrainingRoundCancelled).
+  on(cancelTrainingRound, (state) => ({
+    ...state,
+    requestStatus: {
+      ...state.requestStatus,
+      cancelRound: { isLoading: true, error: null },
+    },
+  })),
+  on(cancelTrainingRoundSuccess, (state) => ({
+    ...state,
+    requestStatus: {
+      ...state.requestStatus,
+      cancelRound: { isLoading: false, error: null },
+    },
+  })),
+  on(cancelTrainingRoundFailure, (state, { error }) => ({
+    ...state,
+    requestStatus: {
+      ...state.requestStatus,
+      cancelRound: { isLoading: false, error },
+    },
+  })),
+
   // List rounds
   on(loadTrainingRounds, (state) => ({
     ...state,
@@ -1076,6 +1105,32 @@ export const trainingReducer = createReducer(
             data: upsertHistoryMatch(state.participantHistory.data, participantView.match),
           }
         : state.participantHistory,
+    };
+  }),
+  on(wsTrainingRoundCancelled, (state, { cancelled }) => {
+    const { previousRound } = cancelled;
+    const remaining = state.rounds.data.filter(
+      (round) => round.roundNumber !== cancelled.roundNumber,
+    );
+    // The round before is the current one again, reopened: the player's card goes back to their
+    // match in it (none left when the very first round was cancelled).
+    const current = state.participantCurrentMatch.data;
+    const participantView = previousRound
+      ? withParticipantMatchFromRound(current, previousRound)
+      : current && { ...current, match: null, roundNumber: null, sitOut: false };
+    const cancelledMatchIds = new Set(cancelled.cancelledMatchIds);
+    return {
+      ...state,
+      rounds: {
+        ...state.rounds,
+        data: previousRound ? upsertRound(remaining, previousRound) : remaining,
+      },
+      currentRound: { data: previousRound, isLoading: false, error: null },
+      participantCurrentMatch: { ...state.participantCurrentMatch, data: participantView },
+      participantHistory: {
+        ...state.participantHistory,
+        data: state.participantHistory.data.filter((match) => !cancelledMatchIds.has(match.id)),
+      },
     };
   }),
   on(wsTrainingMatchUpdated, (state, { match }) => ({

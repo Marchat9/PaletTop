@@ -15,6 +15,7 @@ import {
   resyncPending,
   wsTrainingClubLeaderboardUpdated,
   wsTrainingMatchUpdated,
+  wsTrainingRoundCancelled,
   wsTrainingRoundGenerated,
   wsTrainingSessionUpdated,
 } from '../realtime/realtime.actions';
@@ -655,6 +656,56 @@ describe('trainingReducer', () => {
     expect(broadcastFirst.rounds.data).toEqual([round]);
     expect(responseFirst.rounds.data).toEqual([round]);
     expect(responseFirst.requestStatus.generateRound.isLoading).toBe(false);
+  });
+
+  describe('a cancelled round', () => {
+    const first = {
+      id: 'r1',
+      roundNumber: 1,
+      status: 'CLOSED',
+      matches: [],
+    } as TrainingRoundDto;
+    const second = {
+      id: 'r2',
+      roundNumber: 2,
+      status: 'OPEN',
+      matches: [],
+    } as TrainingRoundDto;
+
+    it('leaves the list and gives the current round back to the reopened one', () => {
+      const generated = [first, second].reduce(
+        (state, round) => trainingReducer(state, wsTrainingRoundGenerated({ round })),
+        initialTrainingState,
+      );
+      const reopened = { ...first, status: 'OPEN' } as TrainingRoundDto;
+
+      const state = trainingReducer(
+        generated,
+        wsTrainingRoundCancelled({
+          cancelled: { roundNumber: 2, cancelledMatchIds: [], previousRound: reopened },
+        }),
+      );
+
+      expect(state.rounds.data).toEqual([reopened]);
+      expect(state.currentRound.data).toEqual(reopened);
+    });
+
+    it('leaves no round when the first one is cancelled', () => {
+      const generated = trainingReducer(
+        initialTrainingState,
+        wsTrainingRoundGenerated({ round: { ...first, status: 'OPEN' } }),
+      );
+
+      const state = trainingReducer(
+        generated,
+        wsTrainingRoundCancelled({
+          cancelled: { roundNumber: 1, cancelledMatchIds: [], previousRound: null },
+        }),
+      );
+
+      expect(state.rounds.data).toEqual([]);
+      expect(state.currentRound.data).toBeNull();
+    });
   });
 
   describe('training stats', () => {

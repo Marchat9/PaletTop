@@ -16,6 +16,20 @@ export const generateTrainingRoundFailure = createAction(
 );
 // -------------------------------------------------------
 
+// --------- Cancel the latest round ---------
+// The round leaves the store through the websocket broadcast (wsTrainingRoundCancelled), like the
+// generated one arrives.
+export const cancelTrainingRound = createAction(
+  '[Training] Cancel Training Round',
+  props<{ sessionCode: string; confirmLoseScores: boolean }>(),
+);
+export const cancelTrainingRoundSuccess = createAction('[Training] Cancel Training Round Success');
+export const cancelTrainingRoundFailure = createAction(
+  '[Training] Cancel Training Round Failure',
+  props<{ error: string }>(),
+);
+// -------------------------------------------------------
+
 // --------- List rounds ---------
 export const loadTrainingRounds = createAction(
   '[Training] Load Training Rounds',

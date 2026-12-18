@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Logger, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Logger, Param, ParseIntPipe, Post } from '@nestjs/common';
 import { runGuarded } from 'src/utils/run-guarded.util';
+import { CancelTrainingRoundDto } from '../dto/cancel-training-round.dto';
 import { TrainingPasswordDto } from '../dto/training-password.dto';
-import { TrainingRoundDto } from '../responses/training-round.dto';
+import { TrainingRoundCancelledDto, TrainingRoundDto } from '../responses/training-round.dto';
 import { TrainingRoundsService } from '../services/training-rounds.service';
 
 @Controller('trainings/sessions/:sessionCode/rounds')
@@ -26,6 +27,22 @@ export class TrainingRoundController {
                     '23505': 'Un round est déjà en cours de génération pour cette séance.',
                 },
             },
+        );
+    }
+
+    // Only the latest round can be cancelled: going further back would mean playing the rounds
+    // again.
+    @Delete('last')
+    cancelLast(
+        @Param('sessionCode') sessionCode: string,
+        @Body() dto: CancelTrainingRoundDto,
+    ): Promise<TrainingRoundCancelledDto> {
+        return runGuarded(this.logger, "Erreur lors de l'annulation du round.", () =>
+            this.roundsService.cancelLastRound(
+                sessionCode,
+                dto.password,
+                dto.confirmLoseScores === true,
+            ),
         );
     }
 

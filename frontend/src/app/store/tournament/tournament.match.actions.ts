@@ -31,6 +31,21 @@ export const nextSessionFailure = createAction(
 );
 // ------------------------------------
 
+// --------- Cancel the latest session ---------
+export const cancelSession = createAction(
+  '[Tournament] Cancel Session',
+  props<{ confirmLoseScores: boolean }>(),
+);
+export const cancelSessionSuccess = createAction(
+  '[Tournament] Cancel Session Success',
+  props<{ tournament: TournamentDto }>(),
+);
+export const cancelSessionFailure = createAction(
+  '[Tournament] Cancel Session Failure',
+  props<{ error: string }>(),
+);
+// ------------------------------------
+
 // --------- Complete Tournament ---------
 export const completeTournament = createAction('[Tournament] Complete Tournament');
 export const completeTournamentSuccess = createAction(
