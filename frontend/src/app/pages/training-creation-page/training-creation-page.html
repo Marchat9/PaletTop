@@ -57,14 +57,15 @@
             <label class="field-label" for="training-code">Code du groupe d'entraînement</label>
             <app-input-text
               id="training-code"
-              placeholder="Ex : LAITON-2026"
+              placeholder="MON_CLUB"
               icon="label"
               [value]="code()"
               [uppercase]="true"
               (valueChange)="onCodeChange($event)"
             />
             <p class="field-help" [class.invalid]="!!code().trim() && !codeIsValid()">
-              Identifiant de connexion administrateur. Court et facile à retenir.
+              Identifiant de connexion administrateur. Les joueurs l'utiliseront aussi, avec leur
+              code joueur, pour se connecter à leur club. Court et facile à retenir.
               {{ codeFormatHint }}
             </p>
           </div>

@@ -153,8 +153,6 @@ import {
   STORAGE_TRAINING_PASSWORD_KEY,
   STORAGE_TRAINING_CLUB_CODE_KEY,
   STORAGE_TRAINING_MEMBER_CODE_KEY,
-  STORAGE_TRAINING_SESSION_CODE_KEY,
-  STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY,
 } from '../app-config/app-config.effects';
 
 export const initialTrainingState: TrainingState = {
@@ -416,14 +414,6 @@ export const trainingReducer = createReducer(
             password: data[STORAGE_TRAINING_PASSWORD_KEY] as string,
           }
         : state.adminInformations,
-    participantInformations:
-      typeof data[STORAGE_TRAINING_SESSION_CODE_KEY] === 'string' &&
-      typeof data[STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY] === 'string'
-        ? {
-            sessionCode: data[STORAGE_TRAINING_SESSION_CODE_KEY] as string,
-            participantCode: data[STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY] as string,
-          }
-        : state.participantInformations,
     clubInformations:
       typeof data[STORAGE_TRAINING_CLUB_CODE_KEY] === 'string' &&
       typeof data[STORAGE_TRAINING_MEMBER_CODE_KEY] === 'string'

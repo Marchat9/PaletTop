@@ -7,7 +7,10 @@
     </app-page-state>
   } @else if (view(); as club) {
     <header class="club-header">
-      <p class="eyebrow">Mon club · {{ club.clubName }}</p>
+      <p class="club-line">
+        <span class="club-label">Mon club :</span>
+        <span class="eyebrow">{{ club.clubName }}</span>
+      </p>
       <h1 class="member-name">{{ club.memberName }}</h1>
     </header>
 

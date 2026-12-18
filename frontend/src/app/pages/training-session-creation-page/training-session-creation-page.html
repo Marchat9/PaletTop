@@ -40,6 +40,7 @@
             <label class="field-label" for="session-name">Nom de la séance (facultatif)</label>
             <app-input-text
               id="session-name"
+              [placeholder]="namePlaceholder()"
               [value]="name()"
               [maxLength]="maxNameLength"
               (valueChange)="name.set($event)"

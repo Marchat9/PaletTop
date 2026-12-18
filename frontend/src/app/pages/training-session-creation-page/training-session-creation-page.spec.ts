@@ -239,7 +239,7 @@ describe('TrainingSessionCreationPage', () => {
   });
 
   describe('nom de la séance', () => {
-    it('laisse le bouton actif avec le nom vide et n\'envoie aucun nom', () => {
+    it("laisse le bouton actif avec le nom vide et n'envoie aucun nom", () => {
       const { fixture, store } = setup();
       const dispatchSpy = vi.spyOn(store, 'dispatch');
       const component = fixture.componentInstance;
@@ -251,7 +251,7 @@ describe('TrainingSessionCreationPage', () => {
       expect('name' in action.configuration).toBe(false);
     });
 
-    it('n\'envoie aucun nom quand il ne contient que des espaces', () => {
+    it("n'envoie aucun nom quand il ne contient que des espaces", () => {
       const { fixture, store } = setup();
       const dispatchSpy = vi.spyOn(store, 'dispatch');
       const component = fixture.componentInstance;
@@ -279,6 +279,17 @@ describe('TrainingSessionCreationPage', () => {
           configuration: expect.objectContaining({ name: 'Tournoi du jeudi' }),
         }),
       );
+    });
+
+    it('propose la date de la séance comme nom par défaut, et la suit', () => {
+      const { fixture } = setup();
+      const element = fixture.nativeElement as HTMLElement;
+
+      fixture.componentInstance.date.set('2026-12-18');
+      fixture.detectChanges();
+
+      const input = element.querySelector<HTMLInputElement>('#session-name')!;
+      expect(input.placeholder).toBe('vendredi 18 décembre');
     });
 
     it('explique que la date sert de nom par défaut', () => {

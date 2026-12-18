@@ -158,7 +158,8 @@ describe('PlayerTrainingClubPage', () => {
   it('shows the club, the member, one card per open session and the history', () => {
     const { host } = setup();
 
-    expect(host.querySelector('.club-header')?.textContent).toContain('Mon club · Palet Lyon');
+    expect(host.querySelector('.club-header .club-label')?.textContent).toBe('Mon club :');
+    expect(host.querySelector('.club-header .eyebrow')?.textContent?.trim()).toBe('Palet Lyon');
     expect(host.querySelector('.club-header')?.textContent).toContain('Lucie');
     const open = host.querySelectorAll('app-training-club-open-session');
     expect(open).toHaveLength(2);
@@ -182,16 +183,48 @@ describe('PlayerTrainingClubPage', () => {
     ]);
   });
 
-  it('explains it instead of joining a session the player is not registered to', () => {
-    const { host, routerMock, dialogMock, clickButton } = setup();
+  it('asks the view again, then explains, for a session the player is still not registered to', () => {
+    const { fixture, host, routerMock, dialogMock, dispatchSpy, clickButton } = setup();
+    dispatchSpy.mockClear();
 
     clickButton(host.querySelectorAll('app-training-club-open-session')[1], 'Rejoindre');
+    fixture.detectChanges();
 
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '7KQ2' }),
+    );
     expect(routerMock.navigate).not.toHaveBeenCalled();
     expect(dialogMock.open).toHaveBeenCalledWith(
       TrainingNotRegisteredPopup,
       expect.objectContaining({ data: { sessionLabel: 'jeudi 17 décembre' } }),
     );
+  });
+
+  it('joins without a refresh once the admin has registered the player', () => {
+    const { fixture, host, routerMock, dialogMock, clickButton } = setup();
+    const refreshed: TrainingClubViewDto = {
+      ...VIEW,
+      sessions: VIEW.sessions.map((candidate) =>
+        candidate.code === '222222'
+          ? { ...candidate, participated: true, participantCode: '9999' }
+          : candidate,
+      ),
+    };
+    const store = TestBed.inject(MockStore);
+
+    clickButton(host.querySelectorAll('app-training-club-open-session')[1], 'Rejoindre');
+    store.overrideSelector(selectTrainingClubView, refreshed);
+    store.refreshState();
+    fixture.detectChanges();
+
+    expect(dialogMock.open).not.toHaveBeenCalled();
+    expect(routerMock.navigate).toHaveBeenCalledWith([
+      '/player/training',
+      'PALET-LYON',
+      '7KQ2',
+      'session',
+      '222222',
+    ]);
   });
 
   it('shows empty states without open session or history', () => {

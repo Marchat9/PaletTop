@@ -42,6 +42,7 @@ import {
 } from 'src/app/store/training/training.selectors';
 import { TrainingTeamComposition } from 'src/app/store/training/training.models';
 import { describeRoundPreview } from 'src/app/utils/round-preview.util';
+import { trainingSessionLabel } from 'src/app/utils/training-session-label.util';
 import { InputDate } from 'src/app/shared/input-date/input-date';
 
 /** Same bound as the server: beyond it, a "team" is no longer a team. */
@@ -93,6 +94,10 @@ export class TrainingSessionCreationPage implements OnInit {
   public readonly minDate = new Date();
   public readonly name = signal('');
   public readonly date = signal(this.toInputDate(this.minDate));
+  /** What the session is called without a name: its date, as the lists will show it. */
+  public readonly namePlaceholder = computed(() =>
+    this.date() ? trainingSessionLabel({ name: null, date: this.date() }) : '',
+  );
   public readonly playersPerTeam = signal(2);
   // Trios only by default: a size-1 fallback produces lone-player-vs-pair matches (11 players gave
   // 2v2 ×2 and 2v1 instead of three trios and a pair).

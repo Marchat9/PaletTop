@@ -45,8 +45,6 @@ import {
   STORAGE_TRAINING_PASSWORD_KEY,
   STORAGE_TRAINING_CLUB_CODE_KEY,
   STORAGE_TRAINING_MEMBER_CODE_KEY,
-  STORAGE_TRAINING_SESSION_CODE_KEY,
-  STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY,
 } from '../app-config/app-config.effects';
 import {
   createTraining,
@@ -269,11 +267,6 @@ export class TrainingEffects {
                 participantCode,
                 currentMatch,
               }),
-              setLocalStorageData({ key: STORAGE_TRAINING_SESSION_CODE_KEY, value: sessionCode }),
-              setLocalStorageData({
-                key: STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY,
-                value: participantCode,
-              }),
             ),
           ),
           catchError((error) => {
@@ -289,12 +282,7 @@ export class TrainingEffects {
               savedCodes.participantCode === participantCode;
 
             return savedCodesRefused
-              ? of(
-                  failureAction,
-                  forgetTrainingParticipantCodes(),
-                  removeLocalStorageData({ key: STORAGE_TRAINING_SESSION_CODE_KEY }),
-                  removeLocalStorageData({ key: STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY }),
-                )
+              ? of(failureAction, forgetTrainingParticipantCodes())
               : of(failureAction);
           }),
         ),

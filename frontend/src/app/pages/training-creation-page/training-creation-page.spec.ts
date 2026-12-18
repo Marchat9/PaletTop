@@ -38,6 +38,15 @@ describe('TrainingCreationPage', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
+  it('tells the code is also what the players sign in with, under the MON_CLUB placeholder', () => {
+    const { fixture } = setup();
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector<HTMLInputElement>('#training-code')?.placeholder).toBe('MON_CLUB');
+    expect(element.textContent).toContain("Les joueurs l'utiliseront aussi");
+  });
+
   it('dispatches createTraining with the trimmed field values on submit', () => {
     const { fixture, store } = setup();
     const dispatchSpy = vi.spyOn(store, 'dispatch');

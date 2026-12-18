@@ -3,9 +3,11 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   OnInit,
   signal,
+  untracked,
 } from '@angular/core';
 import { Dialog } from '@angular/cdk/dialog';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -61,6 +63,27 @@ export class PlayerTrainingClubPage implements OnInit {
     (this.view()?.sessions ?? []).filter((session) => session.status !== 'OPEN'),
   );
 
+  /** A session the player tried to join without being registered: the view is asked again. */
+  private readonly pendingJoin = signal<TrainingClubViewSessionDto | null>(null);
+
+  constructor() {
+    // The admin may have registered the player since the page was loaded: the answer to a join
+    // attempt comes from a fresh view, so that no refresh is needed.
+    effect(() => {
+      const pending = this.pendingJoin();
+      if (!pending || this.isLoading()) {
+        return;
+      }
+      const session = this.view()?.sessions.find((candidate) => candidate.code === pending.code);
+      untracked(() => {
+        this.pendingJoin.set(null);
+        if (session) {
+          this.join(session, true);
+        }
+      });
+    });
+  }
+
   ngOnInit(): void {
     this.activatedRoute.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
       const clubCode = params.get('clubCode');
@@ -97,8 +120,15 @@ export class PlayerTrainingClubPage implements OnInit {
     this.router.navigate(['/player/training']);
   }
 
-  public join(session: TrainingClubViewSessionDto): void {
+  public join(session: TrainingClubViewSessionDto, isFresh = false): void {
     if (!session.participated) {
+      if (!isFresh) {
+        this.pendingJoin.set(session);
+        this.store.dispatch(
+          loadTrainingClubView({ clubCode: this.clubCode()!, memberCode: this.memberCode()! }),
+        );
+        return;
+      }
       openTrainingNotRegisteredPopup(this.dialog, { sessionLabel: trainingSessionLabel(session) });
       return;
     }

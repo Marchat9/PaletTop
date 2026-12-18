@@ -3,8 +3,6 @@ import { updateLocalStorageData } from '../app-config/app-config.actions';
 import {
   STORAGE_TRAINING_CLUB_CODE_KEY,
   STORAGE_TRAINING_MEMBER_CODE_KEY,
-  STORAGE_TRAINING_SESSION_CODE_KEY,
-  STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY,
 } from '../app-config/app-config.effects';
 import {
   forgetTrainingClubAccess,
@@ -263,23 +261,6 @@ describe('trainingReducer', () => {
   });
 
   describe('codes du joueur', () => {
-    it('les restaure depuis le localStorage', () => {
-      const state = trainingReducer(
-        initialTrainingState,
-        updateLocalStorageData({
-          data: {
-            [STORAGE_TRAINING_SESSION_CODE_KEY]: '1234',
-            [STORAGE_TRAINING_SESSION_PLAYER_CODE_KEY]: '4821',
-          },
-        }),
-      );
-
-      expect(state.participantInformations).toEqual({
-        sessionCode: '1234',
-        participantCode: '4821',
-      });
-    });
-
     it('les retient quand la séance accepte le joueur', () => {
       const state = trainingReducer(
         initialTrainingState,
