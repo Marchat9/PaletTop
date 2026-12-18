@@ -42,7 +42,7 @@
     </p>
   </div>
 
-  @if (isUnknownClub()) {
+  @if (failure() === 'unknown-codes') {
     <div class="error-container">
       <span class="message">
         <app-icon name="error" [ariaHidden]="true" />
@@ -51,6 +51,13 @@
       <span class="description">
         Veuillez vérifier les codes saisis ou contacter l'organisateur de votre club pour plus
         d'informations.
+      </span>
+    </div>
+  } @else if (failure() === 'unreachable') {
+    <div class="error-container">
+      <span class="message">
+        <app-icon name="error" [ariaHidden]="true" />
+        Impossible de contacter le serveur pour le moment. Réessaie dans un instant.
       </span>
     </div>
   }

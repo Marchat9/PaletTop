@@ -699,7 +699,12 @@ describe('TrainingEffects', () => {
 
       expect(trainingService.getClubView).toHaveBeenCalledWith('PALET-LYON', '6195');
       expect(emitted).toEqual([
-        loadTrainingClubViewSuccess({ clubCode: 'PALET-LYON', memberCode: '6195', view }),
+        loadTrainingClubViewSuccess({
+          clubCode: 'PALET-LYON',
+          memberCode: '6195',
+          view,
+          loadedAt: expect.any(Number),
+        }),
         setLocalStorageData({ key: STORAGE_TRAINING_CLUB_CODE_KEY, value: 'PALET-LYON' }),
         setLocalStorageData({ key: STORAGE_TRAINING_MEMBER_CODE_KEY, value: '6195' }),
       ]);
@@ -739,6 +744,18 @@ describe('TrainingEffects', () => {
       );
 
       expect(emitted.map((action) => action.type)).toEqual([loadTrainingClubViewFailure.type]);
+    });
+
+    it('tells a refusal of the codes (404) from any other failure', () => {
+      const refused = setupClubView(() => throwError(() => new HttpErrorResponse({ status: 404 })))
+        .emitted[0];
+      TestBed.resetTestingModule();
+      const throttled = setupClubView(() =>
+        throwError(() => new HttpErrorResponse({ status: 429 })),
+      ).emitted[0];
+
+      expect(refused).toEqual(expect.objectContaining({ status: 404 }));
+      expect(throttled).toEqual(expect.objectContaining({ status: 429 }));
     });
   });
 

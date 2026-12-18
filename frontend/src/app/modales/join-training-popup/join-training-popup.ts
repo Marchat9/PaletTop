@@ -18,8 +18,12 @@ import {
   selectSavedTrainingClubAccess,
   selectTrainingClubView,
   selectTrainingClubViewError,
+  selectTrainingClubViewErrorStatus,
   selectTrainingClubViewIsLoading,
 } from 'src/app/store/training/training.selectors';
+
+/** Why joining failed, as the popup words it. */
+type JoinTrainingFailure = 'unknown-codes' | 'unreachable';
 
 @Component({
   selector: 'app-join-training-popup',
@@ -39,7 +43,8 @@ export class JoinTrainingPopup {
 
   readonly clubCode = signal(this.initialClubCode);
   private readonly memberCode = signal(this.initialMemberCode);
-  readonly isUnknownClub = signal(false);
+  /** Why the last attempt failed: wrong codes (404), or the server could not answer. */
+  readonly failure = signal<JoinTrainingFailure | null>(null);
   // A club view or error left in the store by an earlier visit must not close or fail the popup.
   private hasSubmitted = false;
 
@@ -49,6 +54,7 @@ export class JoinTrainingPopup {
   // Selectors for the club view state
   private readonly clubView = this.store.selectSignal(selectTrainingClubView);
   private readonly clubViewError = this.store.selectSignal(selectTrainingClubViewError);
+  private readonly clubViewErrorStatus = this.store.selectSignal(selectTrainingClubViewErrorStatus);
   readonly clubViewLoading = this.store.selectSignal(selectTrainingClubViewIsLoading);
 
   constructor() {
@@ -69,7 +75,8 @@ export class JoinTrainingPopup {
           memberCode: this.memberCode(),
         });
       } else if (!isLoading && error) {
-        this.isUnknownClub.set(true);
+        // Only a 404 means wrong codes: a quota (429) or network failure must not blame them.
+        this.failure.set(this.clubViewErrorStatus() === 404 ? 'unknown-codes' : 'unreachable');
       }
     });
   }
@@ -88,7 +95,7 @@ export class JoinTrainingPopup {
 
   onJoin(): void {
     if (this.canJoin()) {
-      this.isUnknownClub.set(false);
+      this.failure.set(null);
       this.hasSubmitted = true;
       this.store.dispatch(
         loadTrainingClubView({

@@ -16,15 +16,19 @@ import { Button } from 'src/app/shared/button/button';
 import { Icon } from 'src/app/shared/icon/icon';
 import { PageState } from 'src/app/shared/page-state/page-state';
 import { loadTrainingClubView } from 'src/app/store/training/training.actions';
-import { TrainingClubViewSessionDto } from 'src/app/store/training/training.models';
+import { isClubViewOf, TrainingClubViewSessionDto } from 'src/app/store/training/training.models';
 import {
   selectTrainingClubView,
   selectTrainingClubViewError,
   selectTrainingClubViewIsLoading,
+  selectTrainingClubViewOwner,
 } from 'src/app/store/training/training.selectors';
 import { trainingSessionLabel } from 'src/app/utils/training-session-label.util';
 import { TrainingClubHistory } from './components/training-club-history/training-club-history';
 import { TrainingClubOpenSession } from './components/training-club-open-session/training-club-open-session';
+
+/** A view loaded this recently (by the sign-in popup) is shown as is, not asked again. */
+const FRESH_CLUB_VIEW_MS = 30_000;
 
 /** A player's club: the sessions they can join, their history and their statistics. */
 @Component({
@@ -48,6 +52,7 @@ export class PlayerTrainingClubPage implements OnInit {
   public readonly view = this.store.selectSignal(selectTrainingClubView);
   public readonly isLoading = this.store.selectSignal(selectTrainingClubViewIsLoading);
   public readonly error = this.store.selectSignal(selectTrainingClubViewError);
+  private readonly owner = this.store.selectSignal(selectTrainingClubViewOwner);
 
   // Compute
   public readonly openSessions = computed<TrainingClubViewSessionDto[]>(() =>
@@ -67,8 +72,24 @@ export class PlayerTrainingClubPage implements OnInit {
       }
       this.clubCode.set(clubCode);
       this.memberCode.set(memberCode);
-      this.store.dispatch(loadTrainingClubView({ clubCode, memberCode }));
+      if (!this.hasFreshView(clubCode, memberCode)) {
+        this.store.dispatch(loadTrainingClubView({ clubCode, memberCode }));
+      }
     });
+  }
+
+  /** The popup has just loaded this member's view: asking again would only spend the IP quota. */
+  private hasFreshView(clubCode: string, memberCode: string): boolean {
+    const owner = this.owner();
+    if (!owner || !isClubViewOf(owner, clubCode, memberCode)) {
+      return false;
+    }
+    return (
+      !!this.view() &&
+      !this.isLoading() &&
+      !this.error() &&
+      Date.now() - owner.loadedAt < FRESH_CLUB_VIEW_MS
+    );
   }
 
   // ========= Actions =========

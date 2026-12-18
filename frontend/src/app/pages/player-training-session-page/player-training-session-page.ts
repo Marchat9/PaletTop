@@ -1,19 +1,17 @@
 import { selectTrainingParticipantAwaitingResync } from 'src/app/store/training/training.selectors';
-import { isSessionFinished } from 'src/app/store/training/training.models';
+import { isClubViewOf, isSessionFinished } from 'src/app/store/training/training.models';
 import {
   ChangeDetectionStrategy,
   Component,
   computed,
   effect,
   inject,
-  LOCALE_ID,
   OnDestroy,
   OnInit,
   signal,
   DestroyRef,
   untracked,
 } from '@angular/core';
-import { formatDate } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
@@ -76,6 +74,7 @@ import {
   selectTrainingClubView,
   selectTrainingClubViewError,
   selectTrainingClubViewIsLoading,
+  selectTrainingClubViewOwner,
   selectTrainingLeaderboard,
   selectTrainingParticipantCurrentMatch,
   selectTrainingParticipantCurrentMatchError,
@@ -101,6 +100,7 @@ import { checkSeenTrainingBadges } from 'src/app/store/app-config/seen-training-
 import { loadOwnStats } from 'src/app/store/training/training.stats.actions';
 import { TrainingMemberStatsDto } from 'src/app/store/training/training.models';
 import { newId } from 'src/app/utils/unique-id.util';
+import { trainingSessionLabel } from 'src/app/utils/training-session-label.util';
 import { PlayerSeasonCard } from './components/player-season-card/player-season-card';
 import {
   historyToResults,
@@ -140,7 +140,6 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   private readonly dialog = inject(Dialog);
   private readonly overlay = inject(Overlay);
   private readonly breakpointObserver = inject(BreakpointObserver);
-  private readonly locale = inject(LOCALE_ID);
 
   /** The player signs in to their club: the session code alone says which session to play. */
   private readonly clubCode = signal<string | null>(null);
@@ -160,6 +159,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   private readonly clubView = this.store.selectSignal(selectTrainingClubView);
   private readonly clubViewLoading = this.store.selectSignal(selectTrainingClubViewIsLoading);
   public readonly clubViewError = this.store.selectSignal(selectTrainingClubViewError);
+  private readonly clubViewOwner = this.store.selectSignal(selectTrainingClubViewOwner);
   private readonly currentMatchState = this.store.selectSignal(
     selectTrainingParticipantCurrentMatch,
   );
@@ -383,7 +383,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
         ? [
             {
               label: null,
-              value: formatDate(session.date, 'EEEE d MMMM', this.locale),
+              value: trainingSessionLabel(session),
               icon: 'event',
             },
           ]
@@ -494,8 +494,11 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
       this.clubCode.set(clubCode);
       this.memberCode.set(memberCode);
       this.sessionCode.set(sessionCode);
-      // Gives the player's code in this session: the rest of the page loads from it.
-      this.store.dispatch(loadTrainingClubView({ clubCode, memberCode }));
+      // Gives the player's code in this session: the rest of the page loads from it. The view
+      // the club page has just loaded is enough, which spares the per-IP request quota.
+      if (!this.canReuseClubView(clubCode, memberCode, sessionCode)) {
+        this.store.dispatch(loadTrainingClubView({ clubCode, memberCode }));
+      }
     });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
@@ -505,6 +508,22 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.store.dispatch(leaveTrainingSession());
+  }
+
+  /**
+   * The club view in memory is this member's and already gives their code in this session. One
+   * saying they are not registered is never trusted: the organiser may have registered them since.
+   */
+  private canReuseClubView(clubCode: string, memberCode: string, sessionCode: string): boolean {
+    if (
+      !isClubViewOf(this.clubViewOwner(), clubCode, memberCode) ||
+      this.clubViewLoading() ||
+      this.clubViewError()
+    ) {
+      return false;
+    }
+    const session = this.clubView()?.sessions.find((candidate) => candidate.code === sessionCode);
+    return !!session?.participated && !!session.participantCode;
   }
 
   // ========= Navigation =========

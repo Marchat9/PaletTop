@@ -7,6 +7,15 @@ import { TrainingRepository } from '../repositories/training.repository';
 /** Same answer whatever is wrong, so that club or member codes cannot be told apart by trying. */
 export const INVALID_CODES_MESSAGE = 'Code club ou code joueur incorrect.';
 
+/** Longest part of a user-supplied code written to the logs. */
+const LOGGED_CODE_MAX_LENGTH = 50;
+
+/** A user-supplied code made safe to log: no control character (no forged line), bounded length. */
+function loggableCode(code: string): string {
+    // eslint-disable-next-line no-control-regex
+    return code.replace(/[\u0000-\u001f\u007f-\u009f]/g, '').slice(0, LOGGED_CODE_MAX_LENGTH);
+}
+
 /** A club member and the club behind a pair of codes. */
 export interface ClubMember {
     training: Training;
@@ -31,7 +40,7 @@ export class TrainingClubMemberResolver {
             ? await this.memberRepo.findByTrainingAndCode(training.id, memberCode.trim())
             : null;
         if (!training || !member) {
-            this.logger.warn(`Club member refused for club code ${code}`);
+            this.logger.warn(`Club member refused for club code ${loggableCode(code)}`);
             throw new NotFoundException(INVALID_CODES_MESSAGE);
         }
         return { training, member };

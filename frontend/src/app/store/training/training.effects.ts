@@ -311,7 +311,7 @@ export class TrainingEffects {
           withTimeoutAndOneRetry(),
           switchMap((view) =>
             of(
-              loadTrainingClubViewSuccess({ clubCode, memberCode, view }),
+              loadTrainingClubViewSuccess({ clubCode, memberCode, view, loadedAt: Date.now() }),
               setLocalStorageData({ key: STORAGE_TRAINING_CLUB_CODE_KEY, value: clubCode }),
               setLocalStorageData({ key: STORAGE_TRAINING_MEMBER_CODE_KEY, value: memberCode }),
             ),
@@ -319,6 +319,7 @@ export class TrainingEffects {
           catchError((error) => {
             const failureAction = loadTrainingClubViewFailure({
               error: convertErrorToString(error),
+              status: httpStatusOf(error),
             });
             // Only a refusal of the saved codes themselves forgets them: a typo in other codes or a
             // network failure leaves them in place.

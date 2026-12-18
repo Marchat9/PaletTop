@@ -47,11 +47,12 @@ export const loadTrainingClubView = createAction(
 );
 export const loadTrainingClubViewSuccess = createAction(
   '[Training] Load Training Club View Success',
-  props<{ clubCode: string; memberCode: string; view: TrainingClubViewDto }>(),
+  props<{ clubCode: string; memberCode: string; view: TrainingClubViewDto; loadedAt?: number }>(),
 );
+/** `status`: HTTP status of the refusal, null or absent without an answer (network). */
 export const loadTrainingClubViewFailure = createAction(
   '[Training] Load Training Club View Failure',
-  props<{ error: string }>(),
+  props<{ error: string; status?: number | null }>(),
 );
 // The saved club and member codes were refused by the server: they must no longer be offered.
 export const forgetTrainingClubAccess = createAction('[Training] Forget Training Club Access');

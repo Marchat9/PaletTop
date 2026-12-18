@@ -8,6 +8,7 @@ import {
   selectSavedTrainingClubAccess,
   selectTrainingClubView,
   selectTrainingClubViewError,
+  selectTrainingClubViewErrorStatus,
   selectTrainingClubViewIsLoading,
 } from 'src/app/store/training/training.selectors';
 import { JoinTrainingPopup } from './join-training-popup';
@@ -28,6 +29,7 @@ function setup(saved: SavedAccess | null = null, leftoverView: TrainingClubViewD
         selectors: [
           { selector: selectTrainingClubView, value: leftoverView },
           { selector: selectTrainingClubViewError, value: null },
+          { selector: selectTrainingClubViewErrorStatus, value: null },
           { selector: selectTrainingClubViewIsLoading, value: false },
           { selector: selectSavedTrainingClubAccess, value: saved },
         ],
@@ -154,19 +156,42 @@ describe('JoinTrainingPopup', () => {
     expect(dialogRef.close).toHaveBeenCalledWith({ clubCode: 'PALET-LYON', memberCode: '6195' });
   });
 
-  it('shows an error when the club view fails to load', () => {
-    const { fixture, store } = setup();
+  function failJoin(status: number | null) {
+    const context = setup();
+    const { fixture, store } = context;
     fixture.componentInstance.onClubCodeChange('PALET-LYON');
     fixture.componentInstance.onCodeChange('6195');
     fixture.componentInstance.onJoin();
-    store.overrideSelector(selectTrainingClubViewError, 'not found');
+    store.overrideSelector(selectTrainingClubViewError, 'refused');
+    store.overrideSelector(selectTrainingClubViewErrorStatus, status);
     store.refreshState();
     fixture.detectChanges();
+    return context;
+  }
 
-    expect(fixture.nativeElement.querySelector('.error-container')?.textContent).toContain(
-      'Code club ou code joueur incorrect',
-    );
+  it('says the codes are wrong when the server does not know them (404)', () => {
+    const { fixture } = failJoin(404);
+
+    const error = fixture.nativeElement.querySelector('.error-container')?.textContent;
+    expect(error).toContain('Code club ou code joueur incorrect');
+    expect(error).not.toContain('Impossible de contacter le serveur');
   });
+
+  for (const [label, status] of [
+    ['too many requests (429)', 429],
+    ['a server failure (500)', 500],
+    ['no answer at all (network)', null],
+  ] as const) {
+    it(`does not blame the codes for ${label}`, () => {
+      const { fixture } = failJoin(status);
+
+      const error = fixture.nativeElement.querySelector('.error-container')?.textContent;
+      expect(error).toContain(
+        'Impossible de contacter le serveur pour le moment. Réessaie dans un instant.',
+      );
+      expect(error).not.toContain('Code club ou code joueur incorrect');
+    });
+  }
 
   it('closes the dialog with undefined on cancel', () => {
     const { fixture, dialogRef } = setup();

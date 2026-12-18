@@ -919,6 +919,44 @@ describe('trainingReducer', () => {
       expect(state.clubInformations).toEqual({ clubCode: 'PALET-LYON', memberCode: '6195' });
     });
 
+    it('remembers whom and when the view was loaded for', () => {
+      const state = trainingReducer(
+        initialTrainingState,
+        loadTrainingClubViewSuccess({
+          clubCode: 'PALET-LYON',
+          memberCode: '6195',
+          view,
+          loadedAt: 1000,
+        }),
+      );
+
+      expect(state.clubViewOwner).toEqual({
+        clubCode: 'PALET-LYON',
+        memberCode: '6195',
+        loadedAt: 1000,
+      });
+    });
+
+    it('keeps the HTTP status of a failure, and forgets it on the next load', () => {
+      const loaded = trainingReducer(
+        initialTrainingState,
+        loadTrainingClubViewSuccess({ clubCode: 'PALET-LYON', memberCode: '6195', view }),
+      );
+
+      const failed = trainingReducer(
+        loaded,
+        loadTrainingClubViewFailure({ error: 'refused', status: 404 }),
+      );
+      expect(failed.clubViewErrorStatus).toBe(404);
+      expect(failed.clubViewOwner).toBeNull();
+
+      const reloading = trainingReducer(
+        failed,
+        loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195' }),
+      );
+      expect(reloading.clubViewErrorStatus).toBeNull();
+    });
+
     it('stores the error and empties the view on failure', () => {
       const before = {
         ...initialTrainingState,

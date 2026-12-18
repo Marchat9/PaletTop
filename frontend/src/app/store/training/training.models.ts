@@ -382,6 +382,20 @@ export interface TrainingClubAccess {
   memberCode: string;
 }
 
+/** Whom the club view in memory was loaded for, and when (ms since epoch). */
+export interface TrainingClubViewOwner extends TrainingClubAccess {
+  loadedAt: number;
+}
+
+/** The club view in memory was loaded for these codes: never show a member another one's view. */
+export function isClubViewOf(
+  owner: Nullable<TrainingClubViewOwner>,
+  clubCode: string,
+  memberCode: string,
+): boolean {
+  return owner?.clubCode === clubCode && owner.memberCode === memberCode;
+}
+
 export interface TrainingRequestStatus {
   trainingCreation: ApiCallStatus;
   updateTraining: ApiCallStatus;
@@ -414,6 +428,10 @@ export interface TrainingState {
   clubInformations: Nullable<TrainingClubAccess>;
   /** The club view of the signed-in member: its sessions and their own part in each. */
   clubView: ApiCall<Nullable<TrainingClubViewDto>>;
+  /** Codes and time of the club view in memory: pages reuse it instead of asking again. */
+  clubViewOwner: Nullable<TrainingClubViewOwner>;
+  /** HTTP status of the last club view failure, null without an answer (network). */
+  clubViewErrorStatus: number | null;
   requestStatus: TrainingRequestStatus;
   lastRequestedCode: Nullable<string>;
 

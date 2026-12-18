@@ -8,12 +8,14 @@ import { TrainingNotRegisteredPopup } from 'src/app/modales/training-not-registe
 import { loadTrainingClubView } from 'src/app/store/training/training.actions';
 import {
   TrainingClubViewDto,
+  TrainingClubViewOwner,
   TrainingClubViewSessionDto,
 } from 'src/app/store/training/training.models';
 import {
   selectTrainingClubView,
   selectTrainingClubViewError,
   selectTrainingClubViewIsLoading,
+  selectTrainingClubViewOwner,
 } from 'src/app/store/training/training.selectors';
 import { PlayerTrainingClubPage } from './player-training-club-page';
 
@@ -54,9 +56,14 @@ const VIEW: TrainingClubViewDto = {
 };
 
 function setup(
-  options: { view?: TrainingClubViewDto | null; loading?: boolean; error?: string | null } = {},
+  options: {
+    view?: TrainingClubViewDto | null;
+    loading?: boolean;
+    error?: string | null;
+    owner?: TrainingClubViewOwner | null;
+  } = {},
 ) {
-  const { view = VIEW, loading = false, error = null } = options;
+  const { view = VIEW, loading = false, error = null, owner = null } = options;
   const routerMock = { navigate: vi.fn() };
   const dialogMock = { open: vi.fn() };
   TestBed.configureTestingModule({
@@ -75,6 +82,7 @@ function setup(
           { selector: selectTrainingClubView, value: view },
           { selector: selectTrainingClubViewIsLoading, value: loading },
           { selector: selectTrainingClubViewError, value: error },
+          { selector: selectTrainingClubViewOwner, value: owner },
         ],
       }),
     ],
@@ -94,6 +102,36 @@ function setup(
 describe('PlayerTrainingClubPage', () => {
   it('loads the club view with the route codes', () => {
     const { dispatchSpy } = setup();
+
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '7KQ2' }),
+    );
+  });
+
+  it('reuses the view just loaded for the same codes (by the sign-in popup)', () => {
+    const { dispatchSpy } = setup({
+      owner: { clubCode: 'PALET-LYON', memberCode: '7KQ2', loadedAt: Date.now() },
+    });
+
+    expect(dispatchSpy).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: loadTrainingClubView.type }),
+    );
+  });
+
+  it('reloads the view of other codes', () => {
+    const { dispatchSpy } = setup({
+      owner: { clubCode: 'PALET-LYON', memberCode: '0001', loadedAt: Date.now() },
+    });
+
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '7KQ2' }),
+    );
+  });
+
+  it('reloads the view of the same codes once it is no longer fresh', () => {
+    const { dispatchSpy } = setup({
+      owner: { clubCode: 'PALET-LYON', memberCode: '7KQ2', loadedAt: Date.now() - 60_000 },
+    });
 
     expect(dispatchSpy).toHaveBeenCalledWith(
       loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '7KQ2' }),

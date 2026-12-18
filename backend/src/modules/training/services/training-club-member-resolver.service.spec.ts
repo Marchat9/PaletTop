@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
 import { TrainingMemberRepository } from '../repositories/training-member.repository';
 import { TrainingRepository } from '../repositories/training.repository';
@@ -54,5 +54,21 @@ describe('TrainingClubMemberResolver', () => {
 
         expect(error).toBeInstanceOf(NotFoundException);
         expect(error.message).toBe(INVALID);
+    });
+
+    it('logs a bounded club code without its control characters', async () => {
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        const { resolver } = setup(null);
+
+        await resolver
+            .resolveClubMember(`FAKE\nFORGED LINE${'X'.repeat(200)}`, '6195')
+            .catch(() => null);
+
+        expect(warn).toHaveBeenCalledTimes(1);
+        const logged = String(warn.mock.calls[0][0]);
+        expect(logged).not.toMatch(/[\r\n]/);
+        expect(logged).not.toContain('X'.repeat(51));
+        expect(logged).toContain('FAKEFORGED LINE');
+        warn.mockRestore();
     });
 });

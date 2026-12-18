@@ -17,6 +17,7 @@ import {
   TrainingAdminSession,
   TrainingClubLeaderboardEntryDto,
   TrainingClubViewDto,
+  TrainingClubViewOwner,
   TrainingClubViewSessionDto,
   TrainingCurrentMatchDto,
   TrainingMatchDto,
@@ -48,7 +49,9 @@ import {
   selectTrainingClubView,
   selectTrainingClubViewError,
   selectTrainingClubViewIsLoading,
+  selectTrainingClubViewOwner,
 } from 'src/app/store/training/training.selectors';
+import { trainingSessionLabel } from 'src/app/utils/training-session-label.util';
 import { loadOwnStats } from 'src/app/store/training/training.stats.actions';
 import { addNotification, setLocalStorageData } from 'src/app/store/app-config/app-config.actions';
 import { Notification, SeenTrainingBadgesEntry } from 'src/app/store/app-config/app-config.model';
@@ -171,6 +174,8 @@ interface ClubViewState {
   view?: TrainingClubViewDto | null;
   isLoading?: boolean;
   error?: string | null;
+  /** Codes the view in memory was loaded for: none by default, as on a first visit. */
+  owner?: TrainingClubViewOwner | null;
   /** Extra route params: an old link would still carry a participant code. */
   extraParams?: Record<string, string>;
 }
@@ -287,6 +292,7 @@ function setup(
           },
           { selector: selectTrainingClubViewIsLoading, value: clubView.isLoading ?? false },
           { selector: selectTrainingClubViewError, value: clubView.error ?? null },
+          { selector: selectTrainingClubViewOwner, value: clubView.owner ?? null },
         ],
       }),
     ],
@@ -449,6 +455,90 @@ describe('PlayerTrainingSessionPage', () => {
         loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195' }),
       );
       dispatchSpy.mockRestore();
+    });
+
+    describe('club view already in memory', () => {
+      const OWNER: TrainingClubViewOwner = {
+        clubCode: 'PALET-LYON',
+        memberCode: '6195',
+        loadedAt: 0,
+      };
+      const clubViewLoads = (dispatchSpy: DispatchCalls) =>
+        countOf(dispatchSpy, loadTrainingClubView.type);
+
+      it('reuses the view of the same member when it lists the session as played', () => {
+        const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+        const { fixture } = setup(undefined, undefined, undefined, undefined, undefined, {
+          view: buildClubView([clubViewSession({ participantCode: '5555' })]),
+          owner: OWNER,
+        });
+
+        expect(clubViewLoads(dispatchSpy)).toBe(0);
+        expect(fixture.componentInstance.participantCode()).toBe('5555');
+        expect(dispatchSpy).toHaveBeenCalledWith(
+          loadTrainingParticipantCurrentMatch({ sessionCode: '1234', participantCode: '5555' }),
+        );
+        dispatchSpy.mockRestore();
+      });
+
+      it('reloads the view of another member', () => {
+        const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+        setup(undefined, undefined, undefined, undefined, undefined, {
+          owner: { ...OWNER, memberCode: '0001' },
+        });
+
+        expect(dispatchSpy).toHaveBeenCalledWith(
+          loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195' }),
+        );
+        dispatchSpy.mockRestore();
+      });
+
+      it('reloads the view of another club', () => {
+        const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+        setup(undefined, undefined, undefined, undefined, undefined, {
+          owner: { ...OWNER, clubCode: 'PALET-NANTES' },
+        });
+
+        expect(clubViewLoads(dispatchSpy)).toBe(1);
+        dispatchSpy.mockRestore();
+      });
+
+      it('reloads a view where the player is not registered to the session', () => {
+        const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+        setup(undefined, undefined, undefined, undefined, undefined, {
+          view: buildClubView([clubViewSession({ participated: false, participantCode: null })]),
+          owner: OWNER,
+        });
+
+        expect(clubViewLoads(dispatchSpy)).toBe(1);
+        dispatchSpy.mockRestore();
+      });
+
+      it('reloads a view that does not list the session', () => {
+        const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+        setup(undefined, undefined, undefined, undefined, undefined, {
+          view: buildClubView([clubViewSession({ code: '777777' })]),
+          owner: OWNER,
+        });
+
+        expect(clubViewLoads(dispatchSpy)).toBe(1);
+        dispatchSpy.mockRestore();
+      });
+    });
+
+    it('titles the header with the session name', () => {
+      const named = { ...buildSession(), name: 'Tournoi du jeudi' };
+      const { fixture } = setup(undefined, named);
+
+      expect(fixture.componentInstance.headerInfos()[0].value).toBe('Tournoi du jeudi');
+    });
+
+    it('titles an unnamed session with its day alone', () => {
+      const session = buildSession();
+      const { fixture } = setup(undefined, session);
+
+      expect(fixture.componentInstance.headerInfos()[0].value).toBe(trainingSessionLabel(session));
+      expect(fixture.componentInstance.headerInfos()[0].value).not.toMatch(/\d{1,2}:\d{2}/);
     });
 
     it('plays with the participant code the club view gives for this session', () => {

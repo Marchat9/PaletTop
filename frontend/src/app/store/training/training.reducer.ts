@@ -163,6 +163,8 @@ export const initialTrainingState: TrainingState = {
   participantInformations: null,
   clubInformations: null,
   clubView: { data: null, isLoading: false, error: null },
+  clubViewOwner: null,
+  clubViewErrorStatus: null,
   requestStatus: {
     trainingCreation: { isLoading: false, error: null },
     updateTraining: { isLoading: false, error: null },
@@ -368,15 +370,20 @@ export const trainingReducer = createReducer(
   on(loadTrainingClubView, (state) => ({
     ...state,
     clubView: { ...state.clubView, isLoading: true, error: null },
+    clubViewErrorStatus: null,
   })),
-  on(loadTrainingClubViewSuccess, (state, { clubCode, memberCode, view }) => ({
+  on(loadTrainingClubViewSuccess, (state, { clubCode, memberCode, view, loadedAt }) => ({
     ...state,
     clubView: { data: view, isLoading: false, error: null },
     clubInformations: { clubCode, memberCode },
+    // Without a time, the view counts as old: pages that want a fresh one ask again.
+    clubViewOwner: { clubCode, memberCode, loadedAt: loadedAt ?? 0 },
   })),
-  on(loadTrainingClubViewFailure, (state, { error }) => ({
+  on(loadTrainingClubViewFailure, (state, { error, status }) => ({
     ...state,
     clubView: { data: null, isLoading: false, error },
+    clubViewOwner: null,
+    clubViewErrorStatus: status ?? null,
   })),
   on(forgetTrainingClubAccess, (state) => ({
     ...state,

@@ -51,6 +51,16 @@ export const selectTrainingClubViewError = createSelector(
   (state) => state.clubView.error,
 );
 
+export const selectTrainingClubViewErrorStatus = createSelector(
+  selectTrainingState,
+  (state) => state.clubViewErrorStatus,
+);
+
+export const selectTrainingClubViewOwner = createSelector(
+  selectTrainingState,
+  (state) => state.clubViewOwner,
+);
+
 export const selectLastRequestedTrainingCode = createSelector(
   selectTrainingState,
   (state) => state.lastRequestedCode,
