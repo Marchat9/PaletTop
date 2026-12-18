@@ -1,4 +1,4 @@
-import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
+import type { Column, Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
 import { TrainingClubRankingDto } from 'src/app/store/training/training.models';
 import { toClubLeaderboard } from 'src/app/utils/leaderboard.util';
 import { seasonPeriodOf } from 'src/app/utils/training-season.util';
@@ -49,6 +49,22 @@ function frenchDate(isoDate: string): string {
   return `${day}/${month}/${year}`;
 }
 
+/** « 01/09/2026 → 31/08/2027 » → « du 01/09/2026 au 31/08/2027 » (Roboto has no arrow glyph). */
+function periodText(period: string): string {
+  return `du ${period.replace(' → ', ' au ')}`;
+}
+
+/** A small caps label over a bold value, one fact of the header. */
+function fact(label: string, value: string): Column {
+  return {
+    width: 'auto',
+    stack: [
+      { text: label, fontSize: 7, bold: true, characterSpacing: 1, color: ACCENT },
+      { text: value, fontSize: 11, bold: true, margin: [0, 2, 0, 0] },
+    ],
+  };
+}
+
 function header(
   clubName: string,
   seasonName: string,
@@ -56,16 +72,16 @@ function header(
   lastSessionDate: string | null,
   sessionCount: number,
 ): Content[] {
-  const subtitle = ['Classement du club', seasonName];
+  const facts: Column[] = [];
   if (period) {
-    subtitle.push(period);
+    facts.push(fact('PÉRIODE', periodText(period)));
   }
   // Both come from the sessions with a validated match: without a dated one, neither is shown.
   if (lastSessionDate) {
-    subtitle.push(`au ${frenchDate(lastSessionDate)}`);
-    subtitle.push(`${sessionCount} séance${sessionCount > 1 ? 's' : ''}`);
+    facts.push(fact('AU', frenchDate(lastSessionDate)));
+    facts.push(fact('SÉANCES', String(sessionCount)));
   }
-  return [
+  const content: Content[] = [
     {
       text: "PaletTop · Groupe d'entraînement",
       fontSize: 8,
@@ -74,8 +90,12 @@ function header(
       color: ACCENT,
     },
     { text: clubName, style: 'title', margin: [0, 2, 0, 2] },
-    { text: subtitle.join(' · '), fontSize: 10, color: MUTED },
+    { text: `Classement du club · ${seasonName}`, fontSize: 10, color: MUTED },
   ];
+  if (facts.length > 0) {
+    content.push({ columns: facts, columnGap: 24, margin: [0, 10, 0, 0] });
+  }
+  return content;
 }
 
 function rankingTable(ranking: TrainingClubRankingDto): Content {
