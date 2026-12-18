@@ -24,6 +24,9 @@
           [disabled]="!stats() || statsLoading()"
           (valueChange)="changePeriod($event)"
         />
+        @if (periodDates(); as dates) {
+          <span class="period-dates">{{ dates }}</span>
+        }
       </div>
     </div>
   </app-admin-page-header>

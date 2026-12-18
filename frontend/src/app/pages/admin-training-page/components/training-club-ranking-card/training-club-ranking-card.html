@@ -44,6 +44,9 @@
           [disabled]="!ranking()"
           (valueChange)="onSeasonChange($event)"
         />
+        @if (periodDates(); as dates) {
+          <span class="period-dates">{{ dates }}</span>
+        }
       </div>
       <app-button
         title="Gérer les saisons"

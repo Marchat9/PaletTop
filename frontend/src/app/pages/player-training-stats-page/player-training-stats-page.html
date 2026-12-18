@@ -21,6 +21,9 @@
         [disabled]="!stats() || statsLoading()"
         (valueChange)="changePeriod($event)"
       />
+      @if (periodDates(); as dates) {
+        <span class="period-dates">{{ dates }}</span>
+      }
     </div>
 
     @if (statsLoading()) {

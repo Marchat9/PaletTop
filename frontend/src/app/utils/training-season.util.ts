@@ -94,7 +94,7 @@ export function arrangeSeasons(seasons: TrainingSeasonDto[]): ArrangedSeason[] {
   return arranged;
 }
 
-/** Native select options of the seasons in tree order: name, status and dates, indented if inside another. */
+/** Native select options of the seasons in tree order: name and status, indented if inside another. */
 export function seasonSelectOptions(
   seasons: TrainingSeasonDto[],
   today: string,
@@ -102,6 +102,12 @@ export function seasonSelectOptions(
   const indent = '   ';
   return arrangeSeasons(seasons).map(({ season, depth }) => ({
     value: season.id,
-    label: `${indent.repeat(depth)}${season.name} · ${SEASON_STATUS_LABELS[seasonStatus(season, today)]} (${seasonSubtitle(season, false)})`,
+    label: `${indent.repeat(depth)}${season.name} · ${SEASON_STATUS_LABELS[seasonStatus(season, today)]}`,
   }));
+}
+
+/** Dates (`01/10/2026 → 15/12/2026`) of the season picked, shown under the select; null for all of them. */
+export function seasonPeriodOf(seasons: TrainingSeasonDto[], seasonId: string): string | null {
+  const season = seasons.find((candidate) => candidate.id === seasonId);
+  return season ? seasonSubtitle(season, false) : null;
 }

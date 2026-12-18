@@ -96,17 +96,20 @@ describe('TrainingClubRankingCard', () => {
     );
   });
 
-  it('lists a season included in another one indented under it, with its status and dates', () => {
+  it('lists a season included in another one indented under it, with its status, and shows the dates under the select', () => {
     const { element } = setup(manualRanking);
 
     const labels = Array.from(element.querySelectorAll('select option')).map(
       (option) => option.textContent ?? '',
     );
     expect(labels).toHaveLength(4);
-    expect(labels[0].trim()).toMatch(/^Saison 2026-2027 · .+ \(01\/09\/2026 → 31\/08\/2027\)$/);
-    expect(labels[1].trim()).toMatch(/^Saison d'hiver · .+ \(15\/11\/2026 → 31\/08\/2027\)$/);
+    expect(labels[0].trim()).toMatch(/^Saison 2026-2027 · .+$/);
+    expect(labels[1].trim()).toMatch(/^Saison d'hiver · .+$/);
     expect(labels[1]).toMatch(/^\s*\u00a0/);
     expect(labels[3].trim()).toBe('Toutes les séances');
+    expect(element.querySelector('.period-dates')?.textContent?.trim()).toMatch(
+      /^\d{2}\/\d{2}\/\d{4} → \d{2}\/\d{2}\/\d{4}$/,
+    );
   });
 
   it('emits seasonChange with the selected season id', () => {

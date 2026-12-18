@@ -3,6 +3,8 @@ import { TrainingSeasonDto } from 'src/app/store/training/training.models';
 import {
   arrangeSeasons,
   SEASON_STATUS_LABELS,
+  seasonPeriodOf,
+  seasonSelectOptions,
   seasonStatus,
   seasonSubtitle,
 } from './training-season.util';
@@ -104,5 +106,23 @@ describe('seasonSubtitle', () => {
     expect(seasonSubtitle(AUTUMN, false)).toBe('01/10/2026 → 15/12/2026');
     expect(seasonSubtitle(AUTUMN, true)).toBe('01/10/2026 → 15/12/2026 · perso');
     expect(seasonSubtitle(AUTO_2026, true)).toBe('01/09/2026 → 31/08/2027 · auto');
+  });
+});
+
+describe('seasonSelectOptions', () => {
+  it('labels a season with its name and status only, indented when nested', () => {
+    const labels = seasonSelectOptions([AUTO_2026, CHRISTMAS], TODAY).map((option) => option.label);
+
+    expect(labels).toEqual([
+      'Saison 2026-2027 · En cours',
+      '\u00a0\u00a0\u00a0Tournoi de Noël · À venir',
+    ]);
+  });
+});
+
+describe('seasonPeriodOf', () => {
+  it('gives the dates of the season picked, nothing for all of them', () => {
+    expect(seasonPeriodOf([AUTUMN], 'u3')).toBe('01/10/2026 → 15/12/2026');
+    expect(seasonPeriodOf([AUTUMN], 'all')).toBeNull();
   });
 });
