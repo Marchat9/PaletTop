@@ -63,11 +63,7 @@ describe('ConnectionPage', () => {
       closedValue: { clubCode: 'PALET-LYON', memberCode: '6195' },
     });
 
-    expect(routerMock.navigate).toHaveBeenCalledWith([
-      '/player/training',
-      'PALET-LYON',
-      '6195',
-    ]);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training', 'PALET-LYON', '6195']);
   });
 
   it('goes back home when the popup is cancelled', async () => {

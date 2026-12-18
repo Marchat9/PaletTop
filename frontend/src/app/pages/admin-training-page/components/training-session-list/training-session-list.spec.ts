@@ -72,7 +72,7 @@ describe('TrainingSessionList', () => {
       expect(element.querySelector('.session-row .date')?.textContent).toContain('15/10/2026');
     });
 
-    it('ne montre que la date, sans heure, quand la séance n\'a pas de nom', () => {
+    it("ne montre que la date, sans heure, quand la séance n'a pas de nom", () => {
       const { element } = setup([base]);
 
       expect(element.querySelector('.session-row .name')).toBeNull();

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, LOCALE_ID } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  LOCALE_ID,
+} from '@angular/core';
 import { formatDate } from '@angular/common';
 import { Nullable } from 'src/app/models/nullable.model';
 import { AdminPageHeader } from 'src/app/shared/admin-page-header/admin-page-header';
