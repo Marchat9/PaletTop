@@ -1,5 +1,6 @@
 import { Logger, NotFoundException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
+import { getRequestContext, runWithRequestContext } from 'src/modules/logging/request-context';
 import { TrainingMemberRepository } from '../repositories/training-member.repository';
 import { TrainingRepository } from '../repositories/training.repository';
 import { TrainingClubMemberResolver } from './training-club-member-resolver.service';
@@ -26,6 +27,28 @@ describe('TrainingClubMemberResolver', () => {
             training: CLUB,
             member: ME,
         });
+    });
+
+    it('sets the request role to joueur on the club code, and leaves it anonymous on a refusal', async () => {
+        const { resolver } = setup();
+        const { resolver: refusing } = setup(null);
+        let role: string | undefined;
+        let code: string | null | undefined;
+        let refusedRole: string | undefined;
+
+        await runWithRequestContext({ requestId: 'r1', ip: '1.2.3.4' }, async () => {
+            await resolver.resolveClubMember('palet-lyon', '6195');
+            role = getRequestContext()?.role;
+            code = getRequestContext()?.code;
+        });
+        await runWithRequestContext({ requestId: 'r2', ip: '1.2.3.4' }, async () => {
+            await refusing.resolveClubMember('NOPE', '6195').catch(() => undefined);
+            refusedRole = getRequestContext()?.role;
+        });
+
+        expect(role).toBe('joueur');
+        expect(code).toBe('PALET-LYON');
+        expect(refusedRole).toBe('anonyme');
     });
 
     it('normalises the club code and trims the member code, scoped to the club', async () => {

@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { setRequestRole } from 'src/modules/logging/request-context';
 import { Training } from 'src/entities/training.entity';
 import { TrainingMember } from 'src/entities/training-member.entity';
 import { TrainingMemberRepository } from '../repositories/training-member.repository';
@@ -43,6 +44,7 @@ export class TrainingClubMemberResolver {
             this.logger.warn(`Club member refused for club code ${loggableCode(code)}`);
             throw new NotFoundException(INVALID_CODES_MESSAGE);
         }
+        setRequestRole('joueur', training.code);
         return { training, member };
     }
 }
