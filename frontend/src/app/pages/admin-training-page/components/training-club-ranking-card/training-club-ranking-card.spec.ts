@@ -94,7 +94,7 @@ describe('TrainingClubRankingCard', () => {
     expect(element.querySelector('.hint-text')?.textContent).toMatch(/→/);
   });
 
-  it('lists a season included in another one indented under it, with its status, and shows the dates under the select', () => {
+  it('lists a season included in another one indented under it, with its status, and shows the dates in the hint', () => {
     const { element } = setup(manualRanking);
 
     const labels = Array.from(element.querySelectorAll('select option')).map(
@@ -105,7 +105,7 @@ describe('TrainingClubRankingCard', () => {
     expect(labels[1].trim()).toMatch(/^Saison d'hiver · .+$/);
     expect(labels[1]).toMatch(/^\s*\u00a0/);
     expect(labels[3].trim()).toBe('Toutes les séances');
-    expect(element.querySelector('.hint-text')?.textContent?.trim()).toMatch(
+    expect(element.querySelector('.hint-text strong')?.textContent?.trim()).toMatch(
       /^\d{2}\/\d{2}\/\d{4} → \d{2}\/\d{2}\/\d{4}$/,
     );
   });
