@@ -258,9 +258,9 @@ describe('AdminTrainingPage', () => {
         answer(false, 'La fin de la saison ne peut pas précéder son début.');
 
         expect(dialog.openDialogs).toHaveLength(1);
-        expect(
-          document.querySelector('app-manage-training-season-popup')?.textContent,
-        ).toContain('La fin de la saison ne peut pas précéder son début.');
+        expect(document.querySelector('app-manage-training-season-popup')?.textContent).toContain(
+          'La fin de la saison ne peut pas précéder son début.',
+        );
       } finally {
         dialog.closeAll();
       }
@@ -326,7 +326,13 @@ const training: AdminTrainingDto = {
 
 const ranking: TrainingClubRankingDto = {
   seasons: [
-    { id: '2026-09-01', name: 'Saison 2026-2027', from: '2026-09-01', to: '2027-09-01', manual: false },
+    {
+      id: '2026-09-01',
+      name: 'Saison 2026-2027',
+      from: '2026-09-01',
+      to: '2027-09-01',
+      manual: false,
+    },
   ],
   seasonId: '2026-09-01',
   sessionCount: 8,

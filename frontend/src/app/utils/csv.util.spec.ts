@@ -6,7 +6,13 @@ const BOM = '﻿';
 function ranking(): TrainingClubRankingDto {
   return {
     seasons: [
-      { id: '2026-09-01', name: 'Saison 2026-2027', from: '2026-09-01', to: '2027-09-01', manual: false },
+      {
+        id: '2026-09-01',
+        name: 'Saison 2026-2027',
+        from: '2026-09-01',
+        to: '2027-09-01',
+        manual: false,
+      },
     ],
     seasonId: '2026-09-01',
     sessionCount: 8,

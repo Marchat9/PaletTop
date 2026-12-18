@@ -908,7 +908,8 @@ export class TrainingEffects {
       withLatestFrom(this.store.select(selectClubRanking)),
       map(([{ seasons }, ranking]) => {
         const shown = ranking?.seasonId;
-        const stillThere = shown === ALL_SEASONS_ID || seasons.some((season) => season.id === shown);
+        const stillThere =
+          shown === ALL_SEASONS_ID || seasons.some((season) => season.id === shown);
         return loadClubRanking({ seasonId: shown && stillThere ? shown : undefined });
       }),
     ),

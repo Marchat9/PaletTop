@@ -344,7 +344,13 @@ describe('TrainingEffects', () => {
 
     const SEASONS = [
       { id: 'u1', name: 'Hiver', from: '2026-12-01', to: '2027-03-01', manual: true },
-      { id: '2026-09-01', name: 'Saison 2026-2027', from: '2026-09-01', to: '2027-09-01', manual: false },
+      {
+        id: '2026-09-01',
+        name: 'Saison 2026-2027',
+        from: '2026-09-01',
+        to: '2027-09-01',
+        manual: false,
+      },
     ];
 
     it('manageSeasonSuccess reloads the season the ranking shows when it still exists', () => {
@@ -387,7 +393,11 @@ describe('TrainingEffects', () => {
       const trainingService = {
         setSessionCountsInStats: vi.fn(() =>
           throwError(
-            () => new HttpErrorResponse({ status: 400, error: { statusCode: 400, message: 'Indisponible.' } }),
+            () =>
+              new HttpErrorResponse({
+                status: 400,
+                error: { statusCode: 400, message: 'Indisponible.' },
+              }),
           ),
         ),
       };

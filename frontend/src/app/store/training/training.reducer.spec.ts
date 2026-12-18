@@ -618,7 +618,8 @@ describe('trainingReducer', () => {
             name: null,
             date: '2026-01-01T18:00:00.000Z',
             status: 'CLOSED' as const,
-            participantsCount: 3, countsInStats: true,
+            participantsCount: 3,
+            countsInStats: true,
           },
         ],
         isLoading: false,
@@ -875,10 +876,7 @@ describe('trainingReducer', () => {
           setSessionCountsInStats({ sessionCode: 'A', countsInStats: false }),
         );
 
-        expect(next.sessions.data?.map((session) => session.countsInStats)).toEqual([
-          false,
-          true,
-        ]);
+        expect(next.sessions.data?.map((session) => session.countsInStats)).toEqual([false, true]);
       });
 
       it('puts the previous value back when the request fails', () => {
