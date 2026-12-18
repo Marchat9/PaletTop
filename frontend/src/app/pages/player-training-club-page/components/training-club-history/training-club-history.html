@@ -1,16 +1,62 @@
-<app-card>
-  <ul class="history">
-    @for (row of rows(); track row.code) {
-      <li class="row" [class.not-played]="!row.participated">
-        <span class="label">{{ row.label }}</span>
-        @if (row.participated) {
-          @if (row.result) {
-            <span class="result" [class.positive]="row.positive">{{ row.result }}</span>
+<div class="history">
+  @for (month of months(); track month.label) {
+    <section class="month">
+      <h3 class="month-title">{{ month.label }}</h3>
+      <app-card>
+        <ul class="rows">
+          @for (row of month.rows; track row.session.code) {
+            <li class="row" [class.not-played]="!row.participated">
+              <span class="date">
+                <span class="day">{{ row.day }}</span>
+                <span class="month-short">{{ row.month }}</span>
+              </span>
+              <div class="info">
+                <p class="label">{{ row.label }}</p>
+                <p class="figures">
+                  @if (!row.participated) {
+                    <span class="absent">Pas inscrit</span>
+                  } @else if (row.result) {
+                    <span class="chip" [class]="row.outcome">{{ row.result }}</span>
+                    <span class="place">{{ row.place }}</span>
+                  }
+                </p>
+              </div>
+              <div class="actions">
+                <app-button
+                  variant="secondary"
+                  title="Classement"
+                  icon="military_tech"
+                  (clicked)="ranking.emit(row.session)"
+                />
+                @if (row.participated) {
+                  <app-button
+                    variant="secondary"
+                    title="Mes matchs"
+                    icon="sports_score"
+                    (clicked)="matches.emit(row.session)"
+                  />
+                }
+              </div>
+            </li>
           }
-        } @else {
-          <span class="result">Pas inscrit</span>
-        }
-      </li>
+        </ul>
+      </app-card>
+    </section>
+  }
+
+  <footer class="pager">
+    @if (loadMoreError(); as error) {
+      <p class="error" role="alert">{{ error }}</p>
     }
-  </ul>
-</app-card>
+    @if (hasMore()) {
+      <app-button
+        variant="secondary"
+        [title]="loadMoreLabel()"
+        icon="expand_more"
+        [loading]="isLoadingMore()"
+        (clicked)="loadMore.emit()"
+      />
+    }
+    <p class="shown">{{ shownLabel() }}</p>
+  </footer>
+</div>

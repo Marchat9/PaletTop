@@ -1,0 +1,30 @@
+<app-card>
+  <div class="club-ranking">
+    <div class="header">
+      <app-icon name="military_tech" iconClass="icon" [ariaHidden]="true" />
+      <h2>Classement du club</h2>
+    </div>
+
+    <p class="description">{{ legend }} Cumul des séances de la période, invités non comptés.</p>
+
+    <div class="period">
+      <label class="period-label" for="player-club-ranking-period">Période</label>
+      <app-input-select
+        id="player-club-ranking-period"
+        icon="calendar_month"
+        [options]="seasonOptions()"
+        [value]="selectedSeasonId()"
+        [disabled]="!ranking()"
+        (valueChange)="onSeasonChange($event)"
+      />
+    </div>
+
+    <app-leaderboard
+      [framed]="false"
+      [table]="table()"
+      [highlightedId]="memberId()"
+      [isLoading]="isLoading()"
+      emptyLabel="Aucun match validé sur cette période."
+    />
+  </div>
+</app-card>
