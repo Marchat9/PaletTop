@@ -53,6 +53,15 @@ describe('JsonLogger (json)', () => {
         });
     });
 
+    it('adds the team number next to the tournament code of the request', () => {
+        const { logger, lines } = makeLogger('info', true);
+        runWithRequestContext({ requestId: 'r1', ip: '1.2.3.4' }, () => {
+            setRequestRole('joueur', 'ABC', 3);
+            logger.log('x', 'C');
+        });
+        expect(JSON.parse(lines[0])).toMatchObject({ code: 'ABC', team: 3 });
+    });
+
     it('filters by level', () => {
         const { logger, lines } = makeLogger('warn', true);
         logger.log('a', 'C');

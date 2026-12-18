@@ -104,6 +104,7 @@ export class JsonLogger implements LoggerService {
                       ip: request.ip,
                       role: request.role,
                       code: request.code,
+                      team: request.team,
                   }
                 : {}),
             ...(message !== null && typeof message === 'object'

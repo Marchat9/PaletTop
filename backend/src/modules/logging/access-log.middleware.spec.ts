@@ -70,6 +70,13 @@ describe('AccessLogMiddleware', () => {
         expect(logged[0].payload).toMatchObject({ role: 'admin', code: 'ZZ99' });
     });
 
+    it('adds the team number once the player is identified, null otherwise', () => {
+        run(makeRequest(), makeResponse(200), () => setRequestRole('joueur', 'ZZ99', 5));
+        run(makeRequest(), makeResponse(200));
+        expect(logged[0].payload).toMatchObject({ role: 'joueur', code: 'ZZ99', team: 5 });
+        expect(logged[1].payload.team).toBeNull();
+    });
+
     it('falls back to the sessionCode param, then null', () => {
         run(makeRequest({ params: { sessionCode: 'S1' } }), makeResponse(200));
         run(makeRequest({ params: {} }), makeResponse(200));

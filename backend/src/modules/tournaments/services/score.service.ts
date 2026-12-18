@@ -156,7 +156,11 @@ export class ScoreService {
         if (!isTeamA && !isTeamB) {
             this.rejectTeamCode(tournamentCode);
         }
-        setRequestRole('joueur', tournamentCode);
+        setRequestRole(
+            'joueur',
+            tournamentCode,
+            isTeamA ? match.teamA?.number : match.teamB?.number,
+        );
 
         const expectedOpponent = isTeamA ? match.teamB?.code : match.teamA?.code;
         if (opponentTeamCode !== expectedOpponent) {
@@ -387,7 +391,7 @@ export class ScoreService {
             this.rejectTeamCode(code);
         }
 
-        setRequestRole('joueur', code);
+        setRequestRole('joueur', code, isTeamA ? match.teamA?.number : match.teamB?.number);
         return { match, tournament };
     }
 

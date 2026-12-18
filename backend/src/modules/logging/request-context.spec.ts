@@ -9,6 +9,7 @@ describe('request context', () => {
                 ip: '1.2.3.4',
                 role: 'anonyme',
                 code: null,
+                team: null,
             });
         });
     });
@@ -38,5 +39,14 @@ describe('request context', () => {
     it('ignores setRequestRole outside a request', () => {
         expect(() => setRequestRole('admin', 'ABC')).not.toThrow();
         expect(getRequestContext()).toBeUndefined();
+    });
+
+    it('records the team number only together with a tournament code', () => {
+        runWithRequestContext({ requestId: 'r1', ip: '1.2.3.4' }, () => {
+            setRequestRole('joueur', undefined, 3);
+            expect(getRequestContext()?.team).toBeNull();
+            setRequestRole('joueur', 'ABC', 3);
+            expect(getRequestContext()).toMatchObject({ code: 'ABC', team: 3 });
+        });
     });
 });

@@ -280,11 +280,12 @@ export class TournamentsService {
             { withTeams: true },
         );
 
-        if (!tournament || !tournament.teams.some((team: Team) => team.code === teamCode)) {
+        const playerTeam = tournament?.teams.find((team: Team) => team.code === teamCode);
+        if (!tournament || !playerTeam) {
             this.logger.warn({ event: 'auth.failed', scope: 'team-code', code: tournamentCode });
             throw new NotFoundException('Tournoi ou équipe introuvable');
         }
-        setRequestRole('joueur', tournamentCode);
+        setRequestRole('joueur', tournamentCode, playerTeam.number);
 
         // The player's own team in full; the others reduced to what identifies them: neither their
         // code (the proof asked at validation) nor their players leave the server.
@@ -548,7 +549,7 @@ export class TournamentsService {
         }
 
         const saved = await this.refusingTakenNames(() => this.teamRepo.save([team]));
-        this.logger.log(`Team ${team.id} updated`);
+        this.logger.log(`Team ${team.number} updated`);
         return saved[0];
     }
 
@@ -558,7 +559,8 @@ export class TournamentsService {
             throw new NotFoundException('Équipe introuvable.');
         }
 
+        const { number } = team;
         await this.teamRepo.remove(team);
-        this.logger.log(`Team ${teamId} deleted`);
+        this.logger.log(`Team ${number} deleted`);
     }
 }

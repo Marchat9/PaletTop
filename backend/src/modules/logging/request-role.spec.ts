@@ -143,8 +143,8 @@ describe('player codes', () => {
             {
                 findByIdInTournament: vi.fn().mockResolvedValue({
                     id: 'm1',
-                    teamA: { code: 'AAAA' },
-                    teamB: { code: 'BBBB' },
+                    teamA: { code: 'AAAA', number: 4 },
+                    teamB: { code: 'BBBB', number: 9 },
                     status: 'ENDED',
                     scoreA: 13,
                     scoreB: 9,
@@ -161,14 +161,14 @@ describe('player codes', () => {
         const context = await inRequest(() =>
             service.validateMatch('CODE', 'm1', 'AAAA', 'BBBB', { scoreA: 12, scoreB: 9 }),
         );
-        expect(context).toMatchObject({ role: 'joueur', code: 'CODE' });
+        expect(context).toMatchObject({ role: 'joueur', code: 'CODE', team: 4 });
     });
 
     it('tournament ranking: a valid team code makes the caller a player, a wrong one does not', async () => {
         const tournament = {
             id: 'T1',
             configuration: { competitionMode: 'standard' },
-            teams: [{ id: 'x', code: 'AAA' }],
+            teams: [{ id: 'x', code: 'AAA', number: 7 }],
         };
         const service = new RankingService(
             { findWithRelations: vi.fn().mockResolvedValue(tournament) } as never,
@@ -180,6 +180,7 @@ describe('player codes', () => {
         expect(await inRequest(() => service.getPlayerTeam('TRN', 'AAA'))).toMatchObject({
             role: 'joueur',
             code: 'TRN',
+            team: 7,
         });
         expect(await inRequest(() => service.getPlayerTeam('TRN', 'ZZZ'))).toMatchObject({
             role: 'anonyme',
@@ -252,14 +253,14 @@ describe('invalid team codes', () => {
     const stored = () => ({
         id: 'T1',
         code: 'OPEN',
-        teams: [{ id: 'a', code: '1111', players: [] }],
+        teams: [{ id: 'a', code: '1111', number: 3, players: [] }],
     });
 
     it('join: a valid team code makes the caller a player', async () => {
         const context = await inRequest(() =>
             tournamentsService(stored()).findByTournamentCodeAndTeamCode('OPEN', '1111'),
         );
-        expect(context).toMatchObject({ role: 'joueur', code: 'OPEN' });
+        expect(context).toMatchObject({ role: 'joueur', code: 'OPEN', team: 3 });
     });
 
     it('join: a wrong team code logs auth.failed without the team code', async () => {
@@ -305,5 +306,75 @@ describe('invalid team codes', () => {
             expect(event).toMatchObject({ event: 'auth.failed', scope: 'team-code', code: 'CODE' });
         }
         expect(JSON.stringify(events)).not.toContain('WRONG');
+    });
+});
+
+describe('team number in the logs', () => {
+    it('history: a valid team code makes the caller a player, with its team number', async () => {
+        const tournament = {
+            id: 'T1',
+            configuration: { competitionMode: 'standard' },
+            teams: [{ id: 'x', code: 'AAA', number: 7 }],
+        };
+        const service = new RankingService(
+            { findWithRelations: vi.fn().mockResolvedValue(tournament) } as never,
+            { findAllClosedByTournament: vi.fn().mockResolvedValue([]) } as never,
+            {} as never,
+            { create: vi.fn().mockReturnValue({ computeTeamHistory: vi.fn(() => []) }) } as never,
+            { getOrThrow: vi.fn(() => ({})) } as never,
+        );
+        expect(await inRequest(() => service.getTeamHistory('TRN', 'AAA'))).toMatchObject({
+            role: 'joueur',
+            code: 'TRN',
+            team: 7,
+        });
+    });
+
+    it('start match: the team number comes from the matching team', async () => {
+        const match = {
+            id: 'm1',
+            teamA: { code: 'AAAA', number: 4 },
+            teamB: { code: 'BBBB', number: 9 },
+        };
+        const service = new ScoreService(
+            { findByCode: vi.fn().mockResolvedValue({ id: 'T1' }) } as never,
+            { findByIdInTournament: vi.fn().mockResolvedValue(match) } as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        );
+        expect(await inRequest(() => service.startMatch('CODE', 'm1', 'BBBB'))).toMatchObject({
+            role: 'joueur',
+            code: 'CODE',
+            team: 9,
+        });
+    });
+
+    it('team update and delete name the team by its number, never its code', async () => {
+        const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+        const team = { id: 'uuid-1', code: '1111', number: 7 };
+        const service = new TournamentsService(
+            {} as never,
+            {
+                findById: vi.fn().mockResolvedValue(team),
+                remove: vi.fn().mockResolvedValue(undefined),
+            } as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+            {} as never,
+        );
+
+        await service.deleteTeamById('uuid-1');
+
+        expect(log).toHaveBeenCalledWith('Team 7 deleted');
+        expect(JSON.stringify(log.mock.calls)).not.toContain('1111');
     });
 });

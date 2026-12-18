@@ -180,7 +180,7 @@ describe('RealtimeGateway join events', () => {
 
     it('logs ws.join with the role, the room and the IP, and never the password or team code', async () => {
         const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-        const tournament = { code: 'ABC', teams: [{ code: 'TEAM1' }] };
+        const tournament = { code: 'ABC', teams: [{ code: 'TEAM1', number: 3 }] };
 
         await gatewayFor(tournament).handleJoinTournament(
             { tournamentCode: 'ABC', password: 'pw-secret' },
@@ -198,7 +198,13 @@ describe('RealtimeGateway join events', () => {
         const joins = log.mock.calls.map(([payload]) => payload);
         expect(joins).toMatchObject([
             { event: 'ws.join', role: 'admin', room: 'tournament:ABC', ip: '203.0.113.7' },
-            { event: 'ws.join', role: 'joueur', room: 'tournament:ABC', ip: '203.0.113.7' },
+            {
+                event: 'ws.join',
+                role: 'joueur',
+                room: 'tournament:ABC',
+                team: 3,
+                ip: '203.0.113.7',
+            },
             { event: 'ws.join', role: 'spectateur', room: 'tournament:ABC', ip: '203.0.113.7' },
         ]);
         expect(JSON.stringify(joins)).not.toContain('pw-secret');

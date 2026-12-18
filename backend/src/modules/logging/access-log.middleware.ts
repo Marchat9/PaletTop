@@ -54,6 +54,7 @@ export class AccessLogMiddleware implements NestMiddleware {
                     ip: context.ip,
                     role: context.role,
                     code: context.code ?? paramValue(req, 'code') ?? paramValue(req, 'sessionCode'),
+                    team: context.code !== null ? context.team : null,
                 };
                 if (level === 'debug') {
                     this.logger.debug(payload);

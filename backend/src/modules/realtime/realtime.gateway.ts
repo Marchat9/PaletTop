@@ -143,7 +143,7 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
             }
             void client.join(`tournament:${tournamentCode}`);
             void client.join(`tournament:${tournamentCode}:team:${teamCode}`);
-            this.logJoin(client, 'joueur', tournamentCode);
+            this.logJoin(client, 'joueur', tournamentCode, team.number);
             return;
         }
 
@@ -177,12 +177,13 @@ export class RealtimeGateway implements OnGatewayConnection, OnGatewayDisconnect
         this.logJoin(client, 'spectateur', tournamentCode);
     }
 
-    private logJoin(client: Socket, role: string, tournamentCode: string): void {
+    private logJoin(client: Socket, role: string, tournamentCode: string, team?: number): void {
         this.logger.log({
             event: 'ws.join',
             socketId: client.id,
             role,
             room: `tournament:${tournamentCode}`,
+            team,
             ip: getSocketIp(client),
         });
     }

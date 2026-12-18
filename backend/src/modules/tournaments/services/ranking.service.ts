@@ -96,7 +96,7 @@ export class RankingService {
 
         const team = tournament.teams.find((t) => t.code === teamCode);
         if (!team) throw new NotFoundException('Équipe introuvable');
-        setRequestRole('joueur', tournamentCode);
+        setRequestRole('joueur', tournamentCode, team.number);
 
         const openSession = await this.sessionRepo.findOpenByTournament(tournament.id);
         if (!openSession) return null;
@@ -120,7 +120,7 @@ export class RankingService {
 
         const team = tournament.teams.find((t) => t.code === teamCode);
         if (!team) throw new NotFoundException('Équipe introuvable.');
-        setRequestRole('joueur', tournamentCode);
+        setRequestRole('joueur', tournamentCode, team.number);
 
         const sessions = await this.sessionRepo.findAllByTournament(tournament.id);
         const strategy = this.strategyFactory.create(tournament.configuration.competitionMode);
@@ -134,10 +134,10 @@ export class RankingService {
     }
 
     async getTeamHistory(tournamentCode: string, teamCode: string): Promise<MatchHistoryDto[]> {
-        const historyByTeamCode = await this.getAllTeamsHistory(tournamentCode);
-        const history = historyByTeamCode.get(teamCode);
+        const { histories, numbers } = await this.loadTeamHistories(tournamentCode);
+        const history = histories.get(teamCode);
         if (history === undefined) throw new NotFoundException('Équipe introuvable');
-        setRequestRole('joueur', tournamentCode);
+        setRequestRole('joueur', tournamentCode, numbers.get(teamCode));
         return history;
     }
 
@@ -146,6 +146,13 @@ export class RankingService {
     // where calling getTeamHistory() in a loop would re-fetch the whole tournament and its
     // closed matches once per team.
     async getAllTeamsHistory(tournamentCode: string): Promise<Map<string, MatchHistoryDto[]>> {
+        return (await this.loadTeamHistories(tournamentCode)).histories;
+    }
+
+    private async loadTeamHistories(tournamentCode: string): Promise<{
+        histories: Map<string, MatchHistoryDto[]>;
+        numbers: Map<string, number>;
+    }> {
         const tournament = await this.tournamentRepo.findWithRelations(
             { code: tournamentCode },
             { withTeams: true },
@@ -156,12 +163,15 @@ export class RankingService {
         const allClosedMatches: TournamentMatch[] = closedSessions.flatMap((s) => s.matches);
 
         const strategy = this.strategyFactory.create(tournament.configuration.competitionMode);
-        return new Map(
-            tournament.teams.map((team) => [
-                team.code,
-                strategy.computeTeamHistory(allClosedMatches, team.id),
-            ]),
-        );
+        return {
+            histories: new Map(
+                tournament.teams.map((team) => [
+                    team.code,
+                    strategy.computeTeamHistory(allClosedMatches, team.id),
+                ]),
+            ),
+            numbers: new Map(tournament.teams.map((team) => [team.code, team.number])),
+        };
     }
 
     async getGlobalRanking(tournamentCode: string): Promise<GlobalRankingEntry[]> {
