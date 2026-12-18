@@ -58,6 +58,17 @@
         color: var(--color-on-surface-variant);
       }
     }
+
+    // On a phone the stats button takes its own line, full width.
+    .stats-button {
+      @media (width < 768px) {
+        flex: 1 1 100%;
+
+        ::ng-deep .button {
+          width: 100%;
+        }
+      }
+    }
   }
 
   .goal {

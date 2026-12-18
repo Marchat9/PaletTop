@@ -128,11 +128,11 @@
         flex-wrap: wrap;
         gap: 0.5rem;
 
-        // On a phone the buttons take their own line, and a lone one fills it.
+        // On a phone the buttons take their own line and share it equally, so one or two end at the same edge.
         @media (width < 768px) {
           flex-basis: 100%;
 
-          app-button:only-child {
+          app-button {
             flex: 1;
 
             ::ng-deep .button {
