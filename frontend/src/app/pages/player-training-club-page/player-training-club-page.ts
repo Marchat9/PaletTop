@@ -13,7 +13,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { openTrainingNotRegisteredPopup } from 'src/app/modales/training-not-registered-popup/training-not-registered-popup';
 import { Button } from 'src/app/shared/button/button';
-import { Icon } from 'src/app/shared/icon/icon';
 import { PageState } from 'src/app/shared/page-state/page-state';
 import { loadTrainingClubView } from 'src/app/store/training/training.actions';
 import { isClubViewOf, TrainingClubViewSessionDto } from 'src/app/store/training/training.models';
@@ -33,7 +32,7 @@ const FRESH_CLUB_VIEW_MS = 30_000;
 /** A player's club: the sessions they can join, their history and their statistics. */
 @Component({
   selector: 'app-player-training-club-page',
-  imports: [Button, Icon, PageState, TrainingClubHistory, TrainingClubOpenSession],
+  imports: [Button, PageState, TrainingClubHistory, TrainingClubOpenSession],
   templateUrl: './player-training-club-page.html',
   styleUrl: './player-training-club-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

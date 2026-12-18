@@ -52,22 +52,6 @@
   }
 
   .stats-link {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    padding: 1rem 1.2rem;
-    border: none;
-    border-radius: 0.8rem;
-    background: var(--color-surface-container-low);
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-
-    .stats-label {
-      flex: 1;
-      font-family: var(--font-headline);
-    }
+    display: block;
   }
 }

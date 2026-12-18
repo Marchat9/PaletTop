@@ -29,10 +29,12 @@
       }
     </section>
 
-    <button class="stats-link" type="button" (click)="openStats()">
-      <app-icon name="bar_chart" iconClass="stats-icon" [ariaHidden]="true" />
-      <span class="stats-label">Mes statistiques</span>
-      <app-icon name="chevron_right" [ariaHidden]="true" />
-    </button>
+    <app-button
+      class="stats-link"
+      variant="secondary"
+      title="Mes statistiques"
+      icon="bar_chart"
+      (clicked)="openStats()"
+    />
   }
 </section>

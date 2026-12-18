@@ -204,7 +204,7 @@ describe('PlayerTrainingClubPage', () => {
   it('opens the statistics', () => {
     const { host, routerMock } = setup();
 
-    host.querySelector<HTMLElement>('.stats-link')?.click();
+    host.querySelector<HTMLElement>('.stats-link .button')?.click();
 
     expect(routerMock.navigate).toHaveBeenCalledWith([
       '/player/training',
