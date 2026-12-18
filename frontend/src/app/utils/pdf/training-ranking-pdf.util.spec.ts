@@ -98,10 +98,21 @@ describe('buildClubRankingPdf', () => {
 
   it('club ranking pdf header ends with the session count of the ranking (sessions with a validated match)', () => {
     const shown = texts(buildClubRankingPdf('Palet Club Vannetais', ranking()).content);
-    expect(shown).toContain('Classement du club · Saison 2026-2027 · au 21/10/2026 · 8 séances');
+    expect(shown).toContain(
+      'Classement du club · Saison 2026-2027 · 01/09/2026 → 31/08/2027 · au 21/10/2026 · 8 séances',
+    );
     expect(
       texts(buildClubRankingPdf('Palet Club Vannetais', { ...ranking(), sessionCount: 1 }).content),
-    ).toContain('Classement du club · Saison 2026-2027 · au 21/10/2026 · 1 séance');
+    ).toContain(
+      'Classement du club · Saison 2026-2027 · 01/09/2026 → 31/08/2027 · au 21/10/2026 · 1 séance',
+    );
+  });
+
+  it('leaves the period out when every session is ranked', () => {
+    const shown = texts(buildClubRankingPdf('Palet Club Vannetais', ranking('all')).content);
+    expect(shown.some((text) => text.includes('Toutes les séances') && !text.includes('→'))).toBe(
+      true,
+    );
   });
 
   it('leaves the date and the count out when no session was played', () => {

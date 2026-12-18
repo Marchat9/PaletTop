@@ -1,6 +1,7 @@
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
 import { TrainingClubRankingDto } from 'src/app/store/training/training.models';
 import { toClubLeaderboard } from 'src/app/utils/leaderboard.util';
+import { seasonPeriodOf } from 'src/app/utils/training-season.util';
 import {
   buildPdfFooter,
   PDF_PAGE_MARGINS,
@@ -51,10 +52,14 @@ function frenchDate(isoDate: string): string {
 function header(
   clubName: string,
   seasonName: string,
+  period: string | null,
   lastSessionDate: string | null,
   sessionCount: number,
 ): Content[] {
   const subtitle = ['Classement du club', seasonName];
+  if (period) {
+    subtitle.push(period);
+  }
   // Both come from the sessions with a validated match: without a dated one, neither is shown.
   if (lastSessionDate) {
     subtitle.push(`au ${frenchDate(lastSessionDate)}`);
@@ -118,7 +123,13 @@ export function buildClubRankingPdf(
     styles: PDF_STYLES,
     footer: buildPdfFooter(clubName),
     content: [
-      ...header(clubName, seasonName, ranking.lastSessionDate, ranking.sessionCount),
+      ...header(
+        clubName,
+        seasonName,
+        seasonPeriodOf(ranking.seasons, ranking.seasonId),
+        ranking.lastSessionDate,
+        ranking.sessionCount,
+      ),
       {
         text: toClubLeaderboard(ranking.entries).legend ?? '',
         style: 'legend',
