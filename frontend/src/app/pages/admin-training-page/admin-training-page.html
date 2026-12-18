@@ -4,8 +4,30 @@
     [sessionCount]="sessions().length"
     [lastSessionDate]="lastSessionDate()"
     (disconnect)="disconnect()"
+    [guideHidden]="guideHidden()"
     (edit)="openEdit()"
+    (showGuide)="showGuide()"
   />
+
+  @if (guideStep(); as step) {
+    @if (!guideHidden()) {
+      <app-training-next-step
+        [step]="step"
+        [members]="training()?.members ?? []"
+        [openSessionLabel]="openSessionLabel()"
+        (goToRoster)="goToRoster()"
+        (setAdminMember)="setAdminMember($event)"
+        (skipAdminStep)="skipAdminStep()"
+        (editAdmin)="goToMembers()"
+        (createSession)="createSession()"
+        (openSession)="resumeOpenSession()"
+        (closeSession)="closeOpenSession()"
+        (showClubRanking)="showClubRanking()"
+        (manageSeasons)="openSeasonSettings()"
+        (hideGuide)="askHideGuide()"
+      />
+    }
+  }
 
   <app-training-session-list
     [sessions]="sessions()"
@@ -15,6 +37,7 @@
   />
 
   <app-training-club-ranking-card
+    id="training-club-ranking"
     [ranking]="clubRanking()"
     [isLoading]="clubRankingLoading()"
     [pdfLoading]="isPdfExporting()"
@@ -29,6 +52,8 @@
     [members]="training()?.members ?? []"
     [adminMemberId]="training()?.adminMemberId ?? null"
     [addLoading]="addMemberLoading()"
+    [attention]="rosterFieldAttention()"
+    [membersAttention]="membersAttention()"
     (addMember)="addMember($event)"
     (memberSelected)="openMember($event)"
   />

@@ -1,3 +1,4 @@
+import { DOCUMENT, formatDate } from '@angular/common';
 import { normalizeCode } from 'src/app/utils/code-format.util';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -8,10 +9,12 @@ import {
   computed,
   effect,
   inject,
+  LOCALE_ID,
   OnInit,
   signal,
   DestroyRef,
   untracked,
+  WritableSignal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -25,6 +28,7 @@ import {
   addTrainingMember,
   connectTrainingAdministrator,
   removeTrainingMember,
+  setTrainingAdminMember,
 } from 'src/app/store/training/training.admin.actions';
 import { loadTrainingSessions } from 'src/app/store/training/training.session.actions';
 import {
@@ -62,7 +66,22 @@ import {
   ManageTrainingSeasonRequest,
 } from 'src/app/modales/manage-training-season-popup/manage-training-season-popup';
 import { PdfExportService } from 'src/app/services/pdf-export.service';
-import { addNotification } from 'src/app/store/app-config/app-config.actions';
+import { addNotification, setLocalStorageData } from 'src/app/store/app-config/app-config.actions';
+import {
+  selectTrainingGuidePreferences,
+  TRAINING_GUIDE_STORAGE_KEY,
+} from 'src/app/store/app-config/app-config.selectors';
+import {
+  trainingGuidePreferenceOf,
+  TrainingGuidePreferenceChange,
+  withTrainingGuidePreference,
+} from 'src/app/store/app-config/training-guide-preference';
+import { openConfirmation } from 'src/app/modales/confirmation-popup/open-confirmation';
+import { trainingGuidedStep } from 'src/app/utils/training-guided-step.util';
+import {
+  SESSION_HIGHLIGHT_CLOSE,
+  SESSION_HIGHLIGHT_QUERY_PARAM,
+} from 'src/app/utils/training-session-highlight.util';
 import { clubRankingCsv, downloadTextFile } from 'src/app/utils/csv.util';
 import { LEADERBOARD_MOBILE_QUERY } from 'src/app/utils/leaderboard-dialog.util';
 import { parisDay } from 'src/app/utils/paris-date.util';
@@ -74,12 +93,21 @@ import {
 import { newId } from 'src/app/utils/unique-id.util';
 import { TrainingClubRankingCard } from './components/training-club-ranking-card/training-club-ranking-card';
 import { TrainingHeader } from './components/training-header/training-header';
+import { TrainingNextStep } from './components/training-next-step/training-next-step';
 import { TrainingRosterCard } from './components/training-roster-card/training-roster-card';
 import { TrainingSessionList } from './components/training-session-list/training-session-list';
 
+const BLINK_DURATION_MS = 2600;
+
 @Component({
   selector: 'app-admin-training-page',
-  imports: [TrainingHeader, TrainingSessionList, TrainingClubRankingCard, TrainingRosterCard],
+  imports: [
+    TrainingHeader,
+    TrainingNextStep,
+    TrainingSessionList,
+    TrainingClubRankingCard,
+    TrainingRosterCard,
+  ],
   templateUrl: './admin-training-page.html',
   styleUrl: './admin-training-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -93,11 +121,15 @@ export class AdminTrainingPage implements OnInit {
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly dialog = inject(Dialog);
   private readonly pdfExport = inject(PdfExportService);
+  private readonly document = inject(DOCUMENT);
+  private readonly locale = inject(LOCALE_ID);
 
   public readonly trainingCode = signal<string | null>(null);
 
   // Plain non-reactive field: a guard living in a signal would re-run the effect.
   private sessionsRequestedFor: string | null = null;
+  /** Group whose sessions were requested: the guide waits for their answer to pick its step. */
+  private readonly sessionsRequested = signal<string | null>(null);
 
   // Selects
   public readonly training = this.store.selectSignal(selectCurrentTrainingData);
@@ -111,6 +143,16 @@ export class AdminTrainingPage implements OnInit {
   private readonly seasons = computed(() => this.clubRanking()?.seasons ?? []);
 
   public readonly isPdfExporting = signal(false);
+
+  // « Prochaine étape » card
+  private readonly guidePreferences = this.store.selectSignal(selectTrainingGuidePreferences);
+  private readonly guidePreference = computed(() =>
+    trainingGuidePreferenceOf(this.guidePreferences(), this.training()?.code ?? ''),
+  );
+  public readonly guideHidden = computed(() => this.guidePreference().hidden);
+  /** Blink of the field adding a member, and of the member chips, to show where they are. */
+  public readonly rosterFieldAttention = signal(false);
+  public readonly membersAttention = signal(false);
 
   // Season popup: it stays open while the admin works; a refusal is shown inside it.
   private readonly manageSeasonLoading = this.store.selectSignal(selectManageSeasonLoading);
@@ -126,6 +168,32 @@ export class AdminTrainingPage implements OnInit {
   // Compute
   public readonly trainingLoading = computed(() => !this.training() && this.trainingIsLoading());
   private readonly adminPassword = computed(() => this.adminSession()?.password ?? null);
+  /** The card is drawn once the group and its sessions are known: no flash of a wrong step. */
+  public readonly guideStep = computed(() => {
+    const training = this.training();
+    if (!training || this.sessionsRequested() !== training.code || this.sessionsLoading()) {
+      return null;
+    }
+    return trainingGuidedStep({
+      memberCount: training.members.length,
+      adminMemberId: training.adminMemberId,
+      adminStepSkipped: this.guidePreference().adminStepSkipped,
+      sessionStatuses: this.sessions().map((session) => session.status),
+    });
+  });
+  private readonly openSessionSummary = computed(
+    () => this.sessions().find((session) => session.status === 'OPEN') ?? null,
+  );
+  public readonly openSessionLabel = computed(() => {
+    const open = this.openSessionSummary();
+    if (!open) {
+      return null;
+    }
+    const day = formatDate(open.date, 'EEEE dd/MM/yyyy', this.locale);
+    const label = day.charAt(0).toUpperCase() + day.slice(1);
+    const count = open.participantsCount;
+    return `${label} · ${count} ${count > 1 ? 'participants' : 'participant'}`;
+  });
   // Most recent date, whatever the order of the list (a session can be created for a past date).
   public readonly lastSessionDate = computed(
     () =>
@@ -168,6 +236,7 @@ export class AdminTrainingPage implements OnInit {
       this.sessionsRequestedFor = code;
       this.store.dispatch(loadTrainingSessions({ trainingCode: code }));
       this.store.dispatch(loadClubRanking({}));
+      this.sessionsRequested.set(code);
     });
   }
 
@@ -226,6 +295,103 @@ export class AdminTrainingPage implements OnInit {
       return;
     }
     this.router.navigate([`/admin/training/${trainingCode}/session-creation`]);
+  }
+
+  // ========= « Prochaine étape » card =========
+
+  /** Scrolls to the field adding a member, puts the cursor in it and makes it blink. */
+  public goToRoster(): void {
+    const field = this.document.getElementById('training-new-member');
+    field?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    field?.querySelector('input')?.focus({ preventScroll: true });
+    this.blink(this.rosterFieldAttention);
+  }
+
+  /** Scrolls to the member chips and makes them blink: one of them can be made the admin. */
+  public goToMembers(): void {
+    this.document
+      .getElementById('training-members')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    this.blink(this.membersAttention);
+  }
+
+  private blink(attention: WritableSignal<boolean>): void {
+    attention.set(true);
+    setTimeout(() => attention.set(false), BLINK_DURATION_MS);
+  }
+
+  public setAdminMember(memberId: string): void {
+    const code = this.training()?.code;
+    if (code) {
+      this.store.dispatch(setTrainingAdminMember({ code, memberId }));
+    }
+  }
+
+  public skipAdminStep(): void {
+    this.saveGuidePreference({ adminStepSkipped: true });
+  }
+
+  public showGuide(): void {
+    this.saveGuidePreference({ hidden: false });
+  }
+
+  public askHideGuide(): void {
+    const mobile = this.breakpointObserver.isMatched(LEADERBOARD_MOBILE_QUERY);
+    openConfirmation(
+      this.dialog,
+      this.overlay,
+      {
+        title: 'Masquer le guide ?',
+        icon: 'info',
+        message:
+          "Vous pourrez le réafficher à tout moment avec l'option « Afficher le guide » du menu en haut à droite de la page.",
+        confirmLabel: 'Masquer le guide',
+        cancelLabel: 'Garder le guide',
+      },
+      mobile,
+    ).closed.subscribe((confirmed) => {
+      if (confirmed) {
+        this.saveGuidePreference({ hidden: true });
+      }
+    });
+  }
+
+  private saveGuidePreference(change: TrainingGuidePreferenceChange): void {
+    const code = this.training()?.code;
+    if (!code) {
+      return;
+    }
+    this.store.dispatch(
+      setLocalStorageData({
+        key: TRAINING_GUIDE_STORAGE_KEY,
+        value: withTrainingGuidePreference(this.guidePreferences(), code, change),
+      }),
+    );
+  }
+
+  /** « Terminer la séance »: the open session, with its closing button highlighted. */
+  public closeOpenSession(): void {
+    const trainingCode = this.training()?.code;
+    const open = this.openSessionSummary();
+    if (!trainingCode || !open) {
+      return;
+    }
+    this.router.navigate([`/admin/training/${trainingCode}/session/${open.code}`], {
+      queryParams: { [SESSION_HIGHLIGHT_QUERY_PARAM]: SESSION_HIGHLIGHT_CLOSE },
+    });
+  }
+
+  public resumeOpenSession(): void {
+    const open = this.openSessionSummary();
+    if (open) {
+      this.openSession(open.code);
+    }
+  }
+
+  public showClubRanking(): void {
+    this.document
+      .getElementById('training-club-ranking')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   // ========= Club ranking =========

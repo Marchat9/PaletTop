@@ -1,0 +1,181 @@
+@switch (step()) {
+  @case ('members') {
+    <app-guided-step
+      step="Étape 1 sur 5 — Membres"
+      title="Ajoutez les membres de votre club"
+      say="Ils se retrouvent en un clic au check-in de chaque séance. Vous pouvez aussi inscrire les joueurs au fil des séances."
+      why="Aucun membre pour l'instant. Le champ pour les ajouter est dans la carte « Membres du club », en bas de cette page."
+      [hasOthers]="false"
+    >
+      <div main class="main-action">
+        <app-button
+          title="Ajouter des membres"
+          icon="group_add"
+          class="block"
+          [large]="true"
+          (clicked)="goToRoster.emit()"
+        />
+      </div>
+    </app-guided-step>
+  }
+  @case ('me') {
+    <app-guided-step
+      step="Étape 2 sur 5 — Vous"
+      title="Dites à l'appli qui vous êtes dans la liste"
+      say="Si vous jouez aussi, l'appli vous inscrit à chaque séance et débloque « Jouer mes matchs » : vous gérez la séance et vous jouez depuis le même écran."
+      [why]="meWhy()"
+    >
+      <div main class="main-action">
+        <div class="members" role="radiogroup" aria-label="Qui êtes-vous ?">
+          @for (member of members(); track member.id) {
+            <button
+              type="button"
+              class="member-chip"
+              role="radio"
+              [class.is-picked]="member.id === pickedMemberId()"
+              [attr.aria-checked]="member.id === pickedMemberId()"
+              (click)="pick(member.id)"
+            >
+              <app-icon name="person" iconClass="member-icon" [ariaHidden]="true" />
+              {{ member.name }}
+            </button>
+          }
+        </div>
+        <app-button
+          [title]="meLabel()"
+          icon="admin_panel_settings"
+          class="block"
+          [large]="true"
+          [disabled]="!pickedMember()"
+          (clicked)="confirmMe()"
+        />
+      </div>
+      <app-button
+        others
+        title="Je ne joue pas, passer"
+        icon="visibility_off"
+        variant="secondary"
+        (clicked)="skipAdminStep.emit()"
+      />
+      <app-button
+        others
+        title="Ajouter un autre membre"
+        icon="person_add"
+        variant="secondary"
+        (clicked)="goToRoster.emit()"
+      />
+    </app-guided-step>
+  }
+  @case ('session') {
+    <app-guided-step
+      step="Étape 3 sur 5 — Séance"
+      title="Créez votre première séance"
+      say="Une séance, c'est un entraînement : vous inscrivez les joueurs présents, puis vous lancez les rounds et saisissez les scores."
+    >
+      <div main class="main-action">
+        <app-inline-notice>
+          Des joueurs invités, qui ne sont pas membres du club, pourront aussi être ajoutés
+          directement dans une séance.
+        </app-inline-notice>
+        <app-button
+          title="Créer une séance"
+          icon="add"
+          class="block"
+          [large]="true"
+          (clicked)="createSession.emit()"
+        />
+      </div>
+      <app-button
+        others
+        title="Modifier l'admin"
+        icon="admin_panel_settings"
+        variant="secondary"
+        (clicked)="editAdmin.emit()"
+      />
+      <app-button
+        others
+        title="Ajouter des membres"
+        icon="group_add"
+        variant="secondary"
+        (clicked)="goToRoster.emit()"
+      />
+    </app-guided-step>
+  }
+  @case ('play') {
+    <app-guided-step
+      step="Étape 4 sur 5 — Jouer"
+      title="Une séance est en cours"
+      [say]="
+        (openSessionLabel() ? openSessionLabel() + '. ' : '') +
+        'Reprenez-la pour saisir les scores ; quand tout est joué, terminez-la pour figer le classement.'
+      "
+    >
+      <div main class="main-action">
+        <app-button
+          title="Reprendre la séance"
+          icon="play_arrow"
+          class="block"
+          [large]="true"
+          (clicked)="openSession.emit()"
+        />
+      </div>
+      <app-button
+        others
+        title="Terminer la séance"
+        icon="lock"
+        variant="secondary"
+        (clicked)="closeSession.emit()"
+      />
+    </app-guided-step>
+  }
+  @case ('done') {
+    <app-guided-step
+      step="Étape 5 sur 5 — Prêt"
+      title="Votre club est lancé"
+      say="Les séances terminées alimentent le classement du club. Vous créez les suivantes depuis la liste ci-dessous, quand vous voulez."
+      tone="done"
+    >
+      <div main class="main-action">
+        <app-button
+          title="Voir le classement du club"
+          icon="leaderboard"
+          class="block"
+          [large]="true"
+          (clicked)="showClubRanking.emit()"
+        />
+      </div>
+      <app-button
+        others
+        title="Créer la prochaine séance"
+        icon="add"
+        variant="secondary"
+        (clicked)="createSession.emit()"
+      />
+      <app-button
+        others
+        title="Ajouter des membres"
+        icon="group_add"
+        variant="secondary"
+        (clicked)="goToRoster.emit()"
+      />
+      <app-button
+        others
+        title="Gérer les saisons"
+        icon="tune"
+        variant="secondary"
+        (clicked)="manageSeasons.emit()"
+      />
+      <div footer class="footer-row">
+        <small
+          >Vous connaissez maintenant le chemin. Le guide se rouvre depuis le menu du groupe.</small
+        >
+        <app-button
+          title="Masquer le guide"
+          icon="visibility_off"
+          variant="tertiary"
+          (clicked)="hideGuide.emit()"
+        />
+      </div>
+    </app-guided-step>
+  }
+}

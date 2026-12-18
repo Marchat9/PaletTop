@@ -42,6 +42,13 @@ import {
   selectUpdateTrainingLoading,
 } from 'src/app/store/training/training.selectors';
 import { PdfExportService } from 'src/app/services/pdf-export.service';
+import { setLocalStorageData } from 'src/app/store/app-config/app-config.actions';
+import {
+  selectTrainingGuidePreferences,
+  TRAINING_GUIDE_STORAGE_KEY,
+} from 'src/app/store/app-config/app-config.selectors';
+import { setTrainingAdminMember } from 'src/app/store/training/training.admin.actions';
+import { TrainingSessionSummaryDto } from 'src/app/store/training/training.models';
 import { AdminTrainingPage } from './admin-training-page';
 
 function setup() {
@@ -86,6 +93,7 @@ function setup() {
           { selector: selectClubRankingLoading, value: false },
           { selector: selectManageSeasonLoading, value: false },
           { selector: selectManageSeasonError, value: null },
+          { selector: selectTrainingGuidePreferences, value: [] },
         ],
       }),
     ],
@@ -313,6 +321,118 @@ describe('AdminTrainingPage', () => {
       } finally {
         dialog.closeAll();
       }
+    });
+  });
+});
+
+describe('AdminTrainingPage guide', () => {
+  const session = (
+    code: string,
+    status: TrainingSessionSummaryDto['status'],
+  ): TrainingSessionSummaryDto => ({
+    code,
+    name: null,
+    date: '2026-12-18T18:00:00.000Z',
+    status,
+    participantsCount: 8,
+    countsInStats: true,
+  });
+
+  function connected(sessions: TrainingSessionSummaryDto[] = []) {
+    const harness = setup();
+    harness.store.overrideSelector(selectCurrentTrainingData, training);
+    harness.store.overrideSelector(selectTrainingSessions, sessions);
+    harness.store.refreshState();
+    harness.fixture.detectChanges();
+    return harness;
+  }
+
+  it('waits for the sessions before picking a step', () => {
+    const { fixture } = setup();
+
+    expect(fixture.componentInstance.guideStep()).toBeNull();
+  });
+
+  it('starts with the members of an empty club', () => {
+    const { fixture } = connected();
+
+    expect(fixture.componentInstance.guideStep()).toBe('members');
+  });
+
+  it('is « done » for a club that already closed a session', () => {
+    const { fixture } = connected([session('S1', 'CLOSED')]);
+
+    expect(fixture.componentInstance.guideStep()).toBe('done');
+  });
+
+  it('labels the open session with its day and its participants', () => {
+    const { fixture } = connected([session('S1', 'OPEN')]);
+
+    // The tests run in the default locale: the day name is not checked.
+    expect(fixture.componentInstance.openSessionLabel()).toMatch(/ 18\/12\/2026 · 8 participants$/);
+  });
+
+  it('keeps the choice of the club it was made for', () => {
+    const { fixture, store } = connected();
+    store.overrideSelector(selectTrainingGuidePreferences, [
+      { trainingCode: 'ABCD', hidden: true, adminStepSkipped: false },
+      { trainingCode: 'OTHER', hidden: false, adminStepSkipped: false },
+    ]);
+    store.refreshState();
+
+    expect(fixture.componentInstance.guideHidden()).toBe(true);
+  });
+
+  it('saves « Je ne joue pas » for this club only', () => {
+    const { fixture, store } = connected();
+    const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+    fixture.componentInstance.skipAdminStep();
+
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      setLocalStorageData({
+        key: TRAINING_GUIDE_STORAGE_KEY,
+        value: [{ trainingCode: 'ABCD', hidden: false, adminStepSkipped: true }],
+      }),
+    );
+  });
+
+  it('shows the guide again from the menu', () => {
+    const { fixture, store } = connected();
+    store.overrideSelector(selectTrainingGuidePreferences, [
+      { trainingCode: 'ABCD', hidden: true, adminStepSkipped: false },
+    ]);
+    store.refreshState();
+    const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+    fixture.componentInstance.showGuide();
+
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      setLocalStorageData({
+        key: TRAINING_GUIDE_STORAGE_KEY,
+        value: [{ trainingCode: 'ABCD', hidden: false, adminStepSkipped: false }],
+      }),
+    );
+  });
+
+  it('tells the store who the admin is', () => {
+    const { fixture, store } = connected();
+    const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+    fixture.componentInstance.setAdminMember('M1');
+
+    expect(dispatchSpy).toHaveBeenCalledWith(
+      setTrainingAdminMember({ code: 'ABCD', memberId: 'M1' }),
+    );
+  });
+
+  it('sends « Terminer la séance » to the open session with its closing button highlighted', () => {
+    const { fixture, routerMock } = connected([session('S1', 'CLOSED'), session('S2', 'OPEN')]);
+
+    fixture.componentInstance.closeOpenSession();
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/admin/training/ABCD/session/S2'], {
+      queryParams: { surbrillance: 'cloture' },
     });
   });
 });

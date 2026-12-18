@@ -44,6 +44,40 @@
     app-input-text {
       flex: 1 1 14rem;
     }
+
+    // Blinks three times when the guide sends the admin to the field.
+    position: relative;
+
+    // The ring is an overlay kept inside the row: the card clips anything that spills out of it,
+    // and a shadow of the row itself would be painted under the field.
+    &.is-attention::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 0.6rem;
+      pointer-events: none;
+      animation: field-blink 0.8s ease-in-out 3;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        box-shadow: inset 0 0 0 2px var(--color-primary);
+      }
+    }
+  }
+
+  @keyframes field-blink {
+    0%,
+    100% {
+      background: transparent;
+      box-shadow: inset 0 0 0 2px transparent;
+    }
+
+    50% {
+      background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+      box-shadow:
+        inset 0 0 0 2px var(--color-primary),
+        inset 0 0 1rem color-mix(in srgb, var(--color-primary) 45%, transparent);
+    }
   }
 
   .empty {
@@ -56,6 +90,28 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
+
+    // Border and background only: a shadow outside the chip would be clipped by the card.
+    &.is-attention .member-chip {
+      animation: chip-blink 0.8s ease-in-out 3;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+        border-color: var(--color-primary);
+      }
+    }
+  }
+
+  @keyframes chip-blink {
+    0%,
+    100% {
+      background: var(--color-hover-surface-soft);
+    }
+
+    50% {
+      border-color: var(--color-primary);
+      background: color-mix(in srgb, var(--color-primary) 30%, transparent);
+    }
   }
 
   .member-chip {

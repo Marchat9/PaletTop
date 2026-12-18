@@ -13,7 +13,7 @@
   </div>
 
   <div content class="roster-content">
-    <div class="add-row" (keydown.enter)="onAdd()">
+    <div class="add-row" [class.is-attention]="attention()" (keydown.enter)="onAdd()">
       <app-input-text
         id="training-new-member"
         placeholder="Prénom et nom"
@@ -34,7 +34,12 @@
     @if (members().length === 0) {
       <p class="empty">Aucun membre pour l'instant.</p>
     } @else {
-      <div class="members" [appStagger]="staggerKey()">
+      <div
+        id="training-members"
+        class="members"
+        [class.is-attention]="membersAttention()"
+        [appStagger]="staggerKey()"
+      >
         @for (member of members(); track member.id) {
           @let isAdmin = member.id === adminMemberId();
           <button

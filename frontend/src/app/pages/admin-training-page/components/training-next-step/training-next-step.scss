@@ -1,0 +1,73 @@
+:host {
+  display: block;
+}
+
+.main-action {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  app-button {
+    display: block;
+  }
+}
+
+// Same chip as the members card, here to be picked.
+.members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+
+  .member-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.75rem 0.4rem 0.65rem;
+    border-radius: 10rem;
+    background: var(--color-hover-surface-soft);
+    border: 1px solid var(--color-border-subtle);
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition:
+      background 0.2s ease,
+      border-color 0.2s ease;
+
+    ::ng-deep .member-icon {
+      color: var(--color-on-surface-variant);
+      font-size: 1rem;
+    }
+
+    &:hover {
+      border-color: var(--color-primary);
+    }
+
+    &.is-picked {
+      border-color: var(--color-primary);
+      background: color-mix(in srgb, var(--color-primary) 14%, transparent);
+
+      ::ng-deep .member-icon {
+        color: var(--color-primary);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+
+  small {
+    color: var(--color-on-surface-variant);
+    font-size: 0.8rem;
+  }
+}

@@ -1,3 +1,4 @@
+import { Nullable } from 'src/app/models/nullable.model';
 import { TrainingSessionStatus } from 'src/app/store/training/training.models';
 
 /** The five steps of the guided card of the training group admin page. */
@@ -6,7 +7,7 @@ export type TrainingGuidedStep = 'members' | 'me' | 'session' | 'play' | 'done';
 export interface TrainingGuidedStepInput {
   memberCount: number;
   /** Member the admin said they are; null when they did not. */
-  adminMemberId: string | null;
+  adminMemberId: Nullable<string>;
   /** The admin chose « Je ne joue pas »: the step about who they are is skipped. */
   adminStepSkipped: boolean;
   /** Status of every session of the group. */
