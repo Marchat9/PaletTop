@@ -1,9 +1,9 @@
 <div class="season-detail">
-  <div class="detail-header" [class.editable]="!readOnly()">
+  <div class="detail-header">
     <h3 class="detail-title">{{ title() }}</h3>
     @if (canDelete()) {
       <app-button
-        class="delete-button desktop-only"
+        class="delete-button"
         title="Supprimer"
         icon="delete"
         variant="error"
@@ -18,19 +18,7 @@
   } @else {
     <div class="fields">
       <div class="field-group">
-        <div class="name-label">
-          <label class="field-label" for="season-name">Nom</label>
-          @if (canDelete()) {
-            <app-button
-              class="delete-button compact"
-              title="Supprimer"
-              icon="delete"
-              variant="error"
-              [disabled]="loading()"
-              (clicked)="deleteRequested.emit()"
-            />
-          }
-        </div>
+        <label class="field-label" for="season-name">Nom</label>
         <app-input-text
           id="season-name"
           icon="label"

@@ -149,19 +149,6 @@
     }
   }
 
-  // Wide screen: « Supprimer » is next to the title and the notice under the list; they move
-  // (see the narrow screen below) to save room.
-  .name-label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-
-    .delete-button {
-      display: none;
-    }
-  }
-
   .list-notice {
     display: none;
     flex: none;
@@ -176,32 +163,11 @@
   }
 
   @media (width < 768px) {
-    // Narrow screen: the name field already says which season it is, « Supprimer » shrinks to an
-    // icon in the label row, the notice goes to the end of the list, and everything is tighter.
+    // Narrow screen: the notice goes to the end of the list, and everything is tighter.
     gap: 0.5rem;
 
     .desktop-only {
       display: none;
-    }
-
-    .detail-header.editable {
-      display: none;
-    }
-
-    .name-label .delete-button {
-      display: block;
-
-      ::ng-deep .button {
-        padding: 0.4rem 0.55rem;
-
-        .text {
-          position: absolute;
-          width: 1px;
-          height: 1px;
-          overflow: hidden;
-          clip-path: inset(50%);
-        }
-      }
     }
 
     .list-notice {
