@@ -111,8 +111,7 @@ export class SessionActions {
   );
   /** Where the closing already is the main action, or the session is over: no second button. */
   public readonly showCloseButton = computed(
-    () =>
-      this.step() !== 'done' && !(this.step() === 'finish' && !this.canGenerateRound()),
+    () => this.step() !== 'done' && !(this.step() === 'finish' && !this.canGenerateRound()),
   );
   public readonly closeMessage = computed(() => {
     if (this.step() === 'done') {

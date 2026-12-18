@@ -27,6 +27,8 @@ export function withTrainingGuidePreference(
   const updated = { ...trainingGuidePreferenceOf(preferences, trainingCode), ...change };
   const known = preferences.some((candidate) => candidate.trainingCode === trainingCode);
   return known
-    ? preferences.map((candidate) => (candidate.trainingCode === trainingCode ? updated : candidate))
+    ? preferences.map((candidate) =>
+        candidate.trainingCode === trainingCode ? updated : candidate,
+      )
     : [...preferences, updated];
 }

@@ -101,15 +101,18 @@ interface SetupOptions {
   localStorageData?: Record<string, unknown>;
   generateLoading?: boolean;
   mobile?: boolean;
+  queryParams?: Record<string, string>;
 }
 
 function setup({
   localStorageData = {},
   generateLoading = false,
   mobile = false,
+  queryParams = {},
 }: SetupOptions = {}) {
   const activatedRoute = {
     paramMap: of(convertToParamMap({ trainingCode: 'LAITON-2026', sessionCode: '1234' })),
+    queryParamMap: of(convertToParamMap(queryParams)),
   } as unknown as ActivatedRoute;
   const routerMock = { navigate: vi.fn() };
   const dialogMock = { open: vi.fn() };
@@ -163,6 +166,28 @@ function setup({
 }
 
 describe('AdminTrainingSessionPage', () => {
+  describe('highlighted closing button', () => {
+    it('is off by default', () => {
+      const { fixture } = setup();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.highlightClose()).toBe(false);
+    });
+
+    it('turns on with the query param of the club page', () => {
+      // jsdom has no scrollIntoView.
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        value: vi.fn(),
+        configurable: true,
+      });
+      const { fixture } = setup({ queryParams: { surbrillance: 'cloture' } });
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.highlightClose()).toBe(true);
+      delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+  });
+
   describe('popups come from the bottom on mobile', () => {
     const team = { id: 'tm1', kind: 'FIXED', name: 'Les Laitons', members: [] };
 
