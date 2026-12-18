@@ -6,9 +6,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.8rem 1rem;
   padding: 1rem 1.2rem;
   border: 1px solid var(--color-status-ongoing-border);
+  border-left: 0.25rem solid var(--color-status-ongoing-text);
   border-radius: 0.8rem;
   background: var(--color-surface-container-low);
 
@@ -26,5 +28,17 @@
       overflow-wrap: anywhere;
       text-transform: capitalize;
     }
+
+    .participants {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--color-on-surface-variant);
+    }
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 }
