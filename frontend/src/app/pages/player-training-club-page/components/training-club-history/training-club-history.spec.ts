@@ -31,7 +31,7 @@ describe('TrainingClubHistory', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0].textContent).toContain('Tournoi du jeudi');
     expect(rows[0].textContent).toContain('3 V · 2 D');
-    expect(rows[1].textContent).toContain('jeudi 17 décembre');
+    expect(rows[1].textContent).toContain('jeu. 17/12');
   });
 
   it('colours the result of a winning session', () => {

@@ -164,7 +164,7 @@ describe('PlayerTrainingClubPage', () => {
     const open = host.querySelectorAll('app-training-club-open-session');
     expect(open).toHaveLength(2);
     expect(open[0].textContent).toContain('Tournoi du jeudi');
-    expect(open[1].textContent).toContain('jeudi 17 décembre');
+    expect(open[1].textContent).toContain('jeu. 17/12');
     expect(host.querySelectorAll('app-training-club-history .row')).toHaveLength(2);
     expect(host.textContent).toContain('Mes statistiques');
   });
@@ -196,7 +196,7 @@ describe('PlayerTrainingClubPage', () => {
     expect(routerMock.navigate).not.toHaveBeenCalled();
     expect(dialogMock.open).toHaveBeenCalledWith(
       TrainingNotRegisteredPopup,
-      expect.objectContaining({ data: { sessionLabel: 'jeudi 17 décembre' } }),
+      expect.objectContaining({ data: { sessionLabel: 'jeu. 17/12' } }),
     );
   });
 

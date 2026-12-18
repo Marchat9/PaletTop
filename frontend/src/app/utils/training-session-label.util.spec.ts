@@ -11,7 +11,7 @@ describe('trainingSessionLabel', () => {
   it('falls back to the date alone, never the time', () => {
     const label = trainingSessionLabel({ name: null, date: '2026-12-17T19:30:00.000Z' });
 
-    expect(label).toBe('jeudi 17 décembre');
+    expect(label).toBe('jeu. 17/12');
     expect(label).not.toMatch(/19|20|h/);
   });
 });

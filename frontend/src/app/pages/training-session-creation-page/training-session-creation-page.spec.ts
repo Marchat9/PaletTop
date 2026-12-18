@@ -289,7 +289,7 @@ describe('TrainingSessionCreationPage', () => {
       fixture.detectChanges();
 
       const input = element.querySelector<HTMLInputElement>('#session-name')!;
-      expect(input.placeholder).toBe('vendredi 18 décembre');
+      expect(input.placeholder).toBe('ven. 18/12');
     });
 
     it('explique que la date sert de nom par défaut', () => {

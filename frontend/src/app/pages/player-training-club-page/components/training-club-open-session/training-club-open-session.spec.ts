@@ -34,7 +34,7 @@ describe('TrainingClubOpenSession', () => {
   it('labels an unnamed session by its day alone', () => {
     const { host } = setup({ ...SESSION, name: null });
 
-    expect(host.querySelector('.label')?.textContent).toContain('jeudi 17 décembre');
+    expect(host.querySelector('.label')?.textContent).toContain('jeu. 17/12');
     expect(host.querySelector('.label')?.textContent).not.toMatch(/\d{1,2}:\d{2}/);
   });
 
