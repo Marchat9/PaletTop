@@ -238,6 +238,58 @@ describe('TrainingSessionCreationPage', () => {
     );
   });
 
+  describe('nom de la séance', () => {
+    it('laisse le bouton actif avec le nom vide et n\'envoie aucun nom', () => {
+      const { fixture, store } = setup();
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+      const component = fixture.componentInstance;
+
+      expect(component.canSubmit()).toBe(true);
+      component.submit();
+
+      const action = dispatchSpy.mock.calls[0][0] as unknown as { configuration: object };
+      expect('name' in action.configuration).toBe(false);
+    });
+
+    it('n\'envoie aucun nom quand il ne contient que des espaces', () => {
+      const { fixture, store } = setup();
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+      const component = fixture.componentInstance;
+
+      component.name.set('   ');
+      component.submit();
+
+      const action = dispatchSpy.mock.calls[0][0] as unknown as { configuration: object };
+      expect('name' in action.configuration).toBe(false);
+    });
+
+    it('envoie le nom saisi, sans ses espaces autour', () => {
+      const { fixture, store } = setup();
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+      const element = fixture.nativeElement as HTMLElement;
+
+      const input = element.querySelector<HTMLInputElement>('#session-name')!;
+      expect(input.getAttribute('maxlength')).toBe('60');
+      input.value = '  Tournoi du jeudi ';
+      input.dispatchEvent(new Event('input'));
+      fixture.componentInstance.submit();
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          configuration: expect.objectContaining({ name: 'Tournoi du jeudi' }),
+        }),
+      );
+    });
+
+    it('explique que la date sert de nom par défaut', () => {
+      const { fixture } = setup();
+
+      const text = (fixture.nativeElement as HTMLElement).textContent;
+      expect(text).toContain('Nom de la séance (facultatif)');
+      expect(text).toContain("Sans nom, la séance s'affiche avec sa date.");
+    });
+  });
+
   describe('date de la séance', () => {
     function typeDate(fixture: ComponentFixture<TrainingSessionCreationPage>, text: string) {
       const element = fixture.nativeElement as HTMLElement;

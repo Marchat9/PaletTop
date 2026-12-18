@@ -37,6 +37,17 @@
         <div class="section-head">La séance</div>
         <div class="fields">
           <div class="field">
+            <label class="field-label" for="session-name">Nom de la séance (facultatif)</label>
+            <app-input-text
+              id="session-name"
+              [value]="name()"
+              [maxLength]="maxNameLength"
+              (valueChange)="name.set($event)"
+            />
+            <p class="field-help">Sans nom, la séance s'affiche avec sa date.</p>
+          </div>
+
+          <div class="field">
             <label class="field-label" for="session-date">Date de la séance</label>
             <app-input-date
               [minDate]="minDate"

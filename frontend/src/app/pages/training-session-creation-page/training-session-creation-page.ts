@@ -22,6 +22,7 @@ import {
   InputCardRadioOption,
 } from 'src/app/shared/input-card-radio/input-card-radio';
 import { InputChipOption, InputChips } from 'src/app/shared/input-chips/input-chips';
+import { InputText } from 'src/app/shared/input-text/input-text';
 import { InputNumber } from 'src/app/shared/input-number/input-number';
 import { Switch } from 'src/app/shared/switch/switch';
 import { connectTrainingAdministrator } from 'src/app/store/training/training.admin.actions';
@@ -48,6 +49,8 @@ const MAX_PLAYERS_PER_TEAM = 6;
 
 /** Nothing to do with the game, only a bound so a typo cannot travel to the database. */
 const MAX_PLATE_COUNT = 100;
+/** Same bound as the server for the optional name of a session. */
+const MAX_SESSION_NAME_LENGTH = 60;
 const MAX_POINTS_PER_GAME = 100;
 
 @Component({
@@ -58,6 +61,7 @@ const MAX_POINTS_PER_GAME = 100;
     Button,
     Icon,
     InputNumber,
+    InputText,
     InputChips,
     InputCardRadio,
     Switch,
@@ -87,6 +91,7 @@ export class TrainingSessionCreationPage implements OnInit {
 
   // Form
   public readonly minDate = new Date();
+  public readonly name = signal('');
   public readonly date = signal(this.toInputDate(this.minDate));
   public readonly playersPerTeam = signal(2);
   // Trios only by default: a size-1 fallback produces lone-player-vs-pair matches (11 players gave
@@ -165,6 +170,7 @@ export class TrainingSessionCreationPage implements OnInit {
     },
   ];
 
+  public readonly maxNameLength = MAX_SESSION_NAME_LENGTH;
   public readonly maxPlayersPerTeam = MAX_PLAYERS_PER_TEAM;
   public readonly maxPlateCount = MAX_PLATE_COUNT;
   public readonly maxPointsPerGame = MAX_POINTS_PER_GAME;
@@ -294,11 +300,15 @@ export class TrainingSessionCreationPage implements OnInit {
       return;
     }
 
+    const name = this.name().trim();
+
     this.hasSubmitted.set(true);
     this.store.dispatch(
       createTrainingSession({
         trainingCode,
         configuration: {
+          // Left out when empty: the session then goes by its date.
+          ...(name ? { name } : {}),
           date: new Date(this.date()),
           playersPerTeam: this.playersPerTeam(),
           allowedTeamSizes: this.teamSizes(),

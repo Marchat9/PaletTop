@@ -127,9 +127,10 @@ export class TrainingService {
     password: string,
     configuration: TrainingSessionConfigurationDto,
   ): Observable<TrainingSessionAdminDto> {
+    const { name, ...settings } = configuration;
     return this.http.post<TrainingSessionAdminDto>(
       `${this.apiBaseUrl}/trainings/${encodeURIComponent(trainingCode)}/sessions`,
-      { password, ...configuration },
+      { password, ...settings, ...(name ? { name } : {}) },
     );
   }
 

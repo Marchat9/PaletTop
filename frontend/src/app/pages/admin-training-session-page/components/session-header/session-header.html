@@ -1,8 +1,8 @@
 <app-admin-page-header
-  eyebrow="Séance d'entraînement"
+  [eyebrow]="eyebrow()"
   icon="sports_score"
-  [title]="session() ? (session()!.date | date: 'EEEE d MMMM y') : null"
-  [capitalizeTitle]="true"
+  [title]="title()"
+  [capitalizeTitle]="!session()?.name"
   [code]="session()?.code ?? null"
   codeLabel="Code de la séance"
   [prominentCode]="true"

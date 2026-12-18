@@ -31,7 +31,12 @@
             (click)="selectSession.emit(session.code)"
           >
             <span class="dot" aria-hidden="true"></span>
-            <span class="date">{{ session.date | date: 'EEEE dd/MM/yyyy' }}</span>
+            <span class="label">
+              @if (session.name) {
+                <span class="name">{{ session.name }}</span>
+              }
+              <span class="date">{{ session.date | date: 'EEEE dd/MM/yyyy' }}</span>
+            </span>
             <app-status-pill [tone]="statusTones[session.status]">
               {{ statusLabels[session.status] }}
             </app-status-pill>
