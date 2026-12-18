@@ -87,7 +87,7 @@ export class PlayerTrainingClubPage implements OnInit {
   public readonly rankingLoading = this.store.selectSignal(selectClubRankingLoading);
 
   // State
-  public readonly tab = signal<ClubTab>('sessions');
+  public readonly tab = signal<ClubTab>('ranking');
   public readonly openExpanded = signal(false);
   /** Past sessions a page brings: the size of the first page the server sent. */
   public readonly pageSize = signal(0);

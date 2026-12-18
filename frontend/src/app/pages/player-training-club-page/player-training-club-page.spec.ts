@@ -121,6 +121,7 @@ function setup(
     owner?: TrainingClubViewOwner | null;
     stats?: TrainingMemberStatsDto | null;
     moreError?: string | null;
+    tab?: 'sessions' | 'ranking';
   } = {},
 ) {
   const {
@@ -130,6 +131,7 @@ function setup(
     owner = null,
     stats = STATS,
     moreError = null,
+    tab = 'sessions',
   } = options;
   const routerMock = { navigate: vi.fn() };
   const dialogMock = { open: vi.fn() };
@@ -161,6 +163,8 @@ function setup(
   });
   const dispatchSpy = vi.spyOn(TestBed.inject(MockStore), 'dispatch');
   const fixture = TestBed.createComponent(PlayerTrainingClubPage);
+  // The page opens on the ranking: the specs open the tab they exercise.
+  fixture.componentInstance.showTab(tab);
   fixture.detectChanges();
   const host = fixture.nativeElement as HTMLElement;
   const clickButton = (root: ParentNode, label: string) =>
@@ -415,13 +419,8 @@ describe('PlayerTrainingClubPage', () => {
       );
     });
 
-    it('shows the ranking tab content only when selected', () => {
-      const { host, fixture, clickButton } = setup();
-      expect(host.querySelector('app-training-club-ranking')).toBeNull();
-
-      clickButton(host.querySelector('.tabs')!, 'Classement du club');
-      fixture.detectChanges();
-
+    it('opens on the ranking and shows the sessions tab content only when selected', () => {
+      const { host, fixture, clickButton } = setup({ tab: 'ranking' });
       expect(host.querySelector('app-training-club-ranking')).not.toBeNull();
       expect(host.querySelector('app-training-club-history')).toBeNull();
 
@@ -429,12 +428,27 @@ describe('PlayerTrainingClubPage', () => {
       fixture.detectChanges();
 
       expect(host.querySelector('app-training-club-history')).not.toBeNull();
+      expect(host.querySelector('app-training-club-ranking')).toBeNull();
+
+      clickButton(host.querySelector('.tabs')!, 'Classement du club');
+      fixture.detectChanges();
+
+      expect(host.querySelector('app-training-club-ranking')).not.toBeNull();
+    });
+
+    it('lists the ranking tab before the sessions tab', () => {
+      const { host } = setup({ tab: 'ranking' });
+
+      const labels = Array.from(host.querySelectorAll('.tabs app-button')).map((tab) =>
+        tab.textContent?.trim(),
+      );
+
+      expect(labels[0]).toContain('Classement du club');
+      expect(labels[1]).toContain('Séances');
     });
 
     it('dispatches the ranking load with the picked season', () => {
-      const { host, fixture, dispatchSpy, clickButton } = setup();
-      clickButton(host.querySelector('.tabs')!, 'Classement du club');
-      fixture.detectChanges();
+      const { host, dispatchSpy } = setup({ tab: 'ranking' });
 
       const select = host.querySelector('app-training-club-ranking select')!;
       select.innerHTML = '<option value="all">Toutes les séances</option>';
