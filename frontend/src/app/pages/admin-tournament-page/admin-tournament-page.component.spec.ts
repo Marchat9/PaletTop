@@ -269,6 +269,15 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
     });
   });
 
+  it('does not offer to correct a score in the history of a finished tournament', () => {
+    const finished = setup({ status: TournamentStatus.FINISHED }).fixture.componentInstance;
+    expect(finished.roundsHistoryDescription()).not.toContain('corriger');
+    TestBed.resetTestingModule();
+
+    const ongoing = setup({ status: TournamentStatus.ACTIVE }).fixture.componentInstance;
+    expect(ongoing.roundsHistoryDescription()).toContain('corriger un score');
+  });
+
   it('offers the ranking PDF only once the tournament is finished and ranked', () => {
     expect(setup({ ranking: FINAL_RANKING }).fixture.componentInstance.canDownloadRanking()).toBe(
       false,

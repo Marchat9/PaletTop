@@ -79,7 +79,7 @@
     <app-rounds-history
       [rounds]="roundHistories()"
       [pointsPerGame]="pointsPerGame()"
-      description="Revoir les matchs joués et corriger un score des rounds tirés au sort."
+      [description]="roundsHistoryDescription()"
       [scoreUpdateLoading]="scoreUpdateLoading()"
       [canDownload]="canDownloadMatches()"
       [downloadLoading]="isMatchesExporting()"
