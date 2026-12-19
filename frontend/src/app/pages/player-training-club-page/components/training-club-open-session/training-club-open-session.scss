@@ -40,5 +40,18 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+
+    // On a phone the two buttons share the full line equally.
+    @media (width < 768px) {
+      flex-basis: 100%;
+
+      app-button {
+        flex: 1;
+
+        ::ng-deep .button {
+          width: 100%;
+        }
+      }
+    }
   }
 }
