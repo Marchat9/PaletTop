@@ -303,5 +303,37 @@
       width: 100%;
       max-width: 0;
     }
+
+    // The name never touches the first number, whatever the width left.
+    .col-name {
+      padding-right: 0.5rem;
+    }
+  }
+
+  // Five numeric columns (the club ranking) leave a name only a few letters at 320px: tighter
+  // numbers, and headers small enough for « Séances » not to push the name away.
+  @media (max-width: 360px) {
+    th,
+    td {
+      padding-left: 0.15rem;
+      padding-right: 0.15rem;
+    }
+
+    th.col-stat {
+      font-size: 0.6rem;
+      letter-spacing: 0.02em;
+    }
+
+    .col-stat {
+      width: 1.9rem;
+    }
+
+    td.col-stat {
+      font-size: 0.8rem;
+    }
+
+    .col-name {
+      padding-right: 0.5rem;
+    }
   }
 }
