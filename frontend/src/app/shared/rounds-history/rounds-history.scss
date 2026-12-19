@@ -15,18 +15,18 @@
 
     ::ng-deep .icon {
       color: var(--color-primary);
+      font-size: 1.35rem;
     }
 
+    // Same size as the titles of the other cards of the page (Participants, Teams…).
     .title {
-      font-family: var(--font-headline);
-      font-size: 1.8rem;
-      line-height: 1;
+      font-size: 1.05rem;
+      font-weight: 700;
     }
 
     .count {
-      font-family: var(--font-label);
-      font-size: 1.4rem;
-      color: var(--color-primary);
+      color: var(--color-on-surface-variant);
+      font-weight: 400;
     }
   }
 
