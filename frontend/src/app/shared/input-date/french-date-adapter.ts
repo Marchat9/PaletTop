@@ -10,6 +10,14 @@ const FRENCH_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
  */
 @Injectable()
 export class FrenchDateAdapter extends NativeDateAdapter {
+  /**
+   * The calendar labels its first week with the short name of the month: it gets the whole name,
+   * « DÉCEMBRE » rather than « DÉC. » (the months of the year view come out whole too).
+   */
+  override getMonthNames(style: 'long' | 'short' | 'narrow'): string[] {
+    return super.getMonthNames(style === 'short' ? 'long' : style);
+  }
+
   override parse(value: unknown, parseFormat?: unknown): Date | null {
     if (typeof value !== 'string') {
       return super.parse(value, parseFormat);

@@ -8,6 +8,18 @@
   }
 }
 
+// The frame of the popup, like the other popups of the app: rounded, lifted, with a brass border to
+// stand out from the page. The popup class raises the specificity above the Material styles, which
+// are injected after this file.
+.mat-datepicker-popup .mat-datepicker-content {
+  overflow: hidden;
+  padding-bottom: 0.35rem;
+  border: 1px solid var(--color-primary-container);
+  border-radius: 0.8rem;
+  background-color: var(--color-surface-container);
+  box-shadow: 0 1rem 2.5rem var(--color-shadow-strong);
+}
+
 .mat-calendar {
   background-color: var(--color-surface-container);
   color: var(--color-on-surface);
@@ -18,38 +30,39 @@
     padding: 0.5rem;
   }
 
-  .mat-calendar-header-label {
-    color: var(--color-on-surface);
-    font-family: var(--font-headline);
-    font-weight: 600;
-    font-size: 0.95rem;
-  }
-
   .mat-calendar-body-cell {
     color: var(--color-on-surface);
     font-family: var(--font-body);
     font-size: 0.875rem;
 
-    &:hover:not(.mat-calendar-body-disabled) {
-      background-color: var(--color-surface-container-high);
+    .mat-calendar-body-cell-content {
+      border: 2px solid transparent;
       border-radius: 0.5rem;
+      transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease;
     }
 
-    &.mat-calendar-body-today:not(.mat-calendar-body-selected) {
-      border: 2px solid var(--color-primary);
-      border-radius: 0.5rem;
+    &:hover:not(.mat-calendar-body-disabled)
+      .mat-calendar-body-cell-content:not(.mat-calendar-body-selected) {
+      border-color: var(--color-primary);
+      background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+    }
+
+    .mat-calendar-body-today:not(.mat-calendar-body-selected) {
+      border-color: var(--color-primary);
+      color: var(--color-primary);
+      font-weight: 700;
     }
   }
 
   .mat-calendar-body-selected {
+    border-color: var(--color-primary-container);
     background-color: var(--color-primary);
+    background-image: var(--gradient-brass);
     color: var(--color-on-primary);
-    border-radius: 0.5rem;
-    font-weight: 600;
-
-    &:hover {
-      background-color: color-mix(in srgb, var(--color-primary) 90%, var(--color-on-primary));
-    }
+    font-weight: 700;
+    box-shadow: 0 0.2rem 0.6rem color-mix(in srgb, var(--color-primary) 40%, transparent);
   }
 
   .mat-calendar-body-disabled {
@@ -64,9 +77,11 @@
   }
 
   .mat-calendar-period-button {
-    color: var(--color-on-surface);
-    font-family: var(--font-headline);
-    font-weight: 600;
+    color: var(--color-primary) !important;
+    font-family: var(--font-label);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
 
     &:hover {
       background-color: var(--color-surface-container-high);
@@ -93,6 +108,20 @@
   }
 }
 
+// The month (or the year, in the year view) written above the first week.
+.mat-calendar .mat-calendar-body-label {
+  color: var(--color-primary);
+  font-family: var(--font-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+// The months of the year view carry their whole name: smaller, so that SEPTEMBRE fits its cell.
+mat-year-view .mat-calendar-body-cell-content {
+  font-size: 0.65rem;
+  letter-spacing: 0;
+}
+
 // Month/Year view
 .mat-calendar-table {
   border-collapse: separate;
@@ -101,10 +130,25 @@
 
 .mat-calendar-table-header {
   th {
-    color: var(--color-on-surface-variant);
-    font-size: 0.75rem;
-    font-weight: 600;
+    color: var(--color-primary);
+    font-family: var(--font-label);
+    font-size: 0.7rem;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.1em;
+    opacity: 0.85;
+  }
+}
+
+// The line under the days of the week.
+.mat-calendar-table-header-divider::after {
+  background: var(--color-border-default);
+}
+
+// The previous / next buttons of the calendar show their name as a tooltip: it only repeats the
+// icon, so no tooltip is shown while a calendar is open.
+body:has(.mat-datepicker-content) {
+  .mat-mdc-tooltip-panel {
+    display: none;
   }
 }

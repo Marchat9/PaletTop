@@ -22,6 +22,7 @@ import { CommonModule } from '@angular/common';
 import {
   MatDatepickerInput,
   MatDatepickerInputEvent,
+  MatDatepickerIntl,
   MatDatepickerModule,
 } from '@angular/material/datepicker';
 import {
@@ -29,11 +30,22 @@ import {
   MAT_DATE_FORMATS,
   MAT_DATE_LOCALE,
   MAT_NATIVE_DATE_FORMATS,
+  MatDateFormats,
 } from '@angular/material/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Icon } from '../icon/icon';
 import { FrenchDateAdapter } from './french-date-adapter';
+import { FrenchDatepickerIntl } from './french-datepicker-intl';
+
+/** The native formats, with only the year in the header of the calendar (the month is below). */
+const DATE_FORMATS: MatDateFormats = {
+  ...MAT_NATIVE_DATE_FORMATS,
+  display: {
+    ...MAT_NATIVE_DATE_FORMATS.display,
+    monthYearLabel: { year: 'numeric' },
+  },
+};
 
 /**
  * Why the field holds no usable date:
@@ -69,7 +81,8 @@ export interface InputDateValidationErrors {
   // the calendar overlay when the field sits in a dialog (NG0201 No provider for DateAdapter).
   providers: [
     { provide: DateAdapter, useClass: FrenchDateAdapter },
-    { provide: MAT_DATE_FORMATS, useValue: MAT_NATIVE_DATE_FORMATS },
+    { provide: MatDatepickerIntl, useClass: FrenchDatepickerIntl },
+    { provide: MAT_DATE_FORMATS, useValue: DATE_FORMATS },
     { provide: MAT_DATE_LOCALE, useValue: 'fr-FR' },
     {
       provide: NG_VALUE_ACCESSOR,
