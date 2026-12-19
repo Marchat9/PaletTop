@@ -57,15 +57,15 @@ describe('TrainingClubHero', () => {
     it('explains the wins compared with the player aimed at', () => {
       const { tooltip } = setup(stats({ wins: 10 }));
 
-      expect(tooltip()).toContain('tu en as 10, le 1er en a 12');
-      expect(tooltip()).toContain("Elle est pleine quand tu l'as rattrapé");
+      expect(tooltip()).toContain('vous en avez 10, le 1er en a 12');
+      expect(tooltip()).toContain("Elle est pleine quand vous l'avez rattrapé");
     });
 
     it('explains the goal average tie-break when the wins are level', () => {
       const { tooltip } = setup(stats({ wins: 12, goalAverage: 20 }));
 
       expect(tooltip()).toContain('autant de victoires que le 1er (12)');
-      expect(tooltip()).toContain("il t'en manque 10");
+      expect(tooltip()).toContain('il vous en manque 10');
     });
 
     it('tells the leader what the bar compares', () => {
@@ -73,8 +73,8 @@ describe('TrainingClubHero', () => {
         stats({ clubRank: 1, wins: 15, clubTarget: { rank: 2, wins: 12, goalAverage: 5 } }),
       );
 
-      expect(tooltip()).toContain('Tu es 1er');
-      expect(tooltip()).toContain('tu en as 15, le 2e en a 12');
+      expect(tooltip()).toContain('Vous êtes 1er');
+      expect(tooltip()).toContain('vous en avez 15, le 2e en a 12');
     });
 
     it('has no tooltip without a goal', () => {
@@ -88,9 +88,9 @@ describe('TrainingClubHero', () => {
     it('explains the symbols and the number of sessions shown', () => {
       const { formTooltip } = setup(stats());
 
-      expect(formTooltip()).toContain('Tes 5 dernières séances');
+      expect(formTooltip()).toContain('Vos 5 dernières séances');
       expect(formTooltip()).toContain('V : plus de victoires que de défaites');
-      expect(formTooltip()).toContain("- : tu n'y étais pas");
+      expect(formTooltip()).toContain("- : vous n'y étiez pas");
     });
 
     it('covers the badges as well as the label', () => {

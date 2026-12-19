@@ -44,7 +44,7 @@ const FORM_TITLES: Record<FormDot, string> = {
 };
 
 /** What the form of the header shows, as its tooltip explains it. */
-const FORM_TOOLTIP = `Tes ${FORM_LENGTH} dernières séances du club, de la plus ancienne à la plus récente. V : plus de victoires que de défaites, D : plus de défaites que de victoires, = : autant des deux, - : tu n'y étais pas.`;
+const FORM_TOOLTIP = `Vos ${FORM_LENGTH} dernières séances du club, de la plus ancienne à la plus récente. V : plus de victoires que de défaites, D : plus de défaites que de victoires, = : autant des deux, - : vous n'y étiez pas.`;
 
 /** Shown from this many wins in a row. */
 const MIN_STREAK = 2;
@@ -70,14 +70,14 @@ function goalSentence(goal: ClubGoal): string {
 /** How the bar is filled, with the figures of the player and of the one aimed at. */
 function goalTooltip(goal: ClubGoal, wins: number, targetWins: number): string {
   const target = ordinal(goal.targetRank);
-  const figures = `tu en as ${wins}, le ${target} en a ${targetWins}`;
+  const figures = `vous en avez ${wins}, le ${target} en a ${targetWins}`;
   switch (goal.kind) {
     case 'catch-up':
-      return `La barre compare tes victoires à celles du ${target} : ${figures}. Elle est pleine quand tu l'as rattrapé.`;
+      return `La barre compare vos victoires à celles du ${target} : ${figures}. Elle est pleine quand vous l'avez rattrapé.`;
     case 'goal-average':
-      return `Tu as autant de victoires que le ${target} (${wins}). Il te départage au goal-average, la différence entre points marqués et encaissés : il t'en manque ${goal.pointsGap}.`;
+      return `Vous avez autant de victoires que le ${target} (${wins}). Il vous départage au goal-average, la différence entre points marqués et encaissés : il vous en manque ${goal.pointsGap}.`;
     case 'lead':
-      return `Tu es 1er. La barre compare tes victoires à celles du ${target} : ${figures}.`;
+      return `Vous êtes 1er. La barre compare vos victoires à celles du ${target} : ${figures}.`;
   }
 }
 

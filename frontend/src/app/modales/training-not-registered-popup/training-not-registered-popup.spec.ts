@@ -25,10 +25,10 @@ describe('TrainingNotRegisteredPopup', () => {
   it('names the session the player is not registered to', () => {
     const { host } = setup();
 
-    expect(host.textContent).toContain("Tu n'es pas");
+    expect(host.textContent).toContain("Vous n'êtes pas");
     expect(host.textContent).toContain('inscrit');
     expect(host.textContent).toContain('« Tournoi du jeudi »');
-    expect(host.textContent).toContain("Demande à l'organisateur de t'inscrire");
+    expect(host.textContent).toContain("Demandez à l'organisateur de vous inscrire");
   });
 
   it('closes on « Compris »', () => {
