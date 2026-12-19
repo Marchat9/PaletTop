@@ -79,8 +79,16 @@
     gap: 1rem;
     text-align: center;
 
+    // On the smallest phones the middle column (status, plate, points, timer) squeezes the two
+    // teams: they stay side by side and the middle block moves under them.
     @media (width < 375px) {
+      grid-template-columns: 1fr 1fr;
       gap: 0.75rem;
+
+      .match-card__vs {
+        grid-column: 1 / -1;
+        order: 3;
+      }
     }
   }
 
