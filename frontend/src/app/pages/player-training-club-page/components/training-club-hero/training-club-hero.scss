@@ -134,10 +134,11 @@
         place-items: center;
         width: 1.7rem;
         height: 1.7rem;
-        border: 1px solid var(--color-status-ended-border);
+        // A session the player missed: neutral, so that it is not read as a win.
+        border: 1px solid var(--color-outline-variant);
         border-radius: 50%;
-        background: var(--color-status-ended-bg);
-        color: var(--color-status-ended-text);
+        background: transparent;
+        color: var(--color-on-surface-variant);
         font-family: var(--font-label);
         font-size: 0.75rem;
         font-weight: 700;
