@@ -63,7 +63,9 @@ function goalSentence(goal: ClubGoal): string {
     case 'goal-average':
       return `Plus que ${plural(goal.pointsGap, "point d'écart", "points d'écart")} pour passer ${target}`;
     case 'lead':
-      return `${plural(goal.winsGap, 'victoire', 'victoires')} d'avance sur le ${target}`;
+      return goal.winsGap === 0
+        ? `À égalité de victoires avec le ${target}, devant au goal-average`
+        : `${plural(goal.winsGap, 'victoire', 'victoires')} d'avance sur le ${target}`;
   }
 }
 
