@@ -216,6 +216,12 @@ export class AdminTournamentPageComponent implements OnInit {
     Number(this.tournament()?.configuration?.pointsPerGame ?? 13),
   );
   public readonly isActive = computed(() => this.tournament()?.status === TournamentStatus.ACTIVE);
+  /** A finished tournament takes no score correction any more: the history is only for reading. */
+  public readonly roundsHistoryDescription = computed(() =>
+    this.isFinished()
+      ? 'Revoir les matchs joués des rounds tirés au sort.'
+      : 'Revoir les matchs joués et corriger un score des rounds tirés au sort.',
+  );
   public readonly isFinished = computed(
     () => this.tournament()?.status === TournamentStatus.FINISHED,
   );
