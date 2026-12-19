@@ -94,7 +94,9 @@ export class JsonLogger implements LoggerService {
         }
         const strings = params.filter((param): param is string => typeof param === 'string');
         const context = strings.length > 0 ? strings[strings.length - 1] : undefined;
-        const stack = level === 'error' && strings.length > 1 ? strings[0] : undefined;
+        const failure = params.find((param): param is Error => param instanceof Error);
+        const stack =
+            level === 'error' && strings.length > 1 ? strings[0] : (failure?.stack ?? undefined);
 
         const request = getRequestContext();
         const fields: Fields = {
@@ -110,6 +112,7 @@ export class JsonLogger implements LoggerService {
             ...(message !== null && typeof message === 'object'
                 ? (message as Fields)
                 : { message: typeof message === 'string' ? message : String(message) }),
+            ...(failure ? { error: failure.message } : {}),
             ...(stack ? { stack } : {}),
         };
         const safe = redact(fields) as Fields;
