@@ -9,7 +9,11 @@ import {
     NotFoundException,
 } from '@nestjs/common';
 import { CheckinParticipantDto } from '../dto/checkin-participant.dto';
-import { CreateTrainingSessionDto } from '../dto/create-training-session.dto';
+import {
+    CreateTrainingSessionDto,
+    MAX_SESSION_NAME_LENGTH,
+} from '../dto/create-training-session.dto';
+import { sessionDayLabel, sessionLabel, uniqueSessionLabel } from 'src/utils/session-label.util';
 import { TrainingMatchRepository } from '../repositories/training-match.repository';
 import { TrainingMemberRepository } from '../repositories/training-member.repository';
 import { TrainingParticipantRepository } from '../repositories/training-participant.repository';
@@ -80,7 +84,7 @@ export class TrainingSessionsService {
             training,
             code: await this.generateUniqueSessionCode(),
             date: dto.date,
-            name: dto.name?.trim() || null,
+            name: await this.uniqueName(training.id, dto.date, dto.name?.trim() || null),
             status: TrainingSessionStatus.OPEN,
             playersPerTeam: dto.playersPerTeam,
             allowedTeamSizes: [...new Set([dto.playersPerTeam, ...dto.allowedTeamSizes])].sort(
@@ -104,6 +108,26 @@ export class TrainingSessionsService {
             date: saved.date,
         });
         return toTrainingSessionAdminDto(saved);
+    }
+
+    /**
+     * Two sessions of the same day must not look alike in the lists: the second one that would wear
+     * the same name (or, with no name, the same day label) gets « (2) », then « (3) »...
+     * A first session keeps its name as typed, or none.
+     */
+    private async uniqueName(
+        trainingId: string,
+        date: Date,
+        name: string | null,
+    ): Promise<string | null> {
+        const sameDay = await this.trainingSessionRepo.findOfDay(trainingId, date);
+        const label = name ?? sessionDayLabel(date);
+        const unique = uniqueSessionLabel(
+            label,
+            sameDay.map(sessionLabel),
+            MAX_SESSION_NAME_LENGTH,
+        );
+        return unique === label ? name : unique;
     }
 
     async getPublic(sessionCode: string): Promise<TrainingSessionPublicDto> {
