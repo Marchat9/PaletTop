@@ -39,8 +39,10 @@ function setup(value: TrainingMemberStatsDto | null) {
   fixture.detectChanges();
   const host = fixture.nativeElement as HTMLElement;
   const tooltip = () =>
-    fixture.debugElement.query(By.directive(MatTooltip))?.injector.get(MatTooltip).message ?? null;
-  return { host, opened, tooltip, text: () => host.textContent ?? '' };
+    fixture.debugElement.query(By.css('.bar'))?.injector.get(MatTooltip).message ?? null;
+  const formTooltip = () =>
+    fixture.debugElement.query(By.css('.form-label'))?.injector.get(MatTooltip).message ?? null;
+  return { host, opened, tooltip, formTooltip, text: () => host.textContent ?? '' };
 }
 
 describe('TrainingClubHero', () => {
@@ -79,6 +81,22 @@ describe('TrainingClubHero', () => {
       const { tooltip } = setup(stats({ clubTarget: null }));
 
       expect(tooltip()).toBeNull();
+    });
+  });
+
+  describe('form tooltip', () => {
+    it('explains the symbols and the number of sessions shown', () => {
+      const { formTooltip } = setup(stats());
+
+      expect(formTooltip()).toContain('Tes 5 dernières séances');
+      expect(formTooltip()).toContain('V : plus de victoires que de défaites');
+      expect(formTooltip()).toContain("- : tu n'y étais pas");
+    });
+
+    it('is not there without any session in the form', () => {
+      const { host } = setup(stats({ form: [] }));
+
+      expect(host.querySelector('.form-label')).toBeNull();
     });
   });
 

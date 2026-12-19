@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  output,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatTooltip } from '@angular/material/tooltip';
 import { Nullable } from 'src/app/models/nullable.model';
 import { Button } from 'src/app/shared/button/button';
@@ -15,6 +8,7 @@ import {
   bestSessionRank,
   ClubGoal,
   clubFormDots,
+  FORM_LENGTH,
   clubGoal,
   FormDot,
 } from 'src/app/utils/club-hero.util';
@@ -48,6 +42,9 @@ const FORM_TITLES: Record<FormDot, string> = {
   draw: 'Séance à égalité',
   absent: 'Absent(e)',
 };
+
+/** What the form of the header shows, as its tooltip explains it. */
+const FORM_TOOLTIP = `Tes ${FORM_LENGTH} dernières séances du club, de la plus ancienne à la plus récente. V : plus de victoires que de défaites, D : plus de défaites que de victoires, = : autant des deux, - : tu n'y étais pas.`;
 
 /** Shown from this many wins in a row. */
 const MIN_STREAK = 2;
@@ -99,7 +96,7 @@ export class TrainingClubHero {
 
   public readonly openStats = output<void>();
 
-  private readonly goalTooltipTrigger = viewChild(MatTooltip);
+  protected readonly formTooltip = FORM_TOOLTIP;
 
   public readonly initial = computed(() => this.memberName().trim().charAt(0).toUpperCase());
 
@@ -170,9 +167,4 @@ export class TrainingClubHero {
       },
     ];
   });
-
-  /** A tap opens the tooltip: Material only opens it on a long press. */
-  protected showGoalTooltip(): void {
-    this.goalTooltipTrigger()?.show();
-  }
 }

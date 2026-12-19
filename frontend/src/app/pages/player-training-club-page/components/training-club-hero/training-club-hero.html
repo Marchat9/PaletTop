@@ -25,10 +25,11 @@
         aria-valuemax="100"
         tabindex="0"
         [attr.aria-valuetext]="currentGoal.sentence"
+        #goalTip="matTooltip"
         [matTooltip]="currentGoal.tooltip"
         matTooltipClass="training-badge-tooltip"
         matTooltipTouchGestures="off"
-        (click)="showGoalTooltip()"
+        (click)="goalTip.show()"
       >
         <span class="fill" [style.width.%]="currentGoal.percent"></span>
       </div>
@@ -38,7 +39,16 @@
 
   @if (formDots().length) {
     <div class="form">
-      <span class="form-label">Forme</span>
+      <span
+        class="form-label"
+        tabindex="0"
+        #formTip="matTooltip"
+        [matTooltip]="formTooltip"
+        matTooltipClass="training-badge-tooltip"
+        matTooltipTouchGestures="off"
+        (click)="formTip.show()"
+        >Forme</span
+      >
       <ul class="dots">
         @for (dot of formDots(); track dot.key) {
           <li class="dot" [class]="dot.kind" [title]="dot.title">{{ dot.symbol }}</li>

@@ -8,7 +8,7 @@ import {
 export type FormDot = 'win' | 'loss' | 'draw' | 'absent';
 
 /** Sessions shown in the form of the header. */
-const FORM_LENGTH = 5;
+export const FORM_LENGTH = 5;
 
 /** The last `count` sessions of the form, oldest first. */
 export function clubFormDots(form: TrainingFormPointDto[], count = FORM_LENGTH): FormDot[] {

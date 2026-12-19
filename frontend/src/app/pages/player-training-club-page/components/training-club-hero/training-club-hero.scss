@@ -104,6 +104,10 @@
     gap: 0.6rem 0.8rem;
 
     .form-label {
+      padding: 0.3rem 0;
+      cursor: help;
+      text-decoration: underline dotted;
+      text-underline-offset: 0.25rem;
       font-family: var(--font-label);
       font-size: 0.7rem;
       letter-spacing: 0.08em;
