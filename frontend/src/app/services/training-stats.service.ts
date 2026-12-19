@@ -105,4 +105,17 @@ export class TrainingStatsService {
       { params },
     );
   }
+
+  /** The club ranking of a season, read from the club and member codes of a player. */
+  public getClubMemberRanking(
+    clubCode: string,
+    memberCode: string,
+    seasonId?: string,
+  ): Observable<TrainingClubRankingDto> {
+    const params = seasonId ? new HttpParams().set('seasonId', seasonId) : undefined;
+    return this.http.get<TrainingClubRankingDto>(
+      `${this.apiBaseUrl}/trainings/${encodeURIComponent(clubCode)}/members/${encodeURIComponent(memberCode)}/club-ranking`,
+      { params },
+    );
+  }
 }

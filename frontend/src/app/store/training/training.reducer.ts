@@ -6,6 +6,9 @@ import {
   disconnectTrainingAdministrator,
   forgetTrainingClubAccess,
   forgetTrainingParticipantCodes,
+  loadMoreTrainingClubSessions,
+  loadMoreTrainingClubSessionsFailure,
+  loadMoreTrainingClubSessionsSuccess,
   loadTrainingClubView,
   loadTrainingClubViewFailure,
   loadTrainingClubViewSuccess,
@@ -113,6 +116,7 @@ import {
   validateTrainingMatchSuccess,
 } from './training.match.actions';
 import {
+  loadClubMemberRanking,
   loadClubRanking,
   loadClubRankingFailure,
   loadClubRankingSuccess,
@@ -131,6 +135,7 @@ import {
   updateSeason,
 } from './training.stats.actions';
 import {
+  isClubViewOf,
   isSessionFinished,
   TrainingCurrentMatchDto,
   TrainingMatchDto,
@@ -166,6 +171,8 @@ export const initialTrainingState: TrainingState = {
   clubView: { data: null, isLoading: false, error: null },
   clubViewOwner: null,
   clubViewErrorStatus: null,
+  clubViewMoreLoading: false,
+  clubViewMoreError: null,
   requestStatus: {
     trainingCreation: { isLoading: false, error: null },
     updateTraining: { isLoading: false, error: null },
@@ -372,6 +379,8 @@ export const trainingReducer = createReducer(
     ...state,
     clubView: { ...state.clubView, isLoading: true, error: null },
     clubViewErrorStatus: null,
+    clubViewMoreLoading: false,
+    clubViewMoreError: null,
   })),
   on(loadTrainingClubViewSuccess, (state, { clubCode, memberCode, view, loadedAt }) => ({
     ...state,
@@ -385,6 +394,37 @@ export const trainingReducer = createReducer(
     clubView: { data: null, isLoading: false, error },
     clubViewOwner: null,
     clubViewErrorStatus: status ?? null,
+  })),
+  on(loadMoreTrainingClubSessions, (state) => ({
+    ...state,
+    clubViewMoreLoading: true,
+    clubViewMoreError: null,
+  })),
+  on(loadMoreTrainingClubSessionsSuccess, (state, { clubCode, memberCode, view }) => {
+    const current = state.clubView.data;
+    // The page belongs to another sign-in than the list in memory: it must not be mixed into it.
+    if (!current || !isClubViewOf(state.clubViewOwner, clubCode, memberCode)) {
+      return { ...state, clubViewMoreLoading: false };
+    }
+    const known = new Set(current.sessions.map((session) => session.code));
+    const added = view.sessions.filter((session) => !known.has(session.code));
+    return {
+      ...state,
+      clubView: {
+        ...state.clubView,
+        data: {
+          ...current,
+          sessions: [...current.sessions, ...added],
+          pastTotal: view.pastTotal,
+        },
+      },
+      clubViewMoreLoading: false,
+    };
+  }),
+  on(loadMoreTrainingClubSessionsFailure, (state, { error }) => ({
+    ...state,
+    clubViewMoreLoading: false,
+    clubViewMoreError: error,
   })),
   on(forgetTrainingClubAccess, (state) => ({
     ...state,
@@ -1233,6 +1273,15 @@ export const trainingReducer = createReducer(
   on(loadClubRanking, (state) => ({
     ...state,
     clubRanking: { ...state.clubRanking, isLoading: true, error: null },
+  })),
+  // The ranking on screen may be another club's (a previous sign-in): only a season switch keeps it.
+  on(loadClubMemberRanking, (state, { seasonId }) => ({
+    ...state,
+    clubRanking: {
+      data: seasonId ? state.clubRanking.data : null,
+      isLoading: true,
+      error: null,
+    },
   })),
   on(loadClubRankingSuccess, (state, { ranking }) => ({
     ...state,

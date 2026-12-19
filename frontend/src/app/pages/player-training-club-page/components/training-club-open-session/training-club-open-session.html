@@ -2,6 +2,15 @@
   <div class="info">
     <app-status-pill tone="ongoing">Ouverte</app-status-pill>
     <p class="label">{{ label() }}</p>
+    <p class="participants">{{ participants() }}</p>
   </div>
-  <app-button title="Rejoindre" icon="login" (clicked)="joined.emit(session())" />
+  <div class="actions">
+    <app-button title="Rejoindre" icon="login" (clicked)="joined.emit(session())" />
+    <app-button
+      variant="secondary"
+      title="Spectateur"
+      icon="visibility"
+      (clicked)="watched.emit(session())"
+    />
+  </div>
 </article>

@@ -36,6 +36,7 @@ const stats: TrainingMemberStatsDto = {
   seasons: [],
   clubRank: 1,
   clubSize: 2,
+  clubTarget: null,
   badges: [],
   sessionsPlayed: 0,
   sessionsTotal: 0,

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { ExpectedScore, previousScoreBody } from 'src/app/utils/stale-score.util';
 import { Observable } from 'rxjs';
@@ -7,6 +7,7 @@ import { Nullable } from 'src/app/models/nullable.model';
 import {
   AdminTrainingDto,
   TrainingClubViewDto,
+  TrainingClubViewRequest,
   TrainingCurrentMatchDto,
   TrainingClubLeaderboardEntryDto,
   TrainingLeaderboardEntryDto,
@@ -144,10 +145,25 @@ export class TrainingService {
     );
   }
 
-  /** What a member sees of their club, from the club code and their own member code. */
-  public getClubView(clubCode: string, memberCode: string): Observable<TrainingClubViewDto> {
+  /**
+   * What a member sees of their club, from the club code and their own member code: the open
+   * sessions and a page of the past ones, plus the `sessionCode` session when asked.
+   */
+  public getClubView(
+    clubCode: string,
+    memberCode: string,
+    request: TrainingClubViewRequest = {},
+  ): Observable<TrainingClubViewDto> {
+    let params = new HttpParams();
+    if (request.pastOffset) {
+      params = params.set('pastOffset', request.pastOffset);
+    }
+    if (request.sessionCode) {
+      params = params.set('sessionCode', request.sessionCode);
+    }
     return this.http.get<TrainingClubViewDto>(
       `${this.apiBaseUrl}/trainings/${encodeURIComponent(clubCode)}/members/${encodeURIComponent(memberCode)}/club-view`,
+      { params },
     );
   }
 

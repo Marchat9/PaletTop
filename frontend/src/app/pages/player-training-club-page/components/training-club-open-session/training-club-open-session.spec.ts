@@ -8,6 +8,7 @@ const SESSION: TrainingClubViewSessionDto = {
   name: 'Tournoi du jeudi',
   date: '2026-12-17T18:30:00.000Z',
   status: 'OPEN',
+  participantsCount: 6,
   participated: true,
   participantCode: '4821',
   result: null,
@@ -17,18 +18,33 @@ function setup(session: TrainingClubViewSessionDto = SESSION) {
   const fixture = TestBed.createComponent(TrainingClubOpenSession);
   fixture.componentRef.setInput('session', session);
   fixture.detectChanges();
-  const emitted: TrainingClubViewSessionDto[] = [];
-  fixture.componentInstance.joined.subscribe((value) => emitted.push(value));
-  return { host: fixture.nativeElement as HTMLElement, emitted };
+  const joined: TrainingClubViewSessionDto[] = [];
+  const watched: TrainingClubViewSessionDto[] = [];
+  fixture.componentInstance.joined.subscribe((value) => joined.push(value));
+  fixture.componentInstance.watched.subscribe((value) => watched.push(value));
+  return { host: fixture.nativeElement as HTMLElement, joined, watched };
+}
+
+function buttonLabelled(host: HTMLElement, title: string): HTMLElement | undefined {
+  return Array.from(host.querySelectorAll<HTMLElement>('app-button .button')).find((button) =>
+    button.textContent?.includes(title),
+  );
 }
 
 describe('TrainingClubOpenSession', () => {
-  it('shows the status, the label and the join button', () => {
+  it('shows the status, the label and the participants count', () => {
     const { host } = setup();
 
     expect(host.textContent).toContain('Ouverte');
     expect(host.textContent).toContain('Tournoi du jeudi');
-    expect(host.querySelector('app-button')?.textContent).toContain('Rejoindre');
+    expect(host.querySelector('.participants')?.textContent).toContain('6 joueurs inscrits');
+  });
+
+  it('uses the singular for one participant', () => {
+    const { host } = setup({ ...SESSION, participantsCount: 1 });
+
+    expect(host.querySelector('.participants')?.textContent).toContain('1 joueur inscrit');
+    expect(host.querySelector('.participants')?.textContent).not.toContain('joueurs');
   });
 
   it('labels an unnamed session by its day alone', () => {
@@ -39,10 +55,18 @@ describe('TrainingClubOpenSession', () => {
   });
 
   it('emits the session when joined', () => {
-    const { host, emitted } = setup();
+    const { host, joined } = setup();
 
-    host.querySelector<HTMLElement>('app-button .button')?.click();
+    buttonLabelled(host, 'Rejoindre')?.click();
 
-    expect(emitted).toEqual([SESSION]);
+    expect(joined).toEqual([SESSION]);
+  });
+
+  it('emits the session when watched', () => {
+    const { host, watched } = setup();
+
+    buttonLabelled(host, 'Spectateur')?.click();
+
+    expect(watched).toEqual([SESSION]);
   });
 });

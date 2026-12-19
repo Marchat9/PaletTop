@@ -6,38 +6,76 @@
       <app-button title="Ressaisir mes codes" icon="edit" (clicked)="retypeCodes()" />
     </app-page-state>
   } @else if (view(); as club) {
-    <header class="club-header">
-      <p class="club-line">
-        <span class="club-label">Mon club :</span>
-        <span class="eyebrow">{{ club.clubName }}</span>
-      </p>
-      <h1 class="member-name">{{ club.memberName }}</h1>
-    </header>
+    <app-training-club-hero
+      [clubName]="club.clubName"
+      [memberName]="club.memberName"
+      [stats]="stats()"
+      (openStats)="openStats()"
+    />
 
     <section class="block">
       <h2 class="block-title">Séances ouvertes</h2>
-      @for (session of openSessions(); track session.code) {
-        <app-training-club-open-session [session]="session" (joined)="join($event)" />
+      @for (session of visibleOpenSessions(); track session.code) {
+        <app-training-club-open-session
+          [session]="session"
+          (joined)="join($event)"
+          (watched)="watch($event)"
+        />
       } @empty {
         <p class="empty">Aucune séance ouverte pour le moment.</p>
       }
-    </section>
-
-    <section class="block">
-      <h2 class="block-title">Mon historique</h2>
-      @if (pastSessions().length) {
-        <app-training-club-history [sessions]="pastSessions()" />
-      } @else {
-        <p class="empty">Aucune séance pour l'instant.</p>
+      @if (hiddenOpenCount() > 0) {
+        <app-button
+          class="open-toggle"
+          variant="secondary"
+          [title]="openToggleLabel()"
+          [icon]="openExpanded() ? 'expand_less' : 'expand_more'"
+          (clicked)="toggleOpenSessions()"
+        />
       }
     </section>
 
-    <app-button
-      class="stats-link"
-      variant="secondary"
-      title="Mes statistiques"
-      icon="bar_chart"
-      (clicked)="openStats()"
-    />
+    <div class="tabs" role="tablist" aria-label="Mon club">
+      <app-button
+        role="tab"
+        [attr.aria-selected]="tab() === 'ranking'"
+        title="Classement du club"
+        [titleCanWrap]="true"
+        icon="leaderboard"
+        (clicked)="showTab('ranking')"
+      />
+      <app-button
+        role="tab"
+        [attr.aria-selected]="tab() === 'sessions'"
+        title="Séances"
+        [titleCanWrap]="true"
+        icon="history"
+        (clicked)="showTab('sessions')"
+      />
+    </div>
+
+    @if (tab() === 'sessions') {
+      @if (pastSessions().length) {
+        <app-training-club-history
+          [sessions]="pastSessions()"
+          [total]="club.pastTotal"
+          [pageSize]="pageSize()"
+          [isLoadingMore]="isLoadingMore()"
+          [loadMoreError]="loadMoreError()"
+          (ranking)="openRanking($event)"
+          (matches)="openMatches($event)"
+          (loadMore)="loadMore()"
+        />
+      } @else {
+        <p class="empty">Aucune séance pour l'instant.</p>
+      }
+    } @else {
+      <app-training-club-ranking
+        [ranking]="ranking()"
+        [isLoading]="rankingLoading()"
+        [memberId]="club.memberId"
+        (seasonChange)="changeSeason($event)"
+      />
+    }
   }
 </section>

@@ -153,6 +153,7 @@ function clubViewSession(
     name: null,
     date: new Date().toISOString(),
     status: 'OPEN',
+    participantsCount: 6,
     participated: true,
     participantCode: '4821',
     result: null,
@@ -166,6 +167,8 @@ function buildClubView(sessions: TrainingClubViewSessionDto[] = [clubViewSession
     memberId: 'mb1',
     memberName: 'Jean Dubois',
     sessions,
+    pastTotal: 0,
+    focusSession: null,
   } satisfies TrainingClubViewDto;
 }
 
@@ -319,6 +322,7 @@ function buildOwnStats(): TrainingMemberStatsDto {
     seasons: [],
     clubRank: 2,
     clubSize: 3,
+    clubTarget: null,
     badges: [
       { key: 'streak', tier: 0, value: 3, next: 5 },
       { key: 'social', tier: 1, value: 10, next: 15 },
@@ -452,7 +456,7 @@ describe('PlayerTrainingSessionPage', () => {
       setup();
 
       expect(dispatchSpy).toHaveBeenCalledWith(
-        loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195' }),
+        loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195', sessionCode: '1234' }),
       );
       dispatchSpy.mockRestore();
     });
@@ -488,7 +492,7 @@ describe('PlayerTrainingSessionPage', () => {
         });
 
         expect(dispatchSpy).toHaveBeenCalledWith(
-          loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195' }),
+          loadTrainingClubView({ clubCode: 'PALET-LYON', memberCode: '6195', sessionCode: '1234' }),
         );
         dispatchSpy.mockRestore();
       });

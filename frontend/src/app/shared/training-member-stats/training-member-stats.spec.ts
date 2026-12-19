@@ -17,6 +17,7 @@ function stats(overrides: Partial<TrainingMemberStatsDto> = {}): TrainingMemberS
     seasons: [],
     clubRank: 5,
     clubSize: 12,
+    clubTarget: null,
     badges: [
       { key: 'streak', tier: 0, value: 4, next: 5 },
       { key: 'unbeaten', tier: -1, value: 0, next: 1 },

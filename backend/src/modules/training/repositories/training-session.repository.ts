@@ -487,19 +487,52 @@ export class TrainingSessionRepository {
             .getMany();
     }
 
-    /** Sessions of the club not cancelled, with their participants and the members behind them, most recent first. */
-    findByTrainingForClubView(trainingId: string): Promise<TrainingSession[]> {
+    /** Sessions of a club with their participants and the members behind them, most recent first. */
+    private clubViewQuery(trainingId: string) {
         return this.repo
             .createQueryBuilder('session')
             .leftJoinAndSelect('session.participants', 'participant')
             .leftJoinAndSelect('participant.member', 'participantMember')
             .where('session.training_id = :trainingId', { trainingId })
+            .orderBy('session.date', 'DESC')
+            .addOrderBy('session.createdAt', 'DESC');
+    }
+
+    /** Every open session of the club, most recent first. */
+    findOpenForClubView(trainingId: string): Promise<TrainingSession[]> {
+        return this.clubViewQuery(trainingId)
+            .andWhere('session.status = :open', { open: TrainingSessionStatus.OPEN })
+            .getMany();
+    }
+
+    /** One page of the past (closed) sessions of the club, most recent first. */
+    findPastForClubView(
+        trainingId: string,
+        offset: number,
+        limit: number,
+    ): Promise<TrainingSession[]> {
+        return this.clubViewQuery(trainingId)
+            .andWhere('session.status = :closed', { closed: TrainingSessionStatus.CLOSED })
+            .skip(offset)
+            .take(limit)
+            .getMany();
+    }
+
+    /** Number of past (closed) sessions of the club: cancelled and open ones do not count. */
+    countPastForClubView(trainingId: string): Promise<number> {
+        return this.repo.count({
+            where: { training: { id: trainingId }, status: TrainingSessionStatus.CLOSED },
+        });
+    }
+
+    /** One session of the club, whatever its status but cancelled, with its participants. */
+    findOneForClubView(trainingId: string, code: string): Promise<TrainingSession | null> {
+        return this.clubViewQuery(trainingId)
+            .andWhere('session.code = :code', { code })
             .andWhere('session.status != :cancelled', {
                 cancelled: TrainingSessionStatus.CANCELLED,
             })
-            .orderBy('session.date', 'DESC')
-            .addOrderBy('session.createdAt', 'DESC')
-            .getMany();
+            .getOne();
     }
 
     /**

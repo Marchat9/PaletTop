@@ -127,6 +127,10 @@ export interface TrainingClubViewResultDto {
   played: number;
   wins: number;
   losses: number;
+  /** Place of the member in the session leaderboard (ties share it). */
+  rank: number;
+  /** Number of players ranked in the session. */
+  of: number;
 }
 
 export interface TrainingClubViewSessionDto {
@@ -134,6 +138,7 @@ export interface TrainingClubViewSessionDto {
   name: string | null;
   date: string;
   status: TrainingSessionStatus;
+  participantsCount: number;
   participated: boolean;
   /** The member's code in the session; null when they did not take part. */
   participantCode: string | null;
@@ -145,7 +150,20 @@ export interface TrainingClubViewDto {
   clubName: string;
   memberId: string;
   memberName: string;
+  /** Every open session, then the past ones loaded so far (most recent first). */
   sessions: TrainingClubViewSessionDto[];
+  /** Past sessions of the club in all, loaded or not. */
+  pastTotal: number;
+  /** The session asked for with `sessionCode`, even when it is not among `sessions`. */
+  focusSession: TrainingClubViewSessionDto | null;
+}
+
+/** What a club view request asks besides the codes. */
+export interface TrainingClubViewRequest {
+  /** Past sessions already loaded: the page asked for starts after them. */
+  pastOffset?: number;
+  /** A session the answer must carry as `focusSession`. */
+  sessionCode?: string;
 }
 
 export interface TrainingMatchDto {
@@ -351,6 +369,13 @@ export interface MemberPeriodStats {
   history: TrainingSessionLineDto[];
 }
 
+/** A player of the club ranking, as the target of another one. */
+export interface TrainingClubTargetDto {
+  rank: number;
+  wins: number;
+  goalAverage: number;
+}
+
 export interface TrainingMemberStatsDto extends MemberPeriodStats {
   memberId: string;
   name: string;
@@ -361,6 +386,8 @@ export interface TrainingMemberStatsDto extends MemberPeriodStats {
   /** Rank in the club ranking of the period, null when the member is not in it. */
   clubRank: number | null;
   clubSize: number;
+  /** The player to catch up with (the nearest above, or below for the first); null when none. */
+  clubTarget: TrainingClubTargetDto | null;
   /** Computed over the whole history, whatever the period. */
   badges: TrainingBadgeDto[];
 }
@@ -393,6 +420,11 @@ export function isClubViewOf(
   memberCode: string,
 ): boolean {
   return owner?.clubCode === clubCode && owner.memberCode === memberCode;
+}
+
+/** Past (not open) sessions of a club view: the ones the next page starts after. */
+export function loadedPastSessionCount(view: TrainingClubViewDto): number {
+  return view.sessions.filter((session) => session.status !== 'OPEN').length;
 }
 
 export interface TrainingRequestStatus {
@@ -431,6 +463,10 @@ export interface TrainingState {
   clubViewOwner: Nullable<TrainingClubViewOwner>;
   /** HTTP status of the last club view failure, null without an answer (network). */
   clubViewErrorStatus: number | null;
+  /** The next page of past sessions is being loaded. */
+  clubViewMoreLoading: boolean;
+  /** Why the last page of past sessions could not be loaded; kept apart so the list stays. */
+  clubViewMoreError: Nullable<string>;
   requestStatus: TrainingRequestStatus;
   lastRequestedCode: Nullable<string>;
 

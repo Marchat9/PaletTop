@@ -33,6 +33,7 @@ const STATS: TrainingMemberStatsDto = {
   ],
   clubRank: 5,
   clubSize: 12,
+  clubTarget: null,
   badges: [],
   sessionsPlayed: 8,
   sessionsTotal: 8,

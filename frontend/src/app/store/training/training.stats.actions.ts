@@ -13,6 +13,14 @@ export const loadClubRanking = createAction(
   '[Training Stats] Load Club Ranking',
   props<{ seasonId?: string }>(),
 );
+/**
+ * The club ranking read with a player's codes. It answers with `loadClubRankingSuccess` and
+ * `loadClubRankingFailure`; without `seasonId`, the newest season.
+ */
+export const loadClubMemberRanking = createAction(
+  '[Training Stats] Load Club Member Ranking',
+  props<{ clubCode: string; memberCode: string; seasonId?: string }>(),
+);
 export const loadClubRankingSuccess = createAction(
   '[Training Stats] Load Club Ranking Success',
   props<{ ranking: TrainingClubRankingDto }>(),
