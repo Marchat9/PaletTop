@@ -92,7 +92,7 @@
             title="Classement du club"
             icon="military_tech"
             titleSize="compact"
-            description="Cumul de toutes les séances du club jusqu'à celle-ci."
+            description="Cumul des séances de la saison actuelle (séances décochées exclues)."
             emptyLabel="Aucun membre du club n'a encore de match validé (les invités ne sont pas comptés)."
           />
         }
@@ -152,7 +152,9 @@
         @if (phase() === 'finished') {
           <section class="panel club">
             <h2 class="panel-title">Classement du club</h2>
-            <p class="panel-description">Cumul de toutes les séances du club jusqu'à celle-ci.</p>
+            <p class="panel-description">
+              Cumul des séances de la saison actuelle (séances décochées exclues).
+            </p>
             <app-leaderboard
               [table]="clubLeaderboardTable()"
               [isLoading]="clubLeaderboardLoading()"
