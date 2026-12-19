@@ -21,10 +21,14 @@
   @if (lastCheckedIn(); as participant) {
     <div class="handoff" [appAnimateOnChange]="participant.id" [animateOnInit]="true">
       <div class="who">
-        <span class="label">Inscrit · code à communiquer</span>
+        <span class="label">
+          {{ participant.memberId ? 'Inscrit · code club à communiquer' : 'Invité inscrit' }}
+        </span>
         <strong>{{ participant.name }}</strong>
       </div>
-      <span class="big-code">{{ participant.code }}</span>
+      @if (participant.memberId) {
+        <span class="big-code">{{ participant.code }}</span>
+      }
       <span class="spacer"></span>
       <app-button title="Fermer" variant="secondary" icon="check" (clicked)="dismissHandoff()" />
     </div>

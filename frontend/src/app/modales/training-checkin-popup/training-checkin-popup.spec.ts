@@ -83,6 +83,34 @@ function setup(participants: TrainingParticipantAdminDto[]) {
 }
 
 describe('TrainingCheckinPopup', () => {
+  it("n'affiche le code à communiquer que pour un membre, pas pour un invité", () => {
+    const { fixture, store } = setup([]);
+    const guest = {
+      id: 'p9',
+      name: 'Hugo Vasseur',
+      status: 'PRESENT',
+      code: '2260',
+    } as TrainingParticipantAdminDto;
+    store.overrideSelector(selectLastCheckedInTrainingParticipant, guest);
+    store.refreshState();
+    fixture.detectChanges();
+
+    const handoff = (fixture.nativeElement as HTMLElement).querySelector('.handoff');
+    expect(handoff?.textContent).toContain('Invité inscrit');
+    expect(handoff?.querySelector('.big-code')).toBeNull();
+
+    store.overrideSelector(selectLastCheckedInTrainingParticipant, {
+      ...guest,
+      memberId: 'm1',
+    });
+    store.refreshState();
+    fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.handoff .big-code')?.textContent,
+    ).toBe('2260');
+  });
+
   it('garde tout le roster affiché et marque chaque membre selon son état', () => {
     const { fixture } = setup([
       { id: 'p1', name: 'Jean Dubois', status: 'PRESENT', code: '4821', memberId: 'm1' },
