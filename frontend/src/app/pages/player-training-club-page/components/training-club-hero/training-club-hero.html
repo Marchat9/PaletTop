@@ -23,6 +23,12 @@
         [attr.aria-valuenow]="currentGoal.percent"
         aria-valuemin="0"
         aria-valuemax="100"
+        tabindex="0"
+        [attr.aria-valuetext]="currentGoal.sentence"
+        [matTooltip]="currentGoal.tooltip"
+        matTooltipClass="training-badge-tooltip"
+        matTooltipTouchGestures="off"
+        (click)="showGoalTooltip()"
       >
         <span class="fill" [style.width.%]="currentGoal.percent"></span>
       </div>

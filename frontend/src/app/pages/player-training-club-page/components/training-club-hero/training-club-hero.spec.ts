@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
+import { MatTooltip } from '@angular/material/tooltip';
 import { describe, expect, it } from 'vitest';
 import { TrainingMemberStatsDto } from 'src/app/store/training/training.models';
 import { TrainingClubHero } from './training-club-hero';
@@ -36,7 +38,9 @@ function setup(value: TrainingMemberStatsDto | null) {
   fixture.componentInstance.openStats.subscribe(() => opened.push(true));
   fixture.detectChanges();
   const host = fixture.nativeElement as HTMLElement;
-  return { host, opened, text: () => host.textContent ?? '' };
+  const tooltip = () =>
+    fixture.debugElement.query(By.directive(MatTooltip))?.injector.get(MatTooltip).message ?? null;
+  return { host, opened, tooltip, text: () => host.textContent ?? '' };
 }
 
 describe('TrainingClubHero', () => {
@@ -45,6 +49,37 @@ describe('TrainingClubHero', () => {
 
     expect(text()).toContain('2e sur 8 · Saison 2026-2027');
     expect(text()).toContain('Plus que 2 victoires pour passer 1er');
+  });
+
+  describe('goal tooltip', () => {
+    it('explains the wins compared with the player aimed at', () => {
+      const { tooltip } = setup(stats({ wins: 10 }));
+
+      expect(tooltip()).toContain('10 victoires contre 12 pour le 1er');
+      expect(tooltip()).toContain("Elle est pleine quand tu l'as rattrapé");
+    });
+
+    it('explains the goal average tie-break when the wins are level', () => {
+      const { tooltip } = setup(stats({ wins: 12, goalAverage: 20 }));
+
+      expect(tooltip()).toContain('égalité de victoires avec le 1er');
+      expect(tooltip()).toContain("il t'en manque 10");
+    });
+
+    it('tells the leader what the bar compares', () => {
+      const { tooltip } = setup(
+        stats({ clubRank: 1, wins: 15, clubTarget: { rank: 2, wins: 12, goalAverage: 5 } }),
+      );
+
+      expect(tooltip()).toContain('Tu es 1er');
+      expect(tooltip()).toContain('15 victoires contre 12 pour le 2e');
+    });
+
+    it('has no tooltip without a goal', () => {
+      const { tooltip } = setup(stats({ clubTarget: null }));
+
+      expect(tooltip()).toBeNull();
+    });
   });
 
   it('shows a dash without a rank, and no goal', () => {

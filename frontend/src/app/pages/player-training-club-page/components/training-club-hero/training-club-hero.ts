@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
+import { MatTooltip } from '@angular/material/tooltip';
 import { Nullable } from 'src/app/models/nullable.model';
 import { Button } from 'src/app/shared/button/button';
 import { Icon } from 'src/app/shared/icon/icon';
@@ -23,6 +31,8 @@ interface HeroGoal {
   sentence: string;
   /** Width of the bar, 0 to 100. */
   percent: number;
+  /** What the bar measures, for its tooltip. */
+  tooltip: string;
 }
 
 interface HeroFigure {
@@ -60,10 +70,24 @@ function goalSentence(goal: ClubGoal): string {
   }
 }
 
+/** How the bar is filled, with the figures of the player and of the one aimed at. */
+function goalTooltip(goal: ClubGoal, wins: number, targetWins: number): string {
+  const target = ordinal(goal.targetRank);
+  const figures = `${plural(wins, 'victoire', 'victoires')} contre ${targetWins} pour le ${target}`;
+  switch (goal.kind) {
+    case 'catch-up':
+      return `La barre compare tes victoires à celles du ${target} : ${figures}. Elle est pleine quand tu l'as rattrapé.`;
+    case 'goal-average':
+      return `Tu es à égalité de victoires avec le ${target} (${figures}). Il te départage au goal-average, la différence entre points marqués et encaissés : il t'en manque ${goal.pointsGap}.`;
+    case 'lead':
+      return `Tu es 1er. La barre compare tes victoires à celles du ${target} : ${figures}.`;
+  }
+}
+
 /** The top of the player's club page: who they are, where they stand and what to aim for. */
 @Component({
   selector: 'app-training-club-hero',
-  imports: [Button, Icon],
+  imports: [Button, Icon, MatTooltip],
   templateUrl: './training-club-hero.html',
   styleUrl: './training-club-hero.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,6 +98,8 @@ export class TrainingClubHero {
   public readonly stats = input<Nullable<TrainingMemberStatsDto>>(null);
 
   public readonly openStats = output<void>();
+
+  private readonly goalTooltipTrigger = viewChild(MatTooltip);
 
   public readonly initial = computed(() => this.memberName().trim().charAt(0).toUpperCase());
 
@@ -89,7 +115,15 @@ export class TrainingClubHero {
   public readonly goal = computed<Nullable<HeroGoal>>(() => {
     const stats = this.stats();
     const goal = stats ? clubGoal(stats) : null;
-    return goal ? { sentence: goalSentence(goal), percent: Math.round(goal.progress * 100) } : null;
+    const target = stats?.clubTarget;
+    if (!stats || !goal || !target) {
+      return null;
+    }
+    return {
+      sentence: goalSentence(goal),
+      percent: Math.round(goal.progress * 100),
+      tooltip: goalTooltip(goal, stats.wins, target.wins),
+    };
   });
 
   public readonly formDots = computed<HeroFormDot[]>(() =>
@@ -136,4 +170,9 @@ export class TrainingClubHero {
       },
     ];
   });
+
+  /** A tap opens the tooltip: Material only opens it on a long press. */
+  protected showGoalTooltip(): void {
+    this.goalTooltipTrigger()?.show();
+  }
 }
