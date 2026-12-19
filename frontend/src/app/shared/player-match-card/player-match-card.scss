@@ -268,6 +268,18 @@
   app-input-text {
     flex: 1 1 10rem;
   }
+
+  // On a phone the button gets its own full-width line under the code field.
+  @media (width < 32rem) {
+    app-input-text,
+    app-button {
+      flex: 1 1 100%;
+    }
+
+    app-button {
+      display: block;
+    }
+  }
 }
 
 // The sync hint: score entry locked while the match is reloaded (back from the background).
