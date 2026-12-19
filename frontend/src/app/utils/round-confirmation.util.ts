@@ -32,7 +32,7 @@ export function buildTournamentRoundConfirmation(
     icon: 'skip_next',
     message:
       `Le round ${roundNumber} va être tiré au sort, puis affiché sur les téléphones des équipes ` +
-      "et sur l'écran spectateur. Il ne pourra pas être annulé.",
+      "et sur l'écran spectateur. Vous pourrez l'annuler tant qu'aucun autre round n'est lancé.",
     confirmLabel: 'Lancer',
     info,
     notice: opensBrackets ? PHASE_CHANGE_NOTICE : undefined,
@@ -47,7 +47,7 @@ export function buildTrainingRoundConfirmation(): ConfirmationData {
     icon: 'shuffle',
     message:
       'De nouvelles équipes et de nouveaux matchs vont être tirés au sort parmi les joueurs ' +
-      'présents. Il ne pourra pas être annulé.',
+      "présents. Vous pourrez l'annuler tant qu'aucun autre round n'est lancé.",
     notice: 'Avez-vous bien enregistré les arrivées et les départs des joueurs ?',
     confirmLabel: 'Générer',
     dontAskAgainLabel: 'Ne plus demander pour cette séance',
