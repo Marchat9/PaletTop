@@ -187,9 +187,7 @@ export class TrainingMemberStats {
 
   protected readonly formBars = computed<FormBar[]>(() => this.stats().form.map(formBar));
   protected readonly formHint = computed(
-    () =>
-      `${this.forPlayer() ? 'Fais' : 'Faites'} glisser le graphique vers la droite pour voir les ` +
-      'séances précédentes',
+    () => 'Faites glisser le graphique vers la droite pour voir les séances précédentes',
   );
   private readonly formScroll = viewChild<ElementRef<HTMLElement>>('formScroll');
 

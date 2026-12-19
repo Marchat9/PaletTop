@@ -443,7 +443,7 @@ describe('liveStatsCheckpoint', () => {
 describe('PlayerTrainingSessionPage', () => {
   describe('accès depuis la vue club', () => {
     const NOT_REGISTERED =
-      "Tu n'es pas inscrit à cette séance. Demande à l'organisateur de t'inscrire.";
+      "Vous n'êtes pas inscrit à cette séance. Demandez à l'organisateur de vous inscrire.";
     const stateButton = (element: HTMLElement, label: string) =>
       [...element.querySelectorAll<HTMLElement>('app-page-state .button')].find((button) =>
         button.textContent?.includes(label),

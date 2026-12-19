@@ -93,9 +93,9 @@ describe('TrainingMemberStats', () => {
     expect(style.flexBasis).toBe('3rem');
   });
 
-  it('shows the swipe hint towards the earlier sessions, « tu » for the player', () => {
+  it('shows the swipe hint towards the earlier sessions with « vous », for the player', () => {
     expect(textWithoutIcons(setup(stats(), true).querySelector('.form-hint'))).toBe(
-      'Fais glisser le graphique vers la droite pour voir les séances précédentes',
+      'Faites glisser le graphique vers la droite pour voir les séances précédentes',
     );
   });
 

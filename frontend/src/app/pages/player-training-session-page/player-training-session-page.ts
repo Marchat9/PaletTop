@@ -227,7 +227,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   });
 
   public readonly notRegisteredMessage =
-    "Tu n'es pas inscrit à cette séance. Demande à l'organisateur de t'inscrire.";
+    "Vous n'êtes pas inscrit à cette séance. Demandez à l'organisateur de vous inscrire.";
 
   /** The admin who plays: the link alone is not enough, it must match their saved access. */
   public readonly canBackToAdmin = computed(() => {

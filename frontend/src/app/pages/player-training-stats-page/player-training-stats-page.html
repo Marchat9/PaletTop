@@ -2,13 +2,13 @@
   <app-back-link label="Retour au club" (clicked)="backToClub()" />
 
   @if (unavailable()) {
-    <p class="empty">Tes statistiques ne sont pas disponibles.</p>
+    <p class="empty">Vos statistiques ne sont pas disponibles.</p>
   } @else {
     <app-player-header [eyebrow]="eyebrow()" [title]="stats()?.name ?? null" [showAvatar]="true" />
 
     <p class="privacy">
       <app-icon name="lock" iconClass="privacy-icon" [ariaHidden]="true" />
-      Ces statistiques ne sont visibles que par toi et l'administrateur du club.
+      Ces statistiques ne sont visibles que par vous et l'administrateur du club.
     </p>
 
     <div class="field">
