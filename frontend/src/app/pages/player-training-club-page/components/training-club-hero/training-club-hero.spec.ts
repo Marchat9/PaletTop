@@ -53,6 +53,23 @@ describe('TrainingClubHero', () => {
     expect(text()).toContain('Plus que 2 victoires pour passer 1er');
   });
 
+  it('says the leader is ahead on goal average rather than 0 wins ahead', () => {
+    const { text } = setup(
+      stats({ clubRank: 1, wins: 12, clubTarget: { rank: 2, wins: 12, goalAverage: 5 } }),
+    );
+
+    expect(text()).toContain('À égalité de victoires avec le 2e, devant au goal-average');
+    expect(text()).not.toContain("0 victoire d'avance");
+  });
+
+  it('tells the leader how many wins ahead they are', () => {
+    const { text } = setup(
+      stats({ clubRank: 1, wins: 15, clubTarget: { rank: 2, wins: 12, goalAverage: 5 } }),
+    );
+
+    expect(text()).toContain("3 victoires d'avance sur le 2e");
+  });
+
   describe('goal tooltip', () => {
     it('explains the wins compared with the player aimed at', () => {
       const { tooltip } = setup(stats({ wins: 10 }));
