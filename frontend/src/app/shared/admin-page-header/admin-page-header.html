@@ -13,7 +13,7 @@
           <app-icon [name]="icon()" iconClass="icon" [ariaHidden]="true" />
           <h1 [class.capitalize]="capitalizeTitle()">{{ title() }}</h1>
         </div>
-        @if (code() && !prominentCode()) {
+        @if (code()) {
           <span class="code-line"
             >{{ codeLabel() }} : <span class="badge-code">{{ code() }}</span></span
           >
@@ -24,10 +24,15 @@
         @for (status of statuses(); track status.label) {
           <app-status-pill [tone]="status.tone" size="lg">{{ status.label }}</app-status-pill>
         }
-        @if (code() && prominentCode()) {
-          <div class="prominent-code">
-            <span class="label">{{ codeLabel() }}</span>
-            <span class="value">{{ code() }}</span>
+
+        @if (spectatorButton()) {
+          <div class="spectator-button">
+            <app-button
+              title="Nouvel onglet en Spectateur"
+              icon="visibility"
+              variant="secondary"
+              (clicked)="spectatorRequested.emit()"
+            />
           </div>
         }
       </div>

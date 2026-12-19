@@ -651,6 +651,18 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
     this.router.navigate([`/admin/training/${this.trainingCode()}`]);
   }
 
+  /** The spectator screen of the session, in a new tab so that the admin page stays open. */
+  public openSpectator(): void {
+    const sessionCode = this.sessionCode();
+    if (!sessionCode) {
+      return;
+    }
+    const url = this.router.serializeUrl(
+      this.router.createUrlTree(['/spectateur/training', sessionCode]),
+    );
+    window.open(url, '_blank', 'noopener');
+  }
+
   // ========= Check-in =========
 
   public openCheckin(): void {

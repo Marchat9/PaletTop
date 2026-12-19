@@ -10,7 +10,11 @@
     animation="slide-in"
     [animateOnInit]="true"
   >
-    <app-session-header [session]="session()" [infos]="headerInfos()" />
+    <app-session-header
+      [session]="session()"
+      [infos]="headerInfos()"
+      (spectatorRequested)="openSpectator()"
+    />
 
     <app-session-actions
       [step]="guidedStep()"

@@ -2,7 +2,7 @@ import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { TrainingSessionAdminDto } from 'src/app/store/training/training.models';
 import { SessionHeader } from './session-header';
 
@@ -53,5 +53,25 @@ describe('SessionHeader', () => {
     expect(title).toContain('15 octobre 2026');
     expect(title).not.toMatch(/\d{1,2}[:h]\d{2}/);
     expect(eyebrow).toBe("Séance d'entraînement");
+  });
+});
+
+describe('SessionHeader spectator button', () => {
+  it('asks to open the spectator screen instead of telling players to use the session code', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'fr-FR' }] });
+    const fixture = TestBed.createComponent(SessionHeader);
+    fixture.componentRef.setInput('session', session(null));
+    const requested = vi.fn();
+    fixture.componentInstance.spectatorRequested.subscribe(requested);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).not.toContain('Chaque joueur se connecte');
+    const button = Array.from(element.querySelectorAll('app-button')).find((b) =>
+      b.textContent?.includes('Spectateur'),
+    );
+    (button?.querySelector('.button') as HTMLElement).click();
+
+    expect(requested).toHaveBeenCalledOnce();
   });
 });

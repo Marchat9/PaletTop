@@ -3,16 +3,10 @@
   icon="sports_score"
   [title]="title()"
   [capitalizeTitle]="!session()?.name"
-  [code]="session()?.code ?? null"
-  codeLabel="Code de la séance"
-  [prominentCode]="true"
   [statuses]="statuses()"
   [infos]="infos()"
+  [spectatorButton]="true"
+  (spectatorRequested)="spectatorRequested.emit()"
 >
-  <app-inline-notice
-    >Chaque joueur se connecte avec ce code, suivi de son code personnel à quatre
-    chiffres.</app-inline-notice
-  >
-
   <app-rule-pills [rules]="rules()" />
 </app-admin-page-header>
