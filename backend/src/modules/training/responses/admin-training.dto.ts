@@ -22,6 +22,13 @@ export function toTrainingMemberDto(member: TrainingMember): TrainingMemberDto {
     return { id: member.id, name: member.name, code: member.code };
 }
 
+/** Members in alphabetical order (accents and case ignored), so the roster is easy to scan. */
+export function sortMembersByName(members: TrainingMember[]): TrainingMember[] {
+    return [...members].sort((a, b) =>
+        a.name.localeCompare(b.name, 'fr', { sensitivity: 'base', numeric: true }),
+    );
+}
+
 export function toAdminTrainingDto(training: Training): AdminTrainingDto {
     return {
         id: training.id,
@@ -29,7 +36,7 @@ export function toAdminTrainingDto(training: Training): AdminTrainingDto {
         name: training.name,
         description: training.description,
         createdAt: training.createdAt.toISOString(),
-        members: (training.members ?? []).map(toTrainingMemberDto),
+        members: sortMembersByName(training.members ?? []).map(toTrainingMemberDto),
         adminMemberId: training.adminMemberId ?? null,
     };
 }
