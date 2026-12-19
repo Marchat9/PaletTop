@@ -55,14 +55,14 @@ describe('TrainingClubHero', () => {
     it('explains the wins compared with the player aimed at', () => {
       const { tooltip } = setup(stats({ wins: 10 }));
 
-      expect(tooltip()).toContain('10 victoires contre 12 pour le 1er');
+      expect(tooltip()).toContain('tu en as 10, le 1er en a 12');
       expect(tooltip()).toContain("Elle est pleine quand tu l'as rattrapé");
     });
 
     it('explains the goal average tie-break when the wins are level', () => {
       const { tooltip } = setup(stats({ wins: 12, goalAverage: 20 }));
 
-      expect(tooltip()).toContain('égalité de victoires avec le 1er');
+      expect(tooltip()).toContain('autant de victoires que le 1er (12)');
       expect(tooltip()).toContain("il t'en manque 10");
     });
 
@@ -72,7 +72,7 @@ describe('TrainingClubHero', () => {
       );
 
       expect(tooltip()).toContain('Tu es 1er');
-      expect(tooltip()).toContain('15 victoires contre 12 pour le 2e');
+      expect(tooltip()).toContain('tu en as 15, le 2e en a 12');
     });
 
     it('has no tooltip without a goal', () => {

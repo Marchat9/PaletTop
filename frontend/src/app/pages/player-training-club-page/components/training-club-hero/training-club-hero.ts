@@ -73,12 +73,12 @@ function goalSentence(goal: ClubGoal): string {
 /** How the bar is filled, with the figures of the player and of the one aimed at. */
 function goalTooltip(goal: ClubGoal, wins: number, targetWins: number): string {
   const target = ordinal(goal.targetRank);
-  const figures = `${plural(wins, 'victoire', 'victoires')} contre ${targetWins} pour le ${target}`;
+  const figures = `tu en as ${wins}, le ${target} en a ${targetWins}`;
   switch (goal.kind) {
     case 'catch-up':
       return `La barre compare tes victoires à celles du ${target} : ${figures}. Elle est pleine quand tu l'as rattrapé.`;
     case 'goal-average':
-      return `Tu es à égalité de victoires avec le ${target} (${figures}). Il te départage au goal-average, la différence entre points marqués et encaissés : il t'en manque ${goal.pointsGap}.`;
+      return `Tu as autant de victoires que le ${target} (${wins}). Il te départage au goal-average, la différence entre points marqués et encaissés : il t'en manque ${goal.pointsGap}.`;
     case 'lead':
       return `Tu es 1er. La barre compare tes victoires à celles du ${target} : ${figures}.`;
   }
