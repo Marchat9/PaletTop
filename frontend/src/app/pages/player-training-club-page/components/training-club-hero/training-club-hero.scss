@@ -103,9 +103,16 @@
     align-items: center;
     gap: 0.6rem 0.8rem;
 
-    .form-label {
-      padding: 0.3rem 0;
+    // Label and badges share one tooltip, which explains the symbols.
+    .form-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem 0.8rem;
       cursor: help;
+    }
+
+    .form-label {
       text-decoration: underline dotted;
       text-underline-offset: 0.25rem;
       font-family: var(--font-label);

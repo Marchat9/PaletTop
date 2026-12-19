@@ -39,21 +39,22 @@
 
   @if (formDots().length) {
     <div class="form">
-      <span
-        class="form-label"
+      <div
+        class="form-main"
         tabindex="0"
         #formTip="matTooltip"
         [matTooltip]="formTooltip"
         matTooltipClass="training-badge-tooltip"
         matTooltipTouchGestures="off"
         (click)="formTip.show()"
-        >Forme</span
       >
-      <ul class="dots">
-        @for (dot of formDots(); track dot.key) {
-          <li class="dot" [class]="dot.kind" [title]="dot.title">{{ dot.symbol }}</li>
-        }
-      </ul>
+        <span class="form-label">Forme</span>
+        <ul class="dots">
+          @for (dot of formDots(); track dot.key) {
+            <li class="dot" [class]="dot.kind" [attr.aria-label]="dot.title">{{ dot.symbol }}</li>
+          }
+        </ul>
+      </div>
       @if (streak(); as streak) {
         <span class="streak"
           ><app-icon name="local_fire_department" /> {{ streak }} victoires de suite</span

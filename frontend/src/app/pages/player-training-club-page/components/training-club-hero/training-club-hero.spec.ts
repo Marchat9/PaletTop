@@ -41,7 +41,7 @@ function setup(value: TrainingMemberStatsDto | null) {
   const tooltip = () =>
     fixture.debugElement.query(By.css('.bar'))?.injector.get(MatTooltip).message ?? null;
   const formTooltip = () =>
-    fixture.debugElement.query(By.css('.form-label'))?.injector.get(MatTooltip).message ?? null;
+    fixture.debugElement.query(By.css('.form-main'))?.injector.get(MatTooltip).message ?? null;
   return { host, opened, tooltip, formTooltip, text: () => host.textContent ?? '' };
 }
 
@@ -93,10 +93,18 @@ describe('TrainingClubHero', () => {
       expect(formTooltip()).toContain("- : tu n'y étais pas");
     });
 
+    it('covers the badges as well as the label', () => {
+      const { host } = setup(stats());
+
+      const main = host.querySelector('.form-main')!;
+      expect(main.querySelector('.form-label')).not.toBeNull();
+      expect(main.querySelectorAll('.dot').length).toBeGreaterThan(0);
+    });
+
     it('is not there without any session in the form', () => {
       const { host } = setup(stats({ form: [] }));
 
-      expect(host.querySelector('.form-label')).toBeNull();
+      expect(host.querySelector('.form-main')).toBeNull();
     });
   });
 
