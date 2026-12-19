@@ -18,19 +18,20 @@
 
     ::ng-deep .icon {
       color: var(--color-primary);
+      font-size: 1.35rem;
     }
 
+    // Same size as the titles of the other cards of the page (Participants, Teams…).
     .title {
       margin: 0;
-      font-family: var(--font-headline);
-      font-size: 1.8rem;
-      line-height: 1;
+      font-size: 1.05rem;
+      font-weight: 700;
     }
 
     .header-session-info {
-      font-size: 1.25rem;
       color: var(--color-on-surface-variant);
-      margin-left: 0.5rem;
+      font-weight: 400;
+      white-space: nowrap;
     }
   }
 

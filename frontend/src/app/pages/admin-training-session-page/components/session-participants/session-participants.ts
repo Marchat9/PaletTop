@@ -22,5 +22,12 @@ export class SessionParticipants {
   protected readonly left = computed(() =>
     this.participants().filter((participant) => participant.status === 'LEFT'),
   );
+  /** « 8 présents · 2 partis »: one string, so that no space slips before the parenthesis. */
+  protected readonly countLabel = computed(() => {
+    const present = this.present().length;
+    const left = this.left().length;
+    const presentLabel = `${present} ${present > 1 ? 'présents' : 'présent'}`;
+    return left > 0 ? `${presentLabel} · ${left} ${left > 1 ? 'partis' : 'parti'}` : presentLabel;
+  });
   protected readonly staggerKey = computed(() => this.present().length);
 }

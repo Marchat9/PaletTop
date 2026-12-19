@@ -4,13 +4,7 @@
       <app-icon name="how_to_reg" iconClass="icon" [ariaHidden]="true" />
       <span class="title">
         Participants
-        <span class="count">
-          ({{ present().length }} {{ present().length > 1 ? 'présents' : 'présent' }}
-          @if (left().length > 0) {
-            · {{ left().length }} {{ left().length > 1 ? 'partis' : 'parti' }}
-          }
-          )
-        </span>
+        <span class="count"> ({{ countLabel() }}) </span>
       </span>
     </div>
     <span class="header-description">
