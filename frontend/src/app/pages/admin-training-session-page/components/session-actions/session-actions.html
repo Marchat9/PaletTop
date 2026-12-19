@@ -23,6 +23,7 @@
         [disabled]="playDisabled()"
         (clicked)="playMyMatches.emit()"
       />
+      <ng-container ngProjectAs="[footer]" [ngTemplateOutlet]="closeHighlight" />
     </app-guided-step>
   }
   @case ('launch') {
@@ -46,6 +47,7 @@
         />
       </div>
       <ng-container ngProjectAs="[others]" [ngTemplateOutlet]="midSessionActions" />
+      <ng-container ngProjectAs="[footer]" [ngTemplateOutlet]="closeHighlight" />
     </app-guided-step>
   }
   @case ('play') {
@@ -69,27 +71,31 @@
         />
       </div>
       <ng-container ngProjectAs="[others]" [ngTemplateOutlet]="midSessionActions" />
-      <div footer class="footer-block">
-        <div class="footer-row">
-          <small>{{ footerHint() }}</small>
-          <app-button
-            title="Terminer la séance"
-            icon="lock"
-            variant="tertiary"
-            [loading]="closeLoading()"
-            [disabled]="!canCloseSession()"
-            (clicked)="closeSession.emit()"
-          />
+      @if (highlightClose()) {
+        <ng-container ngProjectAs="[footer]" [ngTemplateOutlet]="closeHighlight" />
+      } @else {
+        <div footer class="footer-block">
+          <div class="footer-row">
+            <small>{{ footerHint() }}</small>
+            <app-button
+              title="Clôturer la séance"
+              icon="lock"
+              variant="tertiary"
+              [loading]="closeLoading()"
+              [disabled]="!canCloseSession()"
+              (clicked)="closeSession.emit()"
+            />
+          </div>
+          @if (closeError(); as error) {
+            <app-inline-notice tone="alert" role="alert">{{ error }}</app-inline-notice>
+          }
         </div>
-        @if (closeError(); as error) {
-          <app-inline-notice tone="alert" role="alert">{{ error }}</app-inline-notice>
-        }
-      </div>
+      }
     </app-guided-step>
   }
   @case ('finish') {
     <app-guided-step
-      step="Étape 4 sur 5 — Terminer"
+      step="Étape 4 sur 5 — Clôturer"
       title="Tous les matchs sont joués"
       [say]="finishSay()"
       [why]="canGenerateRound() ? nextRoundPreview() : generateBlockedReason()"
@@ -108,7 +114,7 @@
           />
         } @else {
           <app-button
-            title="Terminer la séance"
+            title="Clôturer la séance"
             icon="lock"
             class="block"
             [large]="true"
@@ -119,24 +125,28 @@
         }
       </div>
       <ng-container ngProjectAs="[others]" [ngTemplateOutlet]="midSessionActions" />
-      <div footer class="footer-block">
-        @if (canGenerateRound()) {
-          <div class="footer-row">
-            <small>{{ footerHint() }}</small>
-            <app-button
-              title="Terminer la séance"
-              icon="lock"
-              variant="tertiary"
-              [loading]="closeLoading()"
-              [disabled]="!canCloseSession()"
-              (clicked)="closeSession.emit()"
-            />
-          </div>
-        }
-        @if (closeError(); as error) {
-          <app-inline-notice tone="alert" role="alert">{{ error }}</app-inline-notice>
-        }
-      </div>
+      @if (highlightClose()) {
+        <ng-container ngProjectAs="[footer]" [ngTemplateOutlet]="closeHighlight" />
+      } @else {
+        <div footer class="footer-block">
+          @if (canGenerateRound()) {
+            <div class="footer-row">
+              <small>{{ footerHint() }}</small>
+              <app-button
+                title="Clôturer la séance"
+                icon="lock"
+                variant="tertiary"
+                [loading]="closeLoading()"
+                [disabled]="!canCloseSession()"
+                (clicked)="closeSession.emit()"
+              />
+            </div>
+          }
+          @if (closeError(); as error) {
+            <app-inline-notice tone="alert" role="alert">{{ error }}</app-inline-notice>
+          }
+        </div>
+      }
     </app-guided-step>
   }
   @case ('done') {
@@ -169,6 +179,7 @@
         variant="secondary"
         (clicked)="backToTraining.emit()"
       />
+      <ng-container ngProjectAs="[footer]" [ngTemplateOutlet]="closeHighlight" />
       <div footer class="locked">
         <app-icon name="lock" [ariaHidden]="true" />
         <span
@@ -179,6 +190,35 @@
     </app-guided-step>
   }
 }
+
+<!--
+  Where the club page sends the admin who wants to finish the session: the closing button in
+  whatever state the session is in, with a message next to it saying whether it can be pressed and
+  what to do otherwise. When the closing already is the main action, only the message is drawn.
+-->
+<ng-template #closeHighlight>
+  @if (highlightClose()) {
+    <div #closeTarget class="close-highlight" role="status">
+      <span class="close-message" [class.is-ready]="canCloseSession()">
+        <app-icon [name]="closeMessageIcon()" [ariaHidden]="true" />
+        {{ closeMessage() }}
+      </span>
+      @if (showCloseButton()) {
+        <app-button
+          title="Clôturer la séance"
+          icon="lock"
+          variant="tertiary"
+          [loading]="closeLoading()"
+          [disabled]="!canCloseSession()"
+          (clicked)="closeSession.emit()"
+        />
+      }
+    </div>
+    @if (closeError(); as error) {
+      <app-inline-notice tone="alert" role="alert">{{ error }}</app-inline-notice>
+    }
+  }
+</ng-template>
 
 <!-- The secondary actions shared by the steps while the session runs. -->
 <ng-template #midSessionActions>

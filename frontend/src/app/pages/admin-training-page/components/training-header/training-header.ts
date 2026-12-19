@@ -30,6 +30,10 @@ export class TrainingHeader {
   public readonly sessionCount = input<number>(0);
   public readonly lastSessionDate = input<Nullable<string>>(null);
 
+  /** The « Prochaine étape » card was hidden: the menu offers to bring it back. */
+  public readonly guideHidden = input<boolean>(false);
+
+  public readonly showGuide = output<void>();
   public readonly disconnect = output<void>();
   public readonly edit = output<void>();
 

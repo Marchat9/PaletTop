@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SessionGuidedStep } from 'src/app/utils/session-guided-step.util';
 import { SessionActions } from './session-actions';
 
@@ -139,14 +139,14 @@ describe('SessionActions', () => {
         ...inputs,
       });
 
-    it('greys « Lancer le round 13 » with the reason and keeps « Terminer la séance » in the footer', () => {
+    it('greys « Lancer le round 13 » with the reason and keeps « Clôturer la séance » in the footer', () => {
       const { host } = play();
 
       expect(host.textContent).toContain('Étape 3 sur 5 — Jouer');
       expect(host.textContent).toContain('Le round 12 est en cours');
       expect(find(host, 'Lancer le round 13')?.disabled).toBe(true);
       expect(host.textContent).toContain('Tous les matchs du round en cours doivent être validés');
-      expect(find(host, 'Terminer la séance')).toBeDefined();
+      expect(find(host, 'Clôturer la séance')).toBeDefined();
     });
 
     it('explains under the footer why the closing was refused', () => {
@@ -162,9 +162,9 @@ describe('SessionActions', () => {
     });
 
     it('only enables the closing once every match of the round is validated', () => {
-      expect(find(play().host, 'Terminer la séance')?.disabled).toBe(true);
+      expect(find(play().host, 'Clôturer la séance')?.disabled).toBe(true);
       TestBed.resetTestingModule();
-      expect(find(play({ canCloseSession: true }).host, 'Terminer la séance')?.disabled).toBe(
+      expect(find(play({ canCloseSession: true }).host, 'Clôturer la séance')?.disabled).toBe(
         false,
       );
     });
@@ -178,13 +178,13 @@ describe('SessionActions', () => {
         canCloseSession: true,
       });
 
-      expect(host.textContent).toContain('Étape 4 sur 5 — Terminer');
+      expect(host.textContent).toContain('Étape 4 sur 5 — Clôturer');
       expect(host.textContent).toContain('Tous les matchs sont joués');
       expect(find(host, 'Lancer le round 13')?.disabled).toBe(false);
-      expect(has(host, 'Terminer la séance')).toBe(true);
+      expect(has(host, 'Clôturer la séance')).toBe(true);
     });
 
-    it('makes « Terminer la séance » the main action when no next round is possible', () => {
+    it('makes « Clôturer la séance » the main action when no next round is possible', () => {
       const { fixture, host } = setup('finish', {
         nextRoundNumber: 13,
         canGenerateRound: false,
@@ -194,7 +194,7 @@ describe('SessionActions', () => {
       fixture.componentInstance.closeSession.subscribe(close);
 
       expect(has(host, 'Lancer le round')).toBe(false);
-      click(host, 'Terminer la séance');
+      click(host, 'Clôturer la séance');
       expect(close).toHaveBeenCalledTimes(1);
     });
   });
@@ -217,7 +217,7 @@ describe('SessionActions', () => {
         'Retirer un joueur',
         'Gérer les équipes fixes',
         'Lancer le round',
-        'Terminer la séance',
+        'Clôturer la séance',
         'Jouer mes matchs',
       ]) {
         expect(has(host, forbidden)).toBe(false);
@@ -256,6 +256,84 @@ describe('SessionActions', () => {
       });
 
       expect(find(host, 'Jouer mes matchs')?.disabled).toBe(true);
+    });
+  });
+
+  describe('highlighted closing', () => {
+    beforeEach(() => {
+      // jsdom has no scrollIntoView.
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        value: vi.fn(),
+        configurable: true,
+      });
+    });
+    afterEach(() => {
+      delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
+    });
+
+    const highlighted = (step: SessionGuidedStep, inputs: Inputs = {}) =>
+      setup(step, { highlightClose: true, nextRoundNumber: 2, canGenerateRound: true, ...inputs });
+
+    it('draws nothing more unless the admin came for it', () => {
+      const { host } = setup('play', { nextRoundNumber: 2 });
+
+      expect(host.querySelector('.close-highlight')).toBeNull();
+    });
+
+    it('says the session can be closed once every match is played', () => {
+      const { host } = highlighted('finish', { canCloseSession: true });
+
+      expect(host.querySelector('.close-highlight')?.textContent).toContain(
+        'vous pouvez clôturer la séance',
+      );
+      expect(find(host, 'Clôturer la séance')?.disabled).toBe(false);
+    });
+
+    it('scrolls to the block once the page settled, not while it is still filling in', () => {
+      vi.useFakeTimers();
+      const scrollIntoView = vi.fn();
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+        value: scrollIntoView,
+        configurable: true,
+      });
+      highlighted('play', { canCloseSession: false });
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(600);
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      vi.useRealTimers();
+    });
+
+    it('warns that closing before any round leaves an empty ranking', () => {
+      const { host } = highlighted('launch', { canCloseSession: true });
+
+      expect(host.querySelector('.close-highlight')?.textContent).toContain(
+        'classement restera vide',
+      );
+    });
+
+    it('explains what is missing while matches are still to play', () => {
+      const { host } = highlighted('play', { canCloseSession: false });
+
+      expect(host.querySelector('.close-highlight')?.textContent).toContain('il reste des matchs');
+      expect(find(host, 'Clôturer la séance')?.disabled).toBe(true);
+    });
+
+    it('emits the closing request from the highlighted button', () => {
+      const { fixture, host } = highlighted('play', { canCloseSession: true });
+      const closed = vi.fn();
+      fixture.componentInstance.closeSession.subscribe(closed);
+
+      click(host, 'Clôturer la séance');
+
+      expect(closed).toHaveBeenCalledTimes(1);
+    });
+
+    it('only tells that a closed session is over', () => {
+      const { host } = highlighted('done');
+
+      expect(host.querySelector('.close-highlight')?.textContent).toContain('déjà terminée');
+      expect(has(host, 'Clôturer la séance')).toBe(false);
     });
   });
 });

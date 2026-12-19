@@ -45,6 +45,48 @@
   }
 }
 
+// The closing block the club page points at: a gold ring that pulses a few times, then stays.
+.close-highlight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.8rem;
+  border: 1px solid var(--color-primary);
+  animation: close-pulse 0.9s ease-in-out 3;
+
+  // Like the closing button of the footer: message on the left, button on the right.
+  app-button {
+    margin-left: auto;
+  }
+
+  .close-message {
+    display: flex;
+    flex: 1 1 14rem;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    line-height: 1.45;
+    color: var(--color-outline);
+
+    &.is-ready {
+      color: var(--color-status-success-text);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes close-pulse {
+  50% {
+    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+}
+
 .locked {
   display: flex;
   align-items: flex-start;

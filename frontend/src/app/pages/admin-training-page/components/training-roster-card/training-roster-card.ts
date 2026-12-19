@@ -19,6 +19,10 @@ export class TrainingRosterCard {
   /** Member who runs the group and also plays: their chip says so. */
   public readonly adminMemberId = input<Nullable<string>>(null);
   public readonly addLoading = input<boolean>(false);
+  /** The guide just sent the admin here: the add field blinks to show where to type. */
+  public readonly attention = input<boolean>(false);
+  /** The guide sent the admin to the list to pick who they are: the chips blink. */
+  public readonly membersAttention = input<boolean>(false);
 
   public readonly addMember = output<string>();
   public readonly memberSelected = output<TrainingMemberDto>();

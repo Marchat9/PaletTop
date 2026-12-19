@@ -112,6 +112,10 @@ import { toSessionLeaderboard } from 'src/app/utils/leaderboard.util';
 import { SessionParticipants } from './components/session-participants/session-participants';
 import { SessionTeams } from './components/session-teams/session-teams';
 import { newId } from 'src/app/utils/unique-id.util';
+import {
+  SESSION_HIGHLIGHT_CLOSE,
+  SESSION_HIGHLIGHT_QUERY_PARAM,
+} from 'src/app/utils/training-session-highlight.util';
 
 @Component({
   selector: 'app-admin-training-session-page',
@@ -142,6 +146,8 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
 
   public readonly trainingCode = signal<string | null>(null);
   public readonly sessionCode = signal<string | null>(null);
+  /** Sent here by « Clôturer la séance » of the club page: the closing button is highlighted. */
+  public readonly highlightClose = signal(false);
 
   // Plain non-reactive field: a guard held by a signal would re-run the effect.
   private loadedSessionCode: string | null = null;
@@ -576,6 +582,13 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       this.trainingCode.set(params.get('trainingCode'));
       this.sessionCode.set(params.get('sessionCode'));
     });
+    this.activatedRoute.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) =>
+        this.highlightClose.set(
+          params.get(SESSION_HIGHLIGHT_QUERY_PARAM) === SESSION_HIGHLIGHT_CLOSE,
+        ),
+      );
   }
 
   ngOnDestroy(): void {
@@ -872,7 +885,7 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
           ]
         : [];
     const data: ConfirmationData = {
-      title: 'Terminer la séance ?',
+      title: 'Clôturer la séance ?',
       message: 'Voici ce qui va se passer :',
       points: [
         ...pendingValidation,
@@ -881,7 +894,7 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
       ],
       stacked: true,
       cancelLabel: 'Non, revenir en arrière',
-      confirmLabel: 'Oui, terminer la séance',
+      confirmLabel: 'Oui, clôturer la séance',
     };
 
     openConfirmation(this.dialog, this.overlay, data, this.isMobile()).closed.subscribe(

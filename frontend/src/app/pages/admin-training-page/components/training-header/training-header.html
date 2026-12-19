@@ -16,6 +16,12 @@
         <app-icon name="edit" [ariaHidden]="true" />
         <span class="menu-label">Modifier le groupe</span>
       </button>
+      @if (guideHidden()) {
+        <button mat-menu-item class="menu-item" (click)="showGuide.emit()">
+          <app-icon name="explore" [ariaHidden]="true" />
+          <span class="menu-label">Afficher le guide</span>
+        </button>
+      }
       <button mat-menu-item class="menu-item danger" (click)="disconnect.emit()">
         <app-icon name="account_circle_off" [ariaHidden]="true" />
         <span class="menu-label">Se déconnecter</span>
