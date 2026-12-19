@@ -2,10 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { updateLocalStorageData } from '../app-config/app-config.actions';
 import {
   STORAGE_TRAINING_CLUB_CODE_KEY,
+  STORAGE_TRAINING_GUEST_CODE_KEY,
+  STORAGE_TRAINING_GUEST_SESSION_CODE_KEY,
   STORAGE_TRAINING_MEMBER_CODE_KEY,
 } from '../app-config/app-config.effects';
 import {
   forgetTrainingClubAccess,
+  forgetTrainingGuestAccess,
   forgetTrainingParticipantCodes,
   loadTrainingClubView,
   loadMoreTrainingClubSessions,
@@ -1127,6 +1130,21 @@ describe('trainingReducer', () => {
       );
 
       expect(state.clubInformations).toEqual({ clubCode: 'PALET-LYON', memberCode: '6195' });
+    });
+
+    it('hydrates the saved guest codes from the local storage, and forgets them on demand', () => {
+      const state = trainingReducer(
+        initialTrainingState,
+        updateLocalStorageData({
+          data: {
+            [STORAGE_TRAINING_GUEST_SESSION_CODE_KEY]: '123456',
+            [STORAGE_TRAINING_GUEST_CODE_KEY]: '2260',
+          },
+        }),
+      );
+
+      expect(state.guestInformations).toEqual({ sessionCode: '123456', participantCode: '2260' });
+      expect(trainingReducer(state, forgetTrainingGuestAccess()).guestInformations).toBeNull();
     });
 
     it('loads the club member statistics like the player own ones', () => {

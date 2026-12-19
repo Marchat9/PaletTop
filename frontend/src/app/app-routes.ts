@@ -129,6 +129,14 @@ const trainingRoutes: Routes = [
     loadComponent: connectionPage,
     data: { [CONNECTION_ROUTE_DATA_KEY]: PLAYER_TRAINING_CONNECTION },
   },
+  // A guest has no club page: the session codes lead straight to the session.
+  {
+    path: 'player/training/guest/:sessionCode/:participantCode',
+    loadComponent: () =>
+      import('./pages/player-training-session-page/player-training-session-page').then(
+        (m) => m.PlayerTrainingSessionPage,
+      ),
+  },
   {
     path: 'player/training/:clubCode/:memberCode',
     loadComponent: () =>

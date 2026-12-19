@@ -48,6 +48,42 @@
       }
     }
 
+    // A guest gets two codes to type: the session's and their own. Always side by side, whatever
+    // the screen: the digits shrink with it, and a rule keeps the two codes apart.
+    .codes {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: stretch;
+      gap: 1.25rem;
+      min-width: 0;
+
+      .big-code {
+        font-size: clamp(1.35rem, 6.2vw, 2.2rem);
+        letter-spacing: 0.1em;
+        white-space: nowrap;
+      }
+
+      .code-block + .code-block {
+        padding-left: 1.25rem;
+        border-left: 1px solid var(--color-status-draft-border);
+      }
+    }
+
+    .code-block {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+
+      .code-label {
+        font-family: var(--font-label);
+        font-size: 0.64rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-on-surface-variant);
+      }
+    }
+
     .big-code {
       font-family: var(--font-headline);
       font-weight: 900;
@@ -58,8 +94,9 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .spacer {
-      flex: 1 1 auto;
+    // The close button stays on the right, also when it wraps to a line of its own on a phone.
+    app-button {
+      margin-left: auto;
     }
   }
 

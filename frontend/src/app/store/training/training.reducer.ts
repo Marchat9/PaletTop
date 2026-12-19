@@ -5,6 +5,7 @@ import {
   createTrainingSuccess,
   disconnectTrainingAdministrator,
   forgetTrainingClubAccess,
+  forgetTrainingGuestAccess,
   forgetTrainingParticipantCodes,
   loadMoreTrainingClubSessions,
   loadMoreTrainingClubSessionsFailure,
@@ -161,6 +162,8 @@ import {
   STORAGE_TRAINING_PASSWORD_KEY,
   STORAGE_TRAINING_CLUB_CODE_KEY,
   STORAGE_TRAINING_MEMBER_CODE_KEY,
+  STORAGE_TRAINING_GUEST_SESSION_CODE_KEY,
+  STORAGE_TRAINING_GUEST_CODE_KEY,
 } from '../app-config/app-config.effects';
 
 export const initialTrainingState: TrainingState = {
@@ -168,6 +171,7 @@ export const initialTrainingState: TrainingState = {
   adminInformations: null,
   participantInformations: null,
   clubInformations: null,
+  guestInformations: null,
   clubView: { data: null, isLoading: false, error: null },
   clubViewOwner: null,
   clubViewErrorStatus: null,
@@ -430,6 +434,10 @@ export const trainingReducer = createReducer(
     ...state,
     clubInformations: null,
   })),
+  on(forgetTrainingGuestAccess, (state) => ({
+    ...state,
+    guestInformations: null,
+  })),
 
   // Load participant history
   on(loadTrainingParticipantHistory, (state) => ({
@@ -465,6 +473,14 @@ export const trainingReducer = createReducer(
             memberCode: data[STORAGE_TRAINING_MEMBER_CODE_KEY] as string,
           }
         : state.clubInformations,
+    guestInformations:
+      typeof data[STORAGE_TRAINING_GUEST_SESSION_CODE_KEY] === 'string' &&
+      typeof data[STORAGE_TRAINING_GUEST_CODE_KEY] === 'string'
+        ? {
+            sessionCode: data[STORAGE_TRAINING_GUEST_SESSION_CODE_KEY] as string,
+            participantCode: data[STORAGE_TRAINING_GUEST_CODE_KEY] as string,
+          }
+        : state.guestInformations,
   })),
   on(connectTrainingAdministrator, (state, { code, password }) => ({
     ...state,

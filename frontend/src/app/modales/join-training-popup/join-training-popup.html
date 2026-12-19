@@ -2,75 +2,142 @@
   <div class="popup-header">
     <h2 class="popup-title">
       <app-icon name="school" iconClass="icon" [ariaHidden]="true" />
-      <span>Accéder à mon <span class="highlight">club</span></span>
+      @if (mode() === 'guest') {
+        <span>Rejoindre une <span class="highlight">séance</span></span>
+      } @else {
+        <span>Accéder à mon <span class="highlight">club</span></span>
+      }
     </h2>
     <button class="popup-close" type="button" aria-label="Fermer" (click)="onCancel()">
       <app-icon name="close" />
     </button>
   </div>
 
-  <p class="popup-subtitle">Saisissez vos identifiants fournis par votre organisateur.</p>
+  <app-detail-tabs
+    [tabs]="modeTabs"
+    [activeTab]="mode()"
+    [fillOnSmall]="true"
+    [muteInactive]="true"
+    (tabChange)="onModeChange($event)"
+  />
 
-  <div class="field-group">
-    <label class="field-label" for="club-code">Code du club</label>
-    <app-input-text
-      id="club-code"
-      placeholder="Ex: PALET-LYON"
-      autocomplete="off"
-      icon="label"
-      [value]="initialClubCode"
-      [autofocus]="!initialClubCode"
-      [uppercase]="true"
-      (valueChange)="onClubCodeChange($event)"
-    ></app-input-text>
-    <p class="field-help">
-      <app-icon name="info" [ariaHidden]="true" />
-      Code de votre club, fourni par l'organisateur.
-    </p>
-  </div>
+  @if (mode() === 'guest') {
+    <p class="popup-subtitle">Saisissez les codes remis par votre organisateur.</p>
 
-  <div class="field-group">
-    <label class="field-label">Code joueur</label>
-    <app-code-number-input
-      [digitCount]="4"
-      [initialCode]="initialMemberCode"
-      (codeChange)="onCodeChange($event)"
-    ></app-code-number-input>
-    <p class="field-help">
-      <app-icon name="info" [ariaHidden]="true" />
-      Votre code à 4 chiffres, le même pour toutes les séances du club.
-    </p>
-  </div>
-
-  @if (failure() === 'unknown-codes') {
-    <div class="error-container">
-      <span class="message">
-        <app-icon name="error" [ariaHidden]="true" />
-        Code club ou code joueur incorrect
-      </span>
-      <span class="description">
-        Veuillez vérifier les codes saisis ou contacter l'organisateur de votre club pour plus
-        d'informations.
-      </span>
+    <div class="field-group">
+      <label class="field-label">Code de séance</label>
+      <app-code-number-input
+        [digitCount]="sessionCodeLength"
+        [initialCode]="sessionCode()"
+        (codeChange)="onSessionCodeChange($event)"
+      ></app-code-number-input>
+      <p class="field-help">
+        <app-icon name="info" [ariaHidden]="true" />
+        Code à {{ sessionCodeLength }} chiffres, affiché par l'organisateur de la séance.
+      </p>
     </div>
-  } @else if (failure() === 'unreachable') {
-    <div class="error-container">
-      <span class="message">
-        <app-icon name="error" [ariaHidden]="true" />
-        Impossible de contacter le serveur pour le moment. Réessaie dans un instant.
-      </span>
+
+    <div class="field-group">
+      <label class="field-label">Code invité</label>
+      <app-code-number-input
+        [digitCount]="4"
+        [initialCode]="guestCode()"
+        (codeChange)="onGuestCodeChange($event)"
+      ></app-code-number-input>
+      <p class="field-help">
+        <app-icon name="info" [ariaHidden]="true" />
+        Votre code à 4 chiffres, remis à votre inscription. Il ne vaut que pour cette séance.
+      </p>
+    </div>
+
+    @if (guestFailure()) {
+      <div class="error-container">
+        <span class="message">
+          <app-icon name="error" [ariaHidden]="true" />
+          Code de séance ou code invité incorrect
+        </span>
+        <span class="description">
+          Veuillez vérifier les codes saisis ou contacter l'organisateur de la séance pour plus
+          d'informations.
+        </span>
+      </div>
+    }
+
+    <div class="actions">
+      <app-button title="Annuler" variant="secondary" (clicked)="onCancel()"></app-button>
+      <app-button
+        title="Rejoindre la séance"
+        variant="primary"
+        icon="login"
+        [loading]="guestLoading()"
+        [disabled]="!canJoinAsGuest()"
+        (clicked)="onJoin()"
+      ></app-button>
+    </div>
+  } @else {
+    <p class="popup-subtitle">Saisissez vos identifiants fournis par votre organisateur.</p>
+
+    <div class="field-group">
+      <label class="field-label" for="club-code">Code du club</label>
+      <app-input-text
+        id="club-code"
+        placeholder="Ex: PALET-LYON"
+        autocomplete="off"
+        icon="label"
+        [value]="initialClubCode"
+        [autofocus]="!initialClubCode"
+        [uppercase]="true"
+        (valueChange)="onClubCodeChange($event)"
+      ></app-input-text>
+      <p class="field-help">
+        <app-icon name="info" [ariaHidden]="true" />
+        Code de votre club, fourni par l'organisateur.
+      </p>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Code joueur</label>
+      <app-code-number-input
+        [digitCount]="4"
+        [initialCode]="initialMemberCode"
+        (codeChange)="onCodeChange($event)"
+      ></app-code-number-input>
+      <p class="field-help">
+        <app-icon name="info" [ariaHidden]="true" />
+        Votre code à 4 chiffres, le même pour toutes les séances du club.
+      </p>
+    </div>
+
+    @if (failure() === 'unknown-codes') {
+      <div class="error-container">
+        <span class="message">
+          <app-icon name="error" [ariaHidden]="true" />
+          Code club ou code joueur incorrect
+        </span>
+        <span class="description">
+          Veuillez vérifier les codes saisis ou contacter l'organisateur de votre club pour plus
+          d'informations.
+        </span>
+      </div>
+    } @else if (failure() === 'unreachable') {
+      <div class="error-container">
+        <span class="message">
+          <app-icon name="error" [ariaHidden]="true" />
+          Impossible de contacter le serveur pour le moment. Réessaie dans un instant.
+        </span>
+      </div>
+    }
+
+    <div class="actions">
+      <app-button title="Annuler" variant="secondary" (clicked)="onCancel()"></app-button>
+      <app-button
+        title="Accéder au club"
+        variant="primary"
+        icon="login"
+        [loading]="clubViewLoading()"
+        [disabled]="!canJoin()"
+        (clicked)="onJoin()"
+      ></app-button>
     </div>
   }
-
-  <div class="actions">
-    <app-button title="Annuler" variant="secondary" (clicked)="onCancel()"></app-button>
-    <app-button
-      title="Accéder au club"
-      variant="primary"
-      icon="login"
-      [loading]="clubViewLoading()"
-      [disabled]="!canJoin()"
-      (clicked)="onJoin()"
-    ></app-button>
-  </div>
 </div>

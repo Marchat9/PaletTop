@@ -83,7 +83,7 @@ function setup(participants: TrainingParticipantAdminDto[]) {
 }
 
 describe('TrainingCheckinPopup', () => {
-  it("n'affiche le code à communiquer que pour un membre, pas pour un invité", () => {
+  it('donne à un invité le code de la séance et le sien, à un membre son seul code club', () => {
     const { fixture, store } = setup([]);
     const guest = {
       id: 'p9',
@@ -97,7 +97,10 @@ describe('TrainingCheckinPopup', () => {
 
     const handoff = (fixture.nativeElement as HTMLElement).querySelector('.handoff');
     expect(handoff?.textContent).toContain('Invité inscrit');
-    expect(handoff?.querySelector('.big-code')).toBeNull();
+    const guestCodes = Array.from(handoff?.querySelectorAll('.big-code') ?? []).map((code) =>
+      code.textContent?.trim(),
+    );
+    expect(guestCodes).toEqual(['1234', '2260']);
 
     store.overrideSelector(selectLastCheckedInTrainingParticipant, {
       ...guest,
@@ -106,9 +109,10 @@ describe('TrainingCheckinPopup', () => {
     store.refreshState();
     fixture.detectChanges();
 
-    expect(
-      (fixture.nativeElement as HTMLElement).querySelector('.handoff .big-code')?.textContent,
-    ).toBe('2260');
+    const memberCodes = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.handoff .big-code'),
+    ).map((code) => code.textContent?.trim());
+    expect(memberCodes).toEqual(['2260']);
   });
 
   it('garde tout le roster affiché et marque chaque membre selon son état', () => {

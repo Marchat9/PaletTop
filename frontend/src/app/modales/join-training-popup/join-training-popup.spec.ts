@@ -2,10 +2,30 @@ import { DialogModule, DialogRef } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
 import { MockStore, provideMockStore } from '@ngrx/store/testing';
 import { describe, expect, it, vi } from 'vitest';
-import { loadTrainingClubView } from 'src/app/store/training/training.actions';
-import { TrainingClubViewDto } from 'src/app/store/training/training.models';
 import {
+  removeLocalStorageData,
+  updateLocalStorageData,
+} from 'src/app/store/app-config/app-config.actions';
+import {
+  STORAGE_TRAINING_GUEST_CODE_KEY,
+  STORAGE_TRAINING_GUEST_SESSION_CODE_KEY,
+} from 'src/app/store/app-config/app-config.effects';
+import {
+  forgetTrainingGuestAccess,
+  loadTrainingClubView,
+  loadTrainingParticipantCurrentMatch,
+} from 'src/app/store/training/training.actions';
+import {
+  TrainingClubViewDto,
+  TrainingCurrentMatchDto,
+} from 'src/app/store/training/training.models';
+import {
+  selectCurrentTrainingParticipantInformations,
   selectSavedTrainingClubAccess,
+  selectSavedTrainingGuestAccess,
+  selectTrainingParticipantCurrentMatch,
+  selectTrainingParticipantCurrentMatchError,
+  selectTrainingParticipantCurrentMatchIsLoading,
   selectTrainingClubView,
   selectTrainingClubViewError,
   selectTrainingClubViewErrorStatus,
@@ -13,12 +33,21 @@ import {
 } from 'src/app/store/training/training.selectors';
 import { JoinTrainingPopup } from './join-training-popup';
 
+interface GuestAccess {
+  sessionCode: string;
+  participantCode: string;
+}
+
 interface SavedAccess {
   clubCode: string;
   memberCode: string;
 }
 
-function setup(saved: SavedAccess | null = null, leftoverView: TrainingClubViewDto | null = null) {
+function setup(
+  saved: SavedAccess | null = null,
+  leftoverView: TrainingClubViewDto | null = null,
+  savedGuest: GuestAccess | null = null,
+) {
   const dialogRef = { close: vi.fn() } as unknown as DialogRef;
 
   TestBed.configureTestingModule({
@@ -32,6 +61,11 @@ function setup(saved: SavedAccess | null = null, leftoverView: TrainingClubViewD
           { selector: selectTrainingClubViewErrorStatus, value: null },
           { selector: selectTrainingClubViewIsLoading, value: false },
           { selector: selectSavedTrainingClubAccess, value: saved },
+          { selector: selectSavedTrainingGuestAccess, value: savedGuest },
+          { selector: selectTrainingParticipantCurrentMatch, value: null },
+          { selector: selectTrainingParticipantCurrentMatchError, value: null },
+          { selector: selectTrainingParticipantCurrentMatchIsLoading, value: false },
+          { selector: selectCurrentTrainingParticipantInformations, value: null },
         ],
       }),
     ],
@@ -192,6 +226,162 @@ describe('JoinTrainingPopup', () => {
       expect(error).not.toContain('Code club ou code joueur incorrect');
     });
   }
+
+  describe('guest tab', () => {
+    function openGuestTab() {
+      const context = setup();
+      context.fixture.componentInstance.onModeChange('guest');
+      context.fixture.detectChanges();
+      return context;
+    }
+
+    it('asks for the codes of the session instead of the club ones', () => {
+      const { fixture } = openGuestTab();
+      const text = (fixture.nativeElement as HTMLElement).textContent;
+
+      expect(text).toContain('Code de séance');
+      expect(text).toContain('Code invité');
+      expect(text).not.toContain('Code du club');
+    });
+
+    it('checks the two codes with the match of the participant', () => {
+      const { fixture, store } = openGuestTab();
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      fixture.componentInstance.onSessionCodeChange('123456');
+      fixture.componentInstance.onGuestCodeChange('2260');
+      fixture.componentInstance.onJoin();
+
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadTrainingParticipantCurrentMatch({ sessionCode: '123456', participantCode: '2260' }),
+      );
+    });
+
+    it('does not check incomplete codes', () => {
+      const { fixture, store } = openGuestTab();
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+
+      fixture.componentInstance.onSessionCodeChange('1234');
+      fixture.componentInstance.onGuestCodeChange('2260');
+      fixture.componentInstance.onJoin();
+
+      expect(fixture.componentInstance.canJoinAsGuest()).toBe(false);
+      expect(dispatchSpy).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: loadTrainingParticipantCurrentMatch.type }),
+      );
+    });
+
+    it('closes with the two codes once the server knows the participant', () => {
+      const { fixture, store, dialogRef } = openGuestTab();
+      fixture.componentInstance.onSessionCodeChange('123456');
+      fixture.componentInstance.onGuestCodeChange('2260');
+      fixture.componentInstance.onJoin();
+
+      store.overrideSelector(selectTrainingParticipantCurrentMatch, {
+        participant: { id: 'p9', name: 'Hugo', memberId: null },
+      } as TrainingCurrentMatchDto);
+      store.overrideSelector(selectCurrentTrainingParticipantInformations, {
+        sessionCode: '123456',
+        participantCode: '2260',
+      });
+      store.refreshState();
+      fixture.detectChanges();
+
+      expect(dialogRef.close).toHaveBeenCalledWith({
+        sessionCode: '123456',
+        participantCode: '2260',
+      });
+    });
+
+    it('saves the two codes on this device once they are accepted', () => {
+      const { fixture, store } = openGuestTab();
+      const dispatchSpy = vi.spyOn(store, 'dispatch');
+      fixture.componentInstance.onSessionCodeChange('123456');
+      fixture.componentInstance.onGuestCodeChange('2260');
+      fixture.componentInstance.onJoin();
+
+      store.overrideSelector(selectTrainingParticipantCurrentMatch, {
+        participant: { id: 'p9', name: 'Hugo', memberId: null },
+      } as TrainingCurrentMatchDto);
+      store.overrideSelector(selectCurrentTrainingParticipantInformations, {
+        sessionCode: '123456',
+        participantCode: '2260',
+      });
+      store.refreshState();
+      fixture.detectChanges();
+
+      // One action: it writes the storage and updates the store, so that coming back without
+      // reloading the page finds the codes too.
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        updateLocalStorageData({
+          data: {
+            [STORAGE_TRAINING_GUEST_SESSION_CODE_KEY]: '123456',
+            [STORAGE_TRAINING_GUEST_CODE_KEY]: '2260',
+          },
+        }),
+      );
+    });
+
+    it('prefills the codes saved on this device, ready to be confirmed', () => {
+      const context = setup(null, null, { sessionCode: '123456', participantCode: '2260' });
+      context.fixture.componentInstance.onModeChange('guest');
+      context.fixture.detectChanges();
+
+      const digits = Array.from(
+        context.fixture.nativeElement.querySelectorAll(
+          'input.code-input',
+        ) as NodeListOf<HTMLInputElement>,
+      ).map((input) => input.value);
+      expect(digits).toEqual(['1', '2', '3', '4', '5', '6', '2', '2', '6', '0']);
+      expect(context.fixture.componentInstance.canJoinAsGuest()).toBe(true);
+    });
+
+    it('forgets the saved codes when the server refuses them', () => {
+      const context = setup(null, null, { sessionCode: '123456', participantCode: '2260' });
+      const dispatchSpy = vi.spyOn(context.store, 'dispatch');
+      context.fixture.componentInstance.onModeChange('guest');
+      context.fixture.componentInstance.onJoin();
+
+      context.store.overrideSelector(selectTrainingParticipantCurrentMatchError, 'invalide');
+      context.store.refreshState();
+      context.fixture.detectChanges();
+
+      expect(dispatchSpy).toHaveBeenCalledWith(forgetTrainingGuestAccess());
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        removeLocalStorageData({ key: STORAGE_TRAINING_GUEST_SESSION_CODE_KEY }),
+      );
+    });
+
+    it('keeps the saved codes when other, mistyped ones are refused', () => {
+      const context = setup(null, null, { sessionCode: '123456', participantCode: '2260' });
+      const dispatchSpy = vi.spyOn(context.store, 'dispatch');
+      context.fixture.componentInstance.onModeChange('guest');
+      context.fixture.componentInstance.onGuestCodeChange('9999');
+      context.fixture.componentInstance.onJoin();
+
+      context.store.overrideSelector(selectTrainingParticipantCurrentMatchError, 'invalide');
+      context.store.refreshState();
+      context.fixture.detectChanges();
+
+      expect(dispatchSpy).not.toHaveBeenCalledWith(forgetTrainingGuestAccess());
+    });
+
+    it('says the codes are wrong when the server refuses them', () => {
+      const { fixture, store, dialogRef } = openGuestTab();
+      fixture.componentInstance.onSessionCodeChange('123456');
+      fixture.componentInstance.onGuestCodeChange('9999');
+      fixture.componentInstance.onJoin();
+
+      store.overrideSelector(selectTrainingParticipantCurrentMatchError, 'invalide');
+      store.refreshState();
+      fixture.detectChanges();
+
+      expect(dialogRef.close).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('.error-container')?.textContent).toContain(
+        'Code de séance ou code invité incorrect',
+      );
+    });
+  });
 
   it('closes the dialog with undefined on cancel', () => {
     const { fixture, dialogRef } = setup();

@@ -8,8 +8,8 @@
       </span>
     </div>
     <span class="header-description">
-      Les membres se connectent avec leur code club. Un invité n'a pas de code : il ne peut pas se
-      connecter.
+      Les membres se connectent avec leur code club. Un invité se connecte avec le code de la séance
+      et le code affiché sur sa ligne.
     </span>
   </div>
 
@@ -30,12 +30,10 @@
               />
               {{ participant.memberId ? 'Membre' : 'Invité' }}
             </span>
-            @if (participant.memberId) {
-              <span class="participant-code">
-                Code club :
-                <span class="code">{{ participant.code }}</span>
-              </span>
-            }
+            <span class="participant-code">
+              {{ participant.memberId ? 'Code club :' : 'Code invité :' }}
+              <span class="code">{{ participant.code }}</span>
+            </span>
           </div>
         }
       </div>
@@ -57,11 +55,9 @@
                 />
                 {{ participant.memberId ? 'Membre' : 'Invité' }}
               </span>
-              @if (participant.memberId) {
-                <span class="participant-code">
-                  <span class="code">{{ participant.code }}</span>
-                </span>
-              }
+              <span class="participant-code">
+                <span class="code">{{ participant.code }}</span>
+              </span>
             </div>
           }
         </div>

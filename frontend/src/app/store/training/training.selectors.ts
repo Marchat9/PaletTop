@@ -36,6 +36,11 @@ export const selectSavedTrainingClubAccess = createSelector(
   (state) => state.clubInformations,
 );
 
+export const selectSavedTrainingGuestAccess = createSelector(
+  selectTrainingState,
+  (state) => state.guestInformations,
+);
+
 export const selectTrainingClubView = createSelector(
   selectTrainingState,
   (state) => state.clubView.data,

@@ -22,14 +22,28 @@
     <div class="handoff" [appAnimateOnChange]="participant.id" [animateOnInit]="true">
       <div class="who">
         <span class="label">
-          {{ participant.memberId ? 'Inscrit · code club à communiquer' : 'Invité inscrit' }}
+          {{
+            participant.memberId
+              ? 'Inscrit · code club à communiquer'
+              : 'Invité inscrit · codes à communiquer'
+          }}
         </span>
         <strong>{{ participant.name }}</strong>
       </div>
       @if (participant.memberId) {
         <span class="big-code">{{ participant.code }}</span>
+      } @else {
+        <div class="codes">
+          <div class="code-block">
+            <span class="code-label">Séance</span>
+            <span class="big-code">{{ data.sessionCode }}</span>
+          </div>
+          <div class="code-block">
+            <span class="code-label">Invité</span>
+            <span class="big-code">{{ participant.code }}</span>
+          </div>
+        </div>
       }
-      <span class="spacer"></span>
       <app-button title="Fermer" variant="secondary" icon="check" (clicked)="dismissHandoff()" />
     </div>
   }
