@@ -80,6 +80,27 @@ describe('JsonLogger (json)', () => {
         });
     });
 
+    it('keeps the message and the stack of an Error object passed after the message', () => {
+        const { logger, lines } = makeLogger('info', true);
+        const failure = new Error('relation "x" does not exist');
+        logger.error('Erreur lors de la récupération.', failure);
+
+        const entry = JSON.parse(lines[0]) as Record<string, unknown>;
+        expect(entry).toMatchObject({
+            message: 'Erreur lors de la récupération.',
+            error: 'relation "x" does not exist',
+        });
+        expect(entry.stack).toContain('relation "x" does not exist');
+    });
+
+    it('writes an Error object on one line in the readable format too', () => {
+        const { logger, lines } = makeLogger('info', false);
+        logger.error('Erreur', new Error('boom'));
+
+        expect(lines).toHaveLength(1);
+        expect(lines[0]).toContain('error=boom');
+    });
+
     it('redacts secrets at any depth, whatever the case', () => {
         const { logger, lines } = makeLogger('info', true);
         logger.log({ event: 'x', Password: 'hunter2', nested: { token: 'abc', ok: 1 } }, 'C');
