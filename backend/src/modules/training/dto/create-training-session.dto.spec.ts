@@ -52,3 +52,29 @@ describe('CreateTrainingSessionDto name', () => {
         expect(dto.name).toBe('');
     });
 });
+
+describe('CreateTrainingSessionDto date', () => {
+    function inDays(days: number): string {
+        return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+    }
+
+    it('accepts a date within one year from now', async () => {
+        const dto = plainToInstance(CreateTrainingSessionDto, {
+            ...validBody,
+            date: inDays(300),
+        });
+
+        expect(await validate(dto)).toEqual([]);
+    });
+
+    it('rejects a date more than one year from now', async () => {
+        const dto = plainToInstance(CreateTrainingSessionDto, {
+            ...validBody,
+            date: inDays(400),
+        });
+
+        const errors = await validate(dto);
+
+        expect(errors.map((e) => e.property)).toEqual(['date']);
+    });
+});

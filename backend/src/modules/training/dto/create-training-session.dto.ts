@@ -10,9 +10,11 @@ import {
     IsOptional,
     IsString,
     Max,
+    MaxDate,
     MaxLength,
     Min,
 } from 'class-validator';
+import { MAX_FUTURE_DATE_MESSAGE, oneYearFromNow } from 'src/utils/max-future-date.util';
 import { TrainingTeamComposition } from 'src/enum/training.enum';
 
 /**
@@ -35,6 +37,7 @@ export class CreateTrainingSessionDto {
 
     @Type(() => Date)
     @IsDate()
+    @MaxDate(() => oneYearFromNow(), { message: MAX_FUTURE_DATE_MESSAGE })
     date!: Date;
 
     @IsOptional()
