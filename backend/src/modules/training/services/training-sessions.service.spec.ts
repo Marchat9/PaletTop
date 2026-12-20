@@ -232,8 +232,10 @@ describe('TrainingSessionsService.create', () => {
 describe('TrainingSessionsService.create notification', () => {
     function build() {
         const publish = vi.fn();
+        const sameDay: Array<{ name: string | null; date: Date }> = [];
         const sessionRepo = {
             codeExists: vi.fn(() => Promise.resolve(false)),
+            findOfDay: vi.fn(() => Promise.resolve(sameDay)),
             create: vi.fn((data: object) => data),
             save: vi.fn((data: object) =>
                 Promise.resolve({ id: 's1', createdAt: new Date(), ...data }),
@@ -256,7 +258,7 @@ describe('TrainingSessionsService.create notification', () => {
             new TrainingClubRankingCache(),
             { publish } as never,
         );
-        return { service, publish, sessionRepo };
+        return { service, publish, sessionRepo, sameDay };
     }
 
     const dto = {
@@ -287,6 +289,35 @@ describe('TrainingSessionsService.create notification', () => {
         expect(sessionRepo.create).toHaveBeenCalledWith(
             expect.objectContaining({ name: 'Tournoi du jeudi' }),
         );
+    });
+
+    it('numbers a second session of the day with the same name', async () => {
+        const { service, sessionRepo, sameDay } = build();
+        sameDay.push({ name: 'Tournoi', date: dto.date });
+
+        await service.create('CLUB', { ...dto, name: 'Tournoi' });
+        sameDay.push({ name: 'Tournoi (2)', date: dto.date });
+        await service.create('CLUB', { ...dto, name: 'Tournoi' });
+
+        expect(sessionRepo.create).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({ name: 'Tournoi (2)' }),
+        );
+        expect(sessionRepo.create).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({ name: 'Tournoi (3)' }),
+        );
+    });
+
+    it('numbers a second nameless session of the day after its day label', async () => {
+        const { service, sessionRepo, sameDay } = build();
+        sameDay.push({ name: null, date: dto.date });
+
+        await service.create('CLUB', dto);
+
+        const saved = sessionRepo.create.mock.calls[0][0] as { name: string };
+        expect(saved.name).toMatch(/ \(2\)$/);
+        expect(saved.name).toMatch(/10\/12/);
     });
 
     it('saves no name when it is blank or missing', async () => {
