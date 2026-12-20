@@ -134,7 +134,7 @@ export class JoinTrainingPopup {
 
       // The club and player codes match a member
       if (!isLoading && view && !error) {
-        this.dialogRef.close({
+        this.closeWith({
           clubCode: normalizeCode(this.clubCode()),
           memberCode: this.memberCode(),
         });
@@ -159,9 +159,17 @@ export class JoinTrainingPopup {
         saved.participantCode === requested.participantCode
       ) {
         this.rememberGuestAccess(requested);
-        this.dialogRef.close(requested);
+        this.closeWith(requested);
       }
     });
+  }
+
+  /**
+   * Closing destroys the popup's view. Done inside an effect, Angular goes on running the effects of
+   * that view and fails with « view[EFFECTS] is not iterable »: the close waits for the effect to end.
+   */
+  private closeWith(result: JoinTrainingResult): void {
+    queueMicrotask(() => this.dialogRef.close(result));
   }
 
   onModeChange(mode: string): void {

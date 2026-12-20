@@ -21,7 +21,11 @@ import { SectionFriendlyMatch } from './section-friendly-match/section-friendly-
 import { SectionTournament } from './section-tournament/section-tournament';
 import { TitleAndDescription } from './title-and-description/title-and-description';
 import { SectionTraining } from './section-training/section-training';
-import { JoinTrainingPopup } from 'src/app/modales/join-training-popup/join-training-popup';
+import {
+  JoinTrainingPopup,
+  JoinTrainingResult,
+} from 'src/app/modales/join-training-popup/join-training-popup';
+import { PLAYER_TRAINING_CONNECTION } from 'src/app/pages/connections/connection-page/connection-page.configs';
 
 @Component({
   selector: 'app-home-page',
@@ -133,13 +137,10 @@ export class HomePageComponent implements OnInit {
         backdropClass: 'dialog-backdrop',
         disableClose: false,
       })
-      .closed.subscribe((trainingData) => {
-        if (!!trainingData) {
-          const { clubCode, memberCode } = trainingData as {
-            clubCode: string;
-            memberCode: string;
-          };
-          this.router.navigate([`/player/training/${clubCode}/${memberCode}`]);
+      .closed.subscribe((result) => {
+        // A member lands on their club page, a guest straight in the session.
+        if (result) {
+          this.router.navigate(PLAYER_TRAINING_CONNECTION.target(result as JoinTrainingResult));
         }
       });
   }
