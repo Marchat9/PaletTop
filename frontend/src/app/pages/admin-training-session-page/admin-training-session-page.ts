@@ -251,7 +251,9 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
   public readonly pointsPerGame = computed(() => this.session()?.pointsPerGame ?? 13);
   public readonly currentRoundMessage = computed(() =>
     this.isSessionOpen()
-      ? 'Aucun round généré. Inscrivez les joueurs présents, puis générez le premier round : les équipes seront formées automatiquement selon les réglages de la séance.'
+      ? this.presentParticipants().length > 0
+        ? 'Aucun round généré. Lancez le premier round : les équipes seront formées automatiquement selon les réglages de la séance.'
+        : 'Aucun round généré. Inscrivez les joueurs présents, puis générez le premier round : les équipes seront formées automatiquement selon les réglages de la séance.'
       : "Aucun round n'a été joué pendant cette séance.",
   );
 
