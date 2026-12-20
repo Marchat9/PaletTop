@@ -94,7 +94,7 @@ describe('PlayerTrainingStatsPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelector('.privacy')?.textContent?.trim()).toContain(
-      "Ces statistiques ne sont visibles que par toi et l'administrateur du club.",
+      "Ces statistiques ne sont visibles que par vous et l'administrateur du club.",
     );
     expect(element.querySelector('app-training-member-stats')).not.toBeNull();
   });
@@ -115,7 +115,7 @@ describe('PlayerTrainingStatsPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelector('.empty')?.textContent?.trim()).toBe(
-      'Tes statistiques ne sont pas disponibles.',
+      'Vos statistiques ne sont pas disponibles.',
     );
     // A guest has no statistics: nothing else than the message and the way back.
     expect(element.querySelector('app-back-link')).not.toBeNull();
