@@ -274,18 +274,21 @@ export class TrainingSessionRepository {
 
     /** Name and date of the sessions of a training held the same Paris day as `date`. */
     findOfDay(trainingId: string, date: Date): Promise<Array<{ name: string | null; date: Date }>> {
-        return this.repo
-            .createQueryBuilder('session')
-            .select(['session.name', 'session.date'])
-            .where('session.training_id = :trainingId', { trainingId })
-            .andWhere(
-                "(session.date AT TIME ZONE 'Europe/Paris')::date = (CAST(:date AS timestamptz) AT TIME ZONE 'Europe/Paris')::date",
-                { date },
-            )
-            .andWhere('session.status != :cancelled', {
-                cancelled: TrainingSessionStatus.CANCELLED,
-            })
-            .getMany();
+        return (
+            this.repo
+                .createQueryBuilder('session')
+                .select(['session.name', 'session.date'])
+                .where('session.training_id = :trainingId', { trainingId })
+                // CAST, not « :: »: TypeORM reads « ::date » as a parameter named « date ».
+                .andWhere(
+                    `CAST(session.date AT TIME ZONE '${APP_TIME_ZONE}' AS date) = CAST(CAST(:day AS timestamptz) AT TIME ZONE '${APP_TIME_ZONE}' AS date)`,
+                    { day: date },
+                )
+                .andWhere('session.status != :cancelled', {
+                    cancelled: TrainingSessionStatus.CANCELLED,
+                })
+                .getMany()
+        );
     }
 
     async codeExists(code: string): Promise<boolean> {
