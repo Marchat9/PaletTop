@@ -359,6 +359,26 @@ describe('AdminTrainingPage guide', () => {
     expect(fixture.componentInstance.guideStep()).toBe('members');
   });
 
+  it('lets the admin go back to a step, and follows the club again when it moves on', () => {
+    const { fixture } = connected();
+    const page = fixture.componentInstance;
+    expect(page.shownStep()).toBe('members');
+
+    page.showGuideStep('me');
+    expect(page.shownStep()).toBe('me');
+    expect(page.guideStep()).toBe('members');
+  });
+
+  it('goes on to the session once the admin says they do not play', () => {
+    const { fixture } = connected();
+    const page = fixture.componentInstance;
+    page.showGuideStep('me');
+
+    page.skipAdminStep();
+
+    expect(page.shownStep()).toBe('session');
+  });
+
   it('is « done » for a club that already closed a session', () => {
     const { fixture } = connected([session('S1', 'CLOSED')]);
 
@@ -375,8 +395,8 @@ describe('AdminTrainingPage guide', () => {
   it('keeps the choice of the club it was made for', () => {
     const { fixture, store } = connected();
     store.overrideSelector(selectTrainingGuidePreferences, [
-      { trainingCode: 'ABCD', hidden: true, adminStepSkipped: false },
-      { trainingCode: 'OTHER', hidden: false, adminStepSkipped: false },
+      { trainingCode: 'ABCD', trainingId: 'T1', hidden: true, adminStepSkipped: false },
+      { trainingCode: 'OTHER', trainingId: 'T9', hidden: false, adminStepSkipped: false },
     ]);
     store.refreshState();
 
@@ -392,7 +412,7 @@ describe('AdminTrainingPage guide', () => {
     expect(dispatchSpy).toHaveBeenCalledWith(
       setLocalStorageData({
         key: TRAINING_GUIDE_STORAGE_KEY,
-        value: [{ trainingCode: 'ABCD', hidden: false, adminStepSkipped: true }],
+        value: [{ trainingCode: 'ABCD', trainingId: 'T1', hidden: false, adminStepSkipped: true }],
       }),
     );
   });
@@ -400,7 +420,7 @@ describe('AdminTrainingPage guide', () => {
   it('shows the guide again from the menu', () => {
     const { fixture, store } = connected();
     store.overrideSelector(selectTrainingGuidePreferences, [
-      { trainingCode: 'ABCD', hidden: true, adminStepSkipped: false },
+      { trainingCode: 'ABCD', trainingId: 'T1', hidden: true, adminStepSkipped: false },
     ]);
     store.refreshState();
     const dispatchSpy = vi.spyOn(store, 'dispatch');
@@ -410,7 +430,7 @@ describe('AdminTrainingPage guide', () => {
     expect(dispatchSpy).toHaveBeenCalledWith(
       setLocalStorageData({
         key: TRAINING_GUIDE_STORAGE_KEY,
-        value: [{ trainingCode: 'ABCD', hidden: false, adminStepSkipped: false }],
+        value: [{ trainingCode: 'ABCD', trainingId: 'T1', hidden: false, adminStepSkipped: false }],
       }),
     );
   });

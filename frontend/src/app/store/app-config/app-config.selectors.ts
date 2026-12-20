@@ -60,6 +60,7 @@ function isTrainingGuidePreference(entry: unknown): entry is TrainingGuidePrefer
   const candidate = entry as TrainingGuidePreference | null;
   return (
     typeof candidate?.trainingCode === 'string' &&
+    typeof candidate.trainingId === 'string' &&
     typeof candidate.hidden === 'boolean' &&
     typeof candidate.adminStepSkipped === 'boolean'
   );

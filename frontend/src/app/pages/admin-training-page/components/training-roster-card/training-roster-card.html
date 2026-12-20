@@ -34,12 +34,7 @@
     @if (members().length === 0) {
       <p class="empty">Aucun membre pour l'instant.</p>
     } @else {
-      <div
-        id="training-members"
-        class="members"
-        [class.is-attention]="membersAttention()"
-        [appStagger]="staggerKey()"
-      >
+      <div class="members" [appStagger]="staggerKey()">
         @for (member of members(); track member.id) {
           @let isAdmin = member.id === adminMemberId();
           <button

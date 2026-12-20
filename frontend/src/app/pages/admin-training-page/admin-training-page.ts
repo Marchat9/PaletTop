@@ -1,4 +1,5 @@
 import { DOCUMENT, formatDate } from '@angular/common';
+import { Nullable } from 'src/app/models/nullable.model';
 import { normalizeCode } from 'src/app/utils/code-format.util';
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -10,6 +11,7 @@ import {
   effect,
   inject,
   LOCALE_ID,
+  linkedSignal,
   OnInit,
   signal,
   DestroyRef,
@@ -77,7 +79,7 @@ import {
   withTrainingGuidePreference,
 } from 'src/app/store/app-config/training-guide-preference';
 import { openConfirmation } from 'src/app/modales/confirmation-popup/open-confirmation';
-import { trainingGuidedStep } from 'src/app/utils/training-guided-step.util';
+import { TrainingGuidedStep, trainingGuidedStep } from 'src/app/utils/training-guided-step.util';
 import {
   SESSION_HIGHLIGHT_CLOSE,
   SESSION_HIGHLIGHT_QUERY_PARAM,
@@ -147,12 +149,15 @@ export class AdminTrainingPage implements OnInit {
   // « Prochaine étape » card
   private readonly guidePreferences = this.store.selectSignal(selectTrainingGuidePreferences);
   private readonly guidePreference = computed(() =>
-    trainingGuidePreferenceOf(this.guidePreferences(), this.training()?.code ?? ''),
+    trainingGuidePreferenceOf(
+      this.guidePreferences(),
+      this.training()?.code ?? '',
+      this.training()?.id ?? '',
+    ),
   );
   public readonly guideHidden = computed(() => this.guidePreference().hidden);
   /** Blink of the field adding a member, and of the member chips, to show where they are. */
   public readonly rosterFieldAttention = signal(false);
-  public readonly membersAttention = signal(false);
 
   // Season popup: it stays open while the admin works; a refusal is shown inside it.
   private readonly manageSeasonLoading = this.store.selectSignal(selectManageSeasonLoading);
@@ -181,6 +186,11 @@ export class AdminTrainingPage implements OnInit {
       sessionStatuses: this.sessions().map((session) => session.status),
     });
   });
+  /**
+   * The step on screen. It follows the real step, until the admin goes back to another one: then
+   * it stays there, and it follows again when the club moves on.
+   */
+  public readonly shownStep = linkedSignal<Nullable<TrainingGuidedStep>>(() => this.guideStep());
   private readonly openSessionSummary = computed(
     () => this.sessions().find((session) => session.status === 'OPEN') ?? null,
   );
@@ -308,14 +318,6 @@ export class AdminTrainingPage implements OnInit {
     this.blink(this.rosterFieldAttention);
   }
 
-  /** Scrolls to the member chips and makes them blink: one of them can be made the admin. */
-  public goToMembers(): void {
-    this.document
-      .getElementById('training-members')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    this.blink(this.membersAttention);
-  }
-
   private blink(attention: WritableSignal<boolean>): void {
     attention.set(true);
     setTimeout(() => attention.set(false), BLINK_DURATION_MS);
@@ -325,11 +327,23 @@ export class AdminTrainingPage implements OnInit {
     const code = this.training()?.code;
     if (code) {
       this.store.dispatch(setTrainingAdminMember({ code, memberId }));
+      this.leaveAdminStep();
     }
   }
 
   public skipAdminStep(): void {
     this.saveGuidePreference({ adminStepSkipped: true });
+    this.leaveAdminStep();
+  }
+
+  /** The admin said who they are, or that they do not play: on to the session. */
+  private leaveAdminStep(): void {
+    const current = this.guideStep();
+    this.shownStep.set(current === 'play' || current === 'done' ? current : 'session');
+  }
+
+  public showGuideStep(step: TrainingGuidedStep): void {
+    this.shownStep.set(step);
   }
 
   public showGuide(): void {
@@ -358,14 +372,19 @@ export class AdminTrainingPage implements OnInit {
   }
 
   private saveGuidePreference(change: TrainingGuidePreferenceChange): void {
-    const code = this.training()?.code;
-    if (!code) {
+    const training = this.training();
+    if (!training) {
       return;
     }
     this.store.dispatch(
       setLocalStorageData({
         key: TRAINING_GUIDE_STORAGE_KEY,
-        value: withTrainingGuidePreference(this.guidePreferences(), code, change),
+        value: withTrainingGuidePreference(
+          this.guidePreferences(),
+          training.code,
+          training.id,
+          change,
+        ),
       }),
     );
   }

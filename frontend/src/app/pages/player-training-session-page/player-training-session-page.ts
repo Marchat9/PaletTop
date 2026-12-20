@@ -284,14 +284,19 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   });
 
   /**
-   * The player has been marked as gone by the admin. Their code still works (so they land here),
-   * but they are out of the rotation until the admin brings them back - the page says so instead of
-   * leaving them on a stale "at rest" message.
+   * The player has been marked as gone by the admin, or taken off the list altogether (never
+   * played: their row is deleted, and so is their code). Either way they are out of the rotation
+   * until the admin brings them back - the page says so instead of leaving them on a stale "at
+   * rest" message.
    */
   public readonly hasLeft = computed(() => {
     const me = this.me();
-    const participants = this.session()?.participants ?? [];
-    return !!me && participants.find((participant) => participant.id === me.id)?.status === 'LEFT';
+    const session = this.session();
+    if (!me || !session) {
+      return false;
+    }
+    const mine = session.participants.find((participant) => participant.id === me.id);
+    return !mine || mine.status === 'LEFT';
   });
 
   /**

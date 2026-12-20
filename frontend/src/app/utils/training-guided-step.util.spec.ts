@@ -1,4 +1,8 @@
-import { trainingGuidedStep, TrainingGuidedStepInput } from './training-guided-step.util';
+import {
+  isTrainingStepReachable,
+  trainingGuidedStep,
+  TrainingGuidedStepInput,
+} from './training-guided-step.util';
 
 const club: TrainingGuidedStepInput = {
   memberCount: 5,
@@ -62,5 +66,22 @@ describe('trainingGuidedStep', () => {
         sessionStatuses: ['CLOSED'],
       }),
     ).toBe('done');
+  });
+});
+
+describe('isTrainingStepReachable', () => {
+  it('keeps the members open, and the next set-up steps once there is a member', () => {
+    expect(isTrainingStepReachable('members', 'session', 3)).toBe(true);
+    expect(isTrainingStepReachable('me', 'members', 0)).toBe(false);
+    expect(isTrainingStepReachable('session', 'members', 0)).toBe(false);
+    expect(isTrainingStepReachable('me', 'session', 3)).toBe(true);
+    expect(isTrainingStepReachable('session', 'me', 1)).toBe(true);
+  });
+
+  it('opens play and done only for the club that got there', () => {
+    expect(isTrainingStepReachable('play', 'session', 3)).toBe(false);
+    expect(isTrainingStepReachable('done', 'session', 3)).toBe(false);
+    expect(isTrainingStepReachable('play', 'play', 3)).toBe(true);
+    expect(isTrainingStepReachable('done', 'done', 3)).toBe(true);
   });
 });

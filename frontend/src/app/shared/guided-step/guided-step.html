@@ -1,4 +1,5 @@
 <section class="guided-step" [class.is-done]="tone() === 'done'" [attr.aria-label]="title()">
+  <ng-content select="[stepper]" />
   <span class="step">{{ step() }}</span>
   <h2 class="title">{{ title() }}</h2>
   <p class="say">{{ say() }}</p>

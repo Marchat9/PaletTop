@@ -12,6 +12,21 @@
   }
 }
 
+// « C'est moi » and « Je ne joue pas »: side by side, one under the other on a phone.
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  @media (width >= 40rem) {
+    flex-direction: row;
+
+    app-button {
+      flex: 1 1 0;
+    }
+  }
+}
+
 // Same chip as the members card, here to be picked.
 .members {
   display: flex;
@@ -59,15 +74,30 @@
   }
 }
 
-.footer-row {
+.done-note {
+  color: var(--color-on-surface-variant);
+  font-size: 0.8rem;
+}
+
+// Steps and « Masquer le guide »: on one line on a wide screen, the button above the steps on a
+// phone. Hiding the guide is possible at any step.
+.guide-top {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  flex-direction: column-reverse;
+  align-items: flex-end;
   gap: 0.75rem;
 
-  small {
-    color: var(--color-on-surface-variant);
-    font-size: 0.8rem;
+  app-stepper {
+    align-self: flex-start;
+  }
+
+  @media (width >= 40rem) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+
+    app-stepper {
+      align-self: auto;
+    }
   }
 }

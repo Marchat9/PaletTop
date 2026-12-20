@@ -137,7 +137,7 @@ describe('JoinTrainingPopup', () => {
     );
   });
 
-  it('closes with the normalised club code and the player code once the club view loads', () => {
+  it('closes with the normalised club code and the player code once the club view loads', async () => {
     const { fixture, store, dialogRef } = setup();
     fixture.componentInstance.onClubCodeChange(' palet-lyon ');
     fixture.componentInstance.onCodeChange('6195');
@@ -148,6 +148,7 @@ describe('JoinTrainingPopup', () => {
     } as TrainingClubViewDto);
     store.refreshState();
     fixture.detectChanges();
+    await Promise.resolve();
 
     expect(dialogRef.close).toHaveBeenCalledWith({ clubCode: 'PALET-LYON', memberCode: '6195' });
   });
@@ -169,7 +170,7 @@ describe('JoinTrainingPopup', () => {
     expect(fixture.nativeElement.querySelector('.error-container')).toBeNull();
   });
 
-  it('closes after a failed attempt followed by a successful retry', () => {
+  it('closes after a failed attempt followed by a successful retry', async () => {
     const { fixture, store, dialogRef } = setup();
     fixture.componentInstance.onClubCodeChange('palet-lyon');
     fixture.componentInstance.onCodeChange('6195');
@@ -186,6 +187,7 @@ describe('JoinTrainingPopup', () => {
     } as TrainingClubViewDto);
     store.refreshState();
     fixture.detectChanges();
+    await Promise.resolve();
 
     expect(dialogRef.close).toHaveBeenCalledWith({ clubCode: 'PALET-LYON', memberCode: '6195' });
   });
@@ -271,7 +273,7 @@ describe('JoinTrainingPopup', () => {
       );
     });
 
-    it('closes with the two codes once the server knows the participant', () => {
+    it('closes with the two codes once the server knows the participant', async () => {
       const { fixture, store, dialogRef } = openGuestTab();
       fixture.componentInstance.onSessionCodeChange('123456');
       fixture.componentInstance.onGuestCodeChange('2260');
@@ -286,6 +288,7 @@ describe('JoinTrainingPopup', () => {
       });
       store.refreshState();
       fixture.detectChanges();
+      await Promise.resolve();
 
       expect(dialogRef.close).toHaveBeenCalledWith({
         sessionCode: '123456',

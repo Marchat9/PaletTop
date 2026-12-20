@@ -90,28 +90,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
-
-    // Border and background only: a shadow outside the chip would be clipped by the card.
-    &.is-attention .member-chip {
-      animation: chip-blink 0.8s ease-in-out 3;
-
-      @media (prefers-reduced-motion: reduce) {
-        animation: none;
-        border-color: var(--color-primary);
-      }
-    }
-  }
-
-  @keyframes chip-blink {
-    0%,
-    100% {
-      background: var(--color-hover-surface-soft);
-    }
-
-    50% {
-      border-color: var(--color-primary);
-      background: color-mix(in srgb, var(--color-primary) 30%, transparent);
-    }
   }
 
   .member-chip {
