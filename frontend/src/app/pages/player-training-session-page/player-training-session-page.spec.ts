@@ -80,7 +80,7 @@ function buildSession(): TrainingSessionPublicDto {
     avoidSameOpponentConsecutive: true,
     pointsPerGame: 13,
     createdAt: new Date().toISOString(),
-    participants: [],
+    participants: [{ id: 'p1', name: 'Jean Dubois', status: 'PRESENT' }],
     teams: [],
   };
 }
@@ -909,6 +909,18 @@ describe('PlayerTrainingSessionPage', () => {
     expect(fixture.componentInstance.matchTitle()).toBeNull();
     expect(fixture.nativeElement.querySelector('.match-card-empty')?.textContent).toContain(
       'terminée',
+    );
+  });
+
+  // Taken off the list by the admin (never played: the row is deleted): same message, not a rest.
+  it('informe le joueur retiré de la liste', () => {
+    const removed = { participant: ME, roundNumber: 3, sitOut: true, match: null };
+    const { fixture } = setup(removed, { ...buildSession(), participants: [] });
+
+    expect(fixture.componentInstance.hasLeft()).toBe(true);
+    expect(fixture.componentInstance.matchTitle()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.match-card-empty')?.textContent).toContain(
+      'parti',
     );
   });
 

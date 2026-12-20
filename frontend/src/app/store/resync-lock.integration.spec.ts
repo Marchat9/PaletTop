@@ -140,7 +140,7 @@ function sideAnswer(url: string): object {
       avoidSameOpponentConsecutive: true,
       pointsPerGame: 13,
       createdAt: '2026-01-01T10:00:00.000Z',
-      participants: [],
+      participants: [{ id: 'p1', name: 'Jean Dubois', status: 'PRESENT' }],
       teams: [],
     };
   }
