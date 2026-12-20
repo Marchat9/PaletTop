@@ -28,7 +28,7 @@ describe('buildTournamentRoundConfirmation', () => {
       title: 'Lancer le round suivant ?',
       icon: 'skip_next',
       message:
-        "Le round 4 va être tiré au sort, puis affiché sur les téléphones des équipes et sur l'écran spectateur. Il ne pourra pas être annulé.",
+        "Le round 4 va être tiré au sort, puis affiché sur les téléphones des équipes et sur l'écran spectateur. Vous pourrez l'annuler tant qu'aucun autre round n'est lancé.",
       confirmLabel: 'Lancer',
       dontAskAgainLabel: 'Ne plus demander pour ce tournoi',
     });
@@ -81,7 +81,7 @@ describe('buildTrainingRoundConfirmation', () => {
       title: 'Générer un nouveau round ?',
       icon: 'shuffle',
       message:
-        'De nouvelles équipes et de nouveaux matchs vont être tirés au sort parmi les joueurs présents. Il ne pourra pas être annulé.',
+        "De nouvelles équipes et de nouveaux matchs vont être tirés au sort parmi les joueurs présents. Vous pourrez l'annuler tant qu'aucun autre round n'est lancé.",
       notice: 'Avez-vous bien enregistré les arrivées et les départs des joueurs ?',
       confirmLabel: 'Générer',
       dontAskAgainLabel: 'Ne plus demander pour cette séance',
