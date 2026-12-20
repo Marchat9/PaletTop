@@ -267,7 +267,7 @@ describe('SpectatorTrainingPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelector('.header-description')?.textContent?.trim()).toBe(
-      "Cumul de toutes les séances du club jusqu'à celle-ci.",
+      'Cumul des séances de la saison actuelle (séances décochées exclues).',
     );
     const legends = Array.from(element.querySelectorAll('.legend')).map((legend) =>
       legend.textContent?.trim(),
