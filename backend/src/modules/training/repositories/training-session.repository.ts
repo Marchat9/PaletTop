@@ -1,10 +1,10 @@
-import { TrainingClubRankingCache } from '../services/training-club-ranking-cache.service';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, In, LessThan, Repository, UpdateResult } from 'typeorm';
 import { TrainingSession } from 'src/entities/training-session.entity';
 import { MatchStatus } from 'src/enum/status.enum';
 import { TrainingSessionClosedBy, TrainingSessionStatus } from 'src/enum/training.enum';
+import { Brackets, In, LessThan, Repository, UpdateResult } from 'typeorm';
+import { TrainingClubRankingCache } from '../services/training-club-ranking-cache.service';
 import { APP_TIME_ZONE } from '../utils/paris-date.utils';
 
 const FIXED_TEAM_JOIN_CONDITION = 'team.round_id IS NULL';

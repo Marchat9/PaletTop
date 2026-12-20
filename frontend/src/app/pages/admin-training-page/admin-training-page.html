@@ -9,16 +9,18 @@
     (showGuide)="showGuide()"
   />
 
-  @if (guideStep(); as step) {
+  @if (shownStep(); as step) {
     @if (!guideHidden()) {
       <app-training-next-step
         [step]="step"
+        [currentStep]="guideStep()"
+        [adminMemberId]="training()?.adminMemberId ?? null"
+        (selectStep)="showGuideStep($event)"
         [members]="training()?.members ?? []"
         [openSessionLabel]="openSessionLabel()"
         (goToRoster)="goToRoster()"
         (setAdminMember)="setAdminMember($event)"
         (skipAdminStep)="skipAdminStep()"
-        (editAdmin)="goToMembers()"
         (createSession)="createSession()"
         (openSession)="resumeOpenSession()"
         (closeSession)="closeOpenSession()"
@@ -53,7 +55,6 @@
     [adminMemberId]="training()?.adminMemberId ?? null"
     [addLoading]="addMemberLoading()"
     [attention]="rosterFieldAttention()"
-    [membersAttention]="membersAttention()"
     (addMember)="addMember($event)"
     (memberSelected)="openMember($event)"
   />

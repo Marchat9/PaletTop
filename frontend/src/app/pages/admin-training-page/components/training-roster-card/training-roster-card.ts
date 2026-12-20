@@ -22,7 +22,6 @@ export class TrainingRosterCard {
   /** The guide just sent the admin here: the add field blinks to show where to type. */
   public readonly attention = input<boolean>(false);
   /** The guide sent the admin to the list to pick who they are: the chips blink. */
-  public readonly membersAttention = input<boolean>(false);
 
   public readonly addMember = output<string>();
   public readonly memberSelected = output<TrainingMemberDto>();

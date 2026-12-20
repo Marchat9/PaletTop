@@ -26,6 +26,8 @@ export interface SeenTrainingBadgesEntry {
 /** What the admin of a training group chose about the « Prochaine étape » card, on this device. */
 export interface TrainingGuidePreference {
   trainingCode: string;
+  /** Tells a club from an older one that had the same code. */
+  trainingId: string;
   /** « Masquer le guide »: the card is gone until « Afficher le guide » in the header menu. */
   hidden: boolean;
   /** « Je ne joue pas, passer »: the step about who the admin is no longer comes up. */

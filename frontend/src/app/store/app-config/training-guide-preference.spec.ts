@@ -7,34 +7,66 @@ import {
 
 describe('trainingGuidePreferenceOf', () => {
   it('shows the guide of a club it never saw', () => {
-    expect(trainingGuidePreferenceOf([], 'ABC')).toEqual({
+    expect(trainingGuidePreferenceOf([], 'ABC', 'id-1')).toEqual({
       trainingCode: 'ABC',
+      trainingId: 'id-1',
       hidden: false,
       adminStepSkipped: false,
     });
   });
 
   it('returns what is stored for the club', () => {
-    const stored = { trainingCode: 'ABC', hidden: true, adminStepSkipped: false };
+    const stored = {
+      trainingCode: 'ABC',
+      trainingId: 'id-1',
+      hidden: true,
+      adminStepSkipped: false,
+    };
 
-    expect(trainingGuidePreferenceOf([stored], 'ABC')).toBe(stored);
+    expect(trainingGuidePreferenceOf([stored], 'ABC', 'id-1')).toBe(stored);
+  });
+});
+
+describe('a code that came back for another club', () => {
+  const old = { trainingCode: 'ABC', trainingId: 'old', hidden: true, adminStepSkipped: true };
+
+  it('does not inherit what the deleted club chose', () => {
+    expect(trainingGuidePreferenceOf([old], 'ABC', 'new')).toEqual({
+      trainingCode: 'ABC',
+      trainingId: 'new',
+      hidden: false,
+      adminStepSkipped: false,
+    });
+  });
+
+  it('replaces the old choices when the new club changes one', () => {
+    expect(withTrainingGuidePreference([old], 'ABC', 'new', { hidden: true })).toEqual([
+      { trainingCode: 'ABC', trainingId: 'new', hidden: true, adminStepSkipped: false },
+    ]);
   });
 });
 
 describe('withTrainingGuidePreference', () => {
   it('adds the club with the change on top of the defaults', () => {
-    expect(withTrainingGuidePreference([], 'ABC', { hidden: true })).toEqual([
-      { trainingCode: 'ABC', hidden: true, adminStepSkipped: false },
+    expect(withTrainingGuidePreference([], 'ABC', 'id-1', { hidden: true })).toEqual([
+      { trainingCode: 'ABC', trainingId: 'id-1', hidden: true, adminStepSkipped: false },
     ]);
   });
 
   it('changes one club and leaves the others alone', () => {
-    const other = { trainingCode: 'XYZ', hidden: true, adminStepSkipped: true };
-    const mine = { trainingCode: 'ABC', hidden: false, adminStepSkipped: false };
+    const other = { trainingCode: 'XYZ', trainingId: 'id-2', hidden: true, adminStepSkipped: true };
+    const mine = {
+      trainingCode: 'ABC',
+      trainingId: 'id-1',
+      hidden: false,
+      adminStepSkipped: false,
+    };
 
-    expect(withTrainingGuidePreference([other, mine], 'ABC', { adminStepSkipped: true })).toEqual([
+    expect(
+      withTrainingGuidePreference([other, mine], 'ABC', 'id-1', { adminStepSkipped: true }),
+    ).toEqual([
       other,
-      { trainingCode: 'ABC', hidden: false, adminStepSkipped: true },
+      { trainingCode: 'ABC', trainingId: 'id-1', hidden: false, adminStepSkipped: true },
     ]);
   });
 });
@@ -45,7 +77,12 @@ describe('selectTrainingGuidePreferences', () => {
   });
 
   it('keeps the well-formed entries only', () => {
-    const entry = { trainingCode: 'ABC', hidden: true, adminStepSkipped: false };
+    const entry = {
+      trainingCode: 'ABC',
+      trainingId: 'id-1',
+      hidden: true,
+      adminStepSkipped: false,
+    };
 
     expect(
       selectTrainingGuidePreferences.projector({

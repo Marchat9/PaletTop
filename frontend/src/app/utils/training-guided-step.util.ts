@@ -34,3 +34,33 @@ export function trainingGuidedStep(input: TrainingGuidedStepInput): TrainingGuid
   }
   return 'session';
 }
+
+/** The steps in the order of the guide. */
+export const TRAINING_GUIDED_STEPS: readonly TrainingGuidedStep[] = [
+  'members',
+  'me',
+  'session',
+  'play',
+  'done',
+];
+
+/**
+ * The steps the admin may go to. Nothing is hidden: the others are only greyed. Members come
+ * first, always; who the admin is and the session need a member to work with; « play » and
+ * done exist only once the club got there.
+ */
+export function isTrainingStepReachable(
+  step: TrainingGuidedStep,
+  current: TrainingGuidedStep,
+  memberCount: number,
+): boolean {
+  switch (step) {
+    case 'members':
+      return true;
+    case 'me':
+    case 'session':
+      return memberCount > 0 || step === current;
+    default:
+      return step === current;
+  }
+}

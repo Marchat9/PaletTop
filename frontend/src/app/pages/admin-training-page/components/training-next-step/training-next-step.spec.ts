@@ -35,14 +35,74 @@ const has = (host: HTMLElement, label: string) => !!find(host, label);
 const click = (host: HTMLElement, label: string) =>
   find(host, label)?.element.querySelector<HTMLElement>('.button')?.click();
 
+const clickStep = (host: HTMLElement, label: string) =>
+  Array.from(host.querySelectorAll<HTMLElement>('.dot'))
+    .find((dot) => dot.getAttribute('aria-label')?.endsWith(label))
+    ?.click();
+
 describe('TrainingNextStep', () => {
+  describe('navigation', () => {
+    it('goes back to any set-up step, whatever the step on screen', () => {
+      const { fixture, host } = setup('session', { currentStep: 'session' });
+      const selected = vi.fn();
+      fixture.componentInstance.selectStep.subscribe(selected);
+
+      clickStep(host, 'Membres');
+      clickStep(host, 'Vous');
+
+      expect(selected.mock.calls).toEqual([['members'], ['me']]);
+    });
+
+    it('shows every step, and greys the ones the club cannot reach yet', () => {
+      const dots = (step: TrainingGuidedStep, members = MEMBERS) =>
+        Array.from(
+          setup(step, { currentStep: step, members }).host.querySelectorAll<HTMLButtonElement>(
+            '.dot',
+          ),
+        ).map((dot) => dot.disabled);
+
+      expect(dots('members', [])).toEqual([false, true, true, true, true]);
+      expect(dots('session')).toEqual([false, false, false, true, true]);
+      expect(dots('play')).toEqual([false, false, false, false, true]);
+    });
+
+    it('moves from the members to the question about the admin, not past it', () => {
+      const { fixture, host } = setup('members', { currentStep: 'me' });
+      const selected = vi.fn();
+      fixture.componentInstance.selectStep.subscribe(selected);
+
+      click(host, 'Continuer');
+
+      expect(selected).toHaveBeenCalledWith('me');
+    });
+
+    it('lets the admin hide the guide from any step', () => {
+      for (const step of ['members', 'me', 'session', 'play'] as const) {
+        const { fixture, host } = setup(step, { currentStep: step });
+        const hidden = vi.fn();
+        fixture.componentInstance.hideGuide.subscribe(hidden);
+
+        click(host, 'Masquer le guide');
+
+        expect(hidden).toHaveBeenCalledTimes(1);
+      }
+    });
+
+    it('shows the admin already chosen when going back to the step about them', () => {
+      const { host } = setup('me', { currentStep: 'session', adminMemberId: 'M2' });
+
+      expect(find(host, "C'est moi : Bruno")?.disabled).toBe(false);
+    });
+  });
+
   describe('members', () => {
     it('asks to add members, with nothing else to do yet', () => {
       const { host } = setup('members', { members: [] });
 
       expect(host.textContent).toContain('Étape 1 sur 5 — Membres');
       expect(host.textContent).toContain('Ajoutez les membres de votre club');
-      expect(buttons(host)).toHaveLength(1);
+      // Only the card's own action: the step navigation comes on top of it.
+      expect(host.querySelectorAll('section app-button')).toHaveLength(1);
       expect(has(host, 'Ajouter des membres')).toBe(true);
     });
 
@@ -84,7 +144,7 @@ describe('TrainingNextStep', () => {
       fixture.componentInstance.skipAdminStep.subscribe(skipped);
       fixture.componentInstance.goToRoster.subscribe(wanted);
 
-      click(host, 'Je ne joue pas, passer');
+      click(host, 'Je ne joue pas');
       click(host, 'Ajouter un autre membre');
 
       expect(skipped).toHaveBeenCalledTimes(1);
@@ -103,12 +163,12 @@ describe('TrainingNextStep', () => {
 
     it('offers to change the admin and to add members', () => {
       const { fixture, host } = setup('session');
-      const edit = vi.fn();
-      fixture.componentInstance.editAdmin.subscribe(edit);
+      const selected = vi.fn();
+      fixture.componentInstance.selectStep.subscribe(selected);
 
       click(host, "Modifier l'admin");
 
-      expect(edit).toHaveBeenCalledTimes(1);
+      expect(selected).toHaveBeenCalledWith('me');
       expect(has(host, 'Ajouter des membres')).toBe(true);
     });
   });
