@@ -7,12 +7,7 @@
       [why]="membersWhy()"
       [hasOthers]="false"
     >
-      <app-stepper
-        stepper
-        label="Étapes du guide"
-        [items]="steps()"
-        (itemSelected)="goToStep($event)"
-      />
+      <ng-container ngProjectAs="[stepper]" [ngTemplateOutlet]="guideTop" />
       <div main class="main-action">
         <app-button
           title="Ajouter des membres"
@@ -40,12 +35,7 @@
       say="Si vous jouez aussi, l'appli vous propose « Jouer mes matchs » dans vos séances : vous gérez la séance et vous jouez depuis le même écran. Pensez à vous inscrire à chaque séance, comme les autres joueurs."
       [why]="meWhy()"
     >
-      <app-stepper
-        stepper
-        label="Étapes du guide"
-        [items]="steps()"
-        (itemSelected)="goToStep($event)"
-      />
+      <ng-container ngProjectAs="[stepper]" [ngTemplateOutlet]="guideTop" />
       <div main class="main-action">
         <div class="members" role="radiogroup" aria-label="Qui êtes-vous ?">
           @for (member of members(); track member.id) {
@@ -53,8 +43,8 @@
               type="button"
               class="member-chip"
               role="radio"
-              [class.is-picked]="member.id === pickedMemberId()"
-              [attr.aria-checked]="member.id === pickedMemberId()"
+              [class.is-picked]="member.id === pickedMember()?.id"
+              [attr.aria-checked]="member.id === pickedMember()?.id"
               (click)="pick(member.id)"
             >
               <app-icon name="person" iconClass="member-icon" [ariaHidden]="true" />
@@ -96,12 +86,7 @@
       title="Créez votre première séance"
       say="Une séance, c'est un entraînement : vous inscrivez les joueurs présents, puis vous lancez les rounds et saisissez les scores."
     >
-      <app-stepper
-        stepper
-        label="Étapes du guide"
-        [items]="steps()"
-        (itemSelected)="goToStep($event)"
-      />
+      <ng-container ngProjectAs="[stepper]" [ngTemplateOutlet]="guideTop" />
       <div main class="main-action">
         <app-inline-notice>
           Des joueurs invités, qui ne sont pas membres du club, pourront aussi être ajoutés
@@ -140,12 +125,7 @@
         'Reprenez-la pour saisir les scores ; quand tout est joué, terminez-la pour figer le classement.'
       "
     >
-      <app-stepper
-        stepper
-        label="Étapes du guide"
-        [items]="steps()"
-        (itemSelected)="goToStep($event)"
-      />
+      <ng-container ngProjectAs="[stepper]" [ngTemplateOutlet]="guideTop" />
       <div main class="main-action">
         <app-button
           title="Reprendre la séance"
@@ -171,12 +151,7 @@
       say="Les séances terminées alimentent le classement du club. Vous créez les suivantes depuis la liste ci-dessous, quand vous voulez."
       tone="done"
     >
-      <app-stepper
-        stepper
-        label="Étapes du guide"
-        [items]="steps()"
-        (itemSelected)="goToStep($event)"
-      />
+      <ng-container ngProjectAs="[stepper]" [ngTemplateOutlet]="guideTop" />
       <div main class="main-action">
         <app-button
           title="Voir le classement du club"
@@ -214,8 +189,9 @@
   }
 }
 
-@if (step()) {
-  <div class="guide-footer">
+<ng-template #guideTop>
+  <div class="guide-top">
+    <app-stepper label="Étapes du guide" [items]="steps()" (itemSelected)="goToStep($event)" />
     <app-button
       title="Masquer le guide"
       icon="visibility_off"
@@ -223,4 +199,4 @@
       (clicked)="hideGuide.emit()"
     />
   </div>
-}
+</ng-template>

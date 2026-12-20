@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { Nullable } from 'src/app/models/nullable.model';
 import { Button } from 'src/app/shared/button/button';
@@ -27,7 +28,7 @@ const STEP_LABELS: Record<TrainingGuidedStep, string> = {
  */
 @Component({
   selector: 'app-training-next-step',
-  imports: [Stepper, Button, Icon, InlineNotice, GuidedStep],
+  imports: [NgTemplateOutlet, Stepper, Button, Icon, InlineNotice, GuidedStep],
   templateUrl: './training-next-step.html',
   styleUrl: './training-next-step.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

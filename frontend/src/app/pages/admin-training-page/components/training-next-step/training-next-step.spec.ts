@@ -92,6 +92,9 @@ describe('TrainingNextStep', () => {
       const { host } = setup('me', { currentStep: 'session', adminMemberId: 'M2' });
 
       expect(find(host, "C'est moi : Bruno")?.disabled).toBe(false);
+      const chips = Array.from(host.querySelectorAll<HTMLElement>('.member-chip'));
+      expect(chips.map((chip) => chip.getAttribute('aria-checked'))).toEqual(['false', 'true']);
+      expect(chips[1].classList).toContain('is-picked');
     });
   });
 
@@ -101,8 +104,8 @@ describe('TrainingNextStep', () => {
 
       expect(host.textContent).toContain('Étape 1 sur 5 — Membres');
       expect(host.textContent).toContain('Ajoutez les membres de votre club');
-      // Only the card's own action: the step navigation comes on top of it.
-      expect(host.querySelectorAll('section app-button')).toHaveLength(1);
+      // The card's own action, and « Masquer le guide » next to the steps.
+      expect(host.querySelectorAll('section app-button')).toHaveLength(2);
       expect(has(host, 'Ajouter des membres')).toBe(true);
     });
 
