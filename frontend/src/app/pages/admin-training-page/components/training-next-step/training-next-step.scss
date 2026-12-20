@@ -79,25 +79,15 @@
   font-size: 0.8rem;
 }
 
-// Steps and « Masquer le guide »: on one line on a wide screen, the button above the steps on a
-// phone. Hiding the guide is possible at any step.
+// Steps and « Masquer le guide »: on one line when there is room; when there is not, the button
+// wraps above the steps (wrap-reverse), still on the right. Hiding the guide is possible at any step.
 .guide-top {
   display: flex;
-  flex-direction: column-reverse;
-  align-items: flex-end;
+  flex-wrap: wrap-reverse;
+  align-items: center;
   gap: 0.75rem;
 
-  app-stepper {
-    align-self: flex-start;
-  }
-
-  @media (width >= 40rem) {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-
-    app-stepper {
-      align-self: auto;
-    }
+  app-button {
+    margin-left: auto;
   }
 }
