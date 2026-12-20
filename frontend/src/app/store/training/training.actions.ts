@@ -70,6 +70,8 @@ export const loadMoreTrainingClubSessionsFailure = createAction(
 );
 // The saved club and member codes were refused by the server: they must no longer be offered.
 export const forgetTrainingClubAccess = createAction('[Training] Forget Training Club Access');
+// The saved session and guest codes were refused by the server: they must no longer be offered.
+export const forgetTrainingGuestAccess = createAction('[Training] Forget Training Guest Access');
 // -------------------------------------------------------
 
 // ----------- Load Training Participant History -----------

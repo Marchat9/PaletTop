@@ -181,6 +181,8 @@ interface ClubViewState {
   owner?: TrainingClubViewOwner | null;
   /** Extra route params: an old link would still carry a participant code. */
   extraParams?: Record<string, string>;
+  /** A guest's link: the codes of the session only, no club. */
+  guest?: boolean;
 }
 
 function setup(
@@ -193,12 +195,16 @@ function setup(
 ) {
   const activatedRoute = {
     paramMap: of(
-      convertToParamMap({
-        clubCode: 'PALET-LYON',
-        memberCode: '6195',
-        sessionCode: '1234',
-        ...clubView.extraParams,
-      }),
+      convertToParamMap(
+        clubView.guest
+          ? { sessionCode: '1234', participantCode: '2260' }
+          : {
+              clubCode: 'PALET-LYON',
+              memberCode: '6195',
+              sessionCode: '1234',
+              ...clubView.extraParams,
+            },
+      ),
     ),
     queryParamMap: of(convertToParamMap(queryParams)),
   } as unknown as ActivatedRoute;
@@ -441,6 +447,52 @@ describe('liveStatsCheckpoint', () => {
 });
 
 describe('PlayerTrainingSessionPage', () => {
+  describe('accès invité', () => {
+    const guestSetup = () =>
+      setup(undefined, undefined, undefined, undefined, undefined, { guest: true });
+
+    it('joue avec le code de l’URL, sans charger de vue club', () => {
+      const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+      const { fixture } = guestSetup();
+
+      expect(fixture.componentInstance.participantCode()).toBe('2260');
+      expect(countOf(dispatchSpy, loadTrainingClubView.type)).toBe(0);
+      expect(dispatchSpy).toHaveBeenCalledWith(
+        loadTrainingParticipantCurrentMatch({ sessionCode: '1234', participantCode: '2260' }),
+      );
+      dispatchSpy.mockRestore();
+    });
+
+    it('ne charge ni ne montre le classement du club', () => {
+      const dispatchSpy = vi.spyOn(MockStore.prototype, 'dispatch');
+      const { fixture } = guestSetup();
+
+      expect(countOf(dispatchSpy, loadTrainingClubLeaderboard.type)).toBe(0);
+      expect(fixture.componentInstance.statTiles().map((tile) => tile.key)).toEqual([
+        'wins',
+        'points',
+        'session-rank',
+      ]);
+      dispatchSpy.mockRestore();
+    });
+
+    it('propose de quitter la séance plutôt que de revenir au club', () => {
+      const { fixture } = guestSetup();
+      const element = fixture.nativeElement as HTMLElement;
+
+      expect(element.querySelector('app-back-link')?.textContent).toContain('Quitter la séance');
+      expect(element.querySelector('app-player-season-card')).toBeNull();
+    });
+
+    it('traite un membre arrivé avec son code de séance comme un invité', () => {
+      // The player of the default match is a club member (ME).
+      const { fixture } = guestSetup();
+
+      expect(fixture.componentInstance.me()?.memberId).toBe('mb1');
+      expect(fixture.componentInstance.seasonStats()).toBeNull();
+    });
+  });
+
   describe('accès depuis la vue club', () => {
     const NOT_REGISTERED =
       "Vous n'êtes pas inscrit à cette séance. Demandez à l'organisateur de vous inscrire.";

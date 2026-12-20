@@ -1,6 +1,8 @@
 <section class="player-training-page">
   @if (canBackToAdmin()) {
     <app-back-link label="Retour à l'administration" (clicked)="backToAdmin()" />
+  } @else if (isGuestAccess()) {
+    <app-back-link label="Quitter la séance" (clicked)="goHome()" />
   } @else {
     <app-back-link label="Retour au club" (clicked)="backToClub()" />
   }

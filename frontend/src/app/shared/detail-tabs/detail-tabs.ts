@@ -23,6 +23,10 @@ interface DetailTabView extends DetailTab {
 export class DetailTabsComponent {
   public readonly tabs = input.required<DetailTab[]>();
   public readonly activeTab = input.required<string>();
+  /** On a small screen the tabs share the whole width instead of keeping their own. */
+  public readonly fillOnSmall = input<boolean>(false);
+  /** The tabs that are not open are shown in a softer colour. */
+  public readonly muteInactive = input<boolean>(false);
 
   public readonly tabChange = output<string>();
 

@@ -8,7 +8,8 @@
       </span>
     </div>
     <span class="header-description">
-      Chaque joueur se connecte avec le code à quatre chiffres affiché sur sa ligne.
+      Les membres se connectent avec leur code club. Un invité se connecte avec le code de la séance
+      et le code affiché sur sa ligne.
     </span>
   </div>
 
@@ -30,7 +31,7 @@
               {{ participant.memberId ? 'Membre' : 'Invité' }}
             </span>
             <span class="participant-code">
-              Code participant :
+              {{ participant.memberId ? 'Code club :' : 'Code invité :' }}
               <span class="code">{{ participant.code }}</span>
             </span>
           </div>

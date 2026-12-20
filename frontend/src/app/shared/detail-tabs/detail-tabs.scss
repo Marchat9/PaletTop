@@ -12,4 +12,27 @@
   .detail-tab {
     flex: 0 0 auto;
   }
+
+  // The tabs that are not open fade back, so that the open one stands out (a popup's mode switch).
+  &.mute-inactive .detail-tab:not(.active) app-button {
+    opacity: 0.55;
+    transition: opacity 0.15s ease;
+
+    &:hover {
+      opacity: 0.85;
+    }
+  }
+
+  // Few tabs in a narrow container (a popup on a phone): they share its whole width.
+  &.fill-on-small {
+    @media (width < 32rem) {
+      .detail-tab {
+        flex: 1 1 0;
+
+        app-button {
+          display: block;
+        }
+      }
+    }
+  }
 }

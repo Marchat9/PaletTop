@@ -146,6 +146,12 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   private readonly clubCode = signal<string | null>(null);
   private readonly memberCode = signal<string | null>(null);
   public readonly sessionCode = signal<string | null>(null);
+  /**
+   * A guest signs in to the session itself, with the code they were given there: no club view, so
+   * no club page, no season statistics and no club ranking.
+   */
+  private readonly guestParticipantCode = signal<string | null>(null);
+  public readonly isGuestAccess = computed(() => this.guestParticipantCode() !== null);
   // Training whose admin page sent the player here, if any.
   private readonly adminTrainingCode = signal<string | null>(null);
 
@@ -207,6 +213,10 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
    * code). Not before the view of this page is back: the one in memory may be another member's.
    */
   public readonly participantCode = computed(() => {
+    const guestCode = this.guestParticipantCode();
+    if (guestCode) {
+      return guestCode;
+    }
     const sessionCode = this.sessionCode();
     if (!sessionCode || this.clubViewLoading()) {
       return null;
@@ -217,6 +227,10 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
 
   /** Where the club view leaves the page: still loading, refused, or the player is not registered. */
   public readonly clubAccess = computed<PlayerClubAccess>(() => {
+    // The guest codes are checked by the participant's own requests, not by a club view.
+    if (this.isGuestAccess()) {
+      return 'registered';
+    }
     if (this.clubViewError()) {
       return 'error';
     }
@@ -240,8 +254,13 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   public readonly roundNumber = computed(() => this.currentMatchState()?.roundNumber ?? null);
   public readonly isSittingOut = computed(() => this.currentMatchState()?.sitOut ?? false);
   public readonly awaitingResync = this.store.selectSignal(selectTrainingParticipantAwaitingResync);
-  /** Club member behind the player: a guest has none, and no statistics either. */
-  private readonly memberId = computed(() => this.me()?.memberId ?? null);
+  /**
+   * Club member behind the player: a guest has none, and no statistics either. A member who signed
+   * in as a guest (with their code of the session) is treated as one: no season, no club.
+   */
+  private readonly memberId = computed(() =>
+    this.isGuestAccess() ? null : (this.me()?.memberId ?? null),
+  );
   /** « Ma saison »: only the player's own stats, never those of another member still in memory. */
   public readonly seasonStats = computed(() => {
     const stats = this.memberStats();
@@ -351,7 +370,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
     const ranking = this.myRanking();
     const total = this.rankedCount();
 
-    return [
+    const tiles: PlayerStatTile[] = [
       { key: 'wins', label: 'Victoires', value: ranking ? String(ranking.wins) : '—' },
       { key: 'points', label: 'Points', value: ranking ? String(ranking.points) : '—' },
       {
@@ -360,8 +379,14 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
         value: ranking ? `${ranking.rank}/${total}` : '—',
         clickable: true,
       },
-      { key: 'club-rank', label: 'Club', value: this.myClubRankLabel(), clickable: true },
     ];
+    // A guest is not in the club ranking.
+    return this.isGuestAccess()
+      ? tiles
+      : [
+          ...tiles,
+          { key: 'club-rank', label: 'Club', value: this.myClubRankLabel(), clickable: true },
+        ];
   });
 
   /** The end of a played session is celebrated, not a cancelled one nor a departure. */
@@ -485,6 +510,16 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
       const clubCode = params.get('clubCode');
       const memberCode = params.get('memberCode');
       const sessionCode = params.get('sessionCode');
+      const guestCode = params.get('participantCode');
+
+      // A guest: the two codes of the session are enough, no club view to load. A member's link
+      // carrying a participant code (an old one) keeps reading it from the club view.
+      if (!clubCode && sessionCode && guestCode) {
+        this.guestParticipantCode.set(guestCode);
+        this.sessionCode.set(sessionCode);
+        return;
+      }
+      this.guestParticipantCode.set(null);
 
       // Without the codes, the page has nothing to show.
       if (!clubCode || !memberCode || !sessionCode) {
@@ -689,7 +724,10 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
     this.store.dispatch(loadTrainingParticipantHistory({ sessionCode, participantCode }));
     this.store.dispatch(loadTrainingSessionPublic({ sessionCode }));
     this.store.dispatch(loadTrainingLeaderboard({ sessionCode }));
-    // For the « Club » tile: the server then sends it again at the end of each round.
-    this.store.dispatch(loadTrainingClubLeaderboard({ sessionCode }));
+    // For the « Club » tile: the server then sends it again at the end of each round. A guest has
+    // no such tile.
+    if (!this.isGuestAccess()) {
+      this.store.dispatch(loadTrainingClubLeaderboard({ sessionCode }));
+    }
   }
 }

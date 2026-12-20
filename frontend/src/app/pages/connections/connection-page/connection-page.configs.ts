@@ -1,5 +1,6 @@
 import { Store } from '@ngrx/store';
 import { map } from 'rxjs';
+import type { JoinTrainingResult } from 'src/app/modales/join-training-popup/join-training-popup';
 import { selectCurrentTournamentAdminInformations } from 'src/app/store/tournament/tournament.selectors';
 import { selectCurrentTrainingAdminInformations } from 'src/app/store/training/training.selectors';
 import { ConnectionPageConfig } from './connection-page.model';
@@ -50,15 +51,16 @@ export const ADMIN_TRAINING_CONNECTION: ConnectionPageConfig<{ trainingCode: str
   target: ({ trainingCode }) => [`/admin/training/${trainingCode}`],
 };
 
-export const PLAYER_TRAINING_CONNECTION: ConnectionPageConfig<{
-  clubCode: string;
-  memberCode: string;
-}> = {
+/** A member goes to their club page, a guest straight into the session. */
+export const PLAYER_TRAINING_CONNECTION: ConnectionPageConfig<JoinTrainingResult> = {
   popup: () =>
     import('src/app/modales/join-training-popup/join-training-popup').then(
       (m) => m.JoinTrainingPopup,
     ),
-  target: ({ clubCode, memberCode }) => ['/player/training', clubCode, memberCode],
+  target: (result) =>
+    'clubCode' in result
+      ? ['/player/training', result.clubCode, result.memberCode]
+      : ['/player/training/guest', result.sessionCode, result.participantCode],
 };
 
 export const SPECTATOR_TRAINING_CONNECTION: ConnectionPageConfig<{ sessionCode: string }> = {

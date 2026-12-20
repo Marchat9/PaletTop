@@ -83,6 +83,38 @@ function setup(participants: TrainingParticipantAdminDto[]) {
 }
 
 describe('TrainingCheckinPopup', () => {
+  it('donne à un invité le code de la séance et le sien, à un membre son seul code club', () => {
+    const { fixture, store } = setup([]);
+    const guest = {
+      id: 'p9',
+      name: 'Hugo Vasseur',
+      status: 'PRESENT',
+      code: '2260',
+    } as TrainingParticipantAdminDto;
+    store.overrideSelector(selectLastCheckedInTrainingParticipant, guest);
+    store.refreshState();
+    fixture.detectChanges();
+
+    const handoff = (fixture.nativeElement as HTMLElement).querySelector('.handoff');
+    expect(handoff?.textContent).toContain('Invité inscrit');
+    const guestCodes = Array.from(handoff?.querySelectorAll('.big-code') ?? []).map((code) =>
+      code.textContent?.trim(),
+    );
+    expect(guestCodes).toEqual(['1234', '2260']);
+
+    store.overrideSelector(selectLastCheckedInTrainingParticipant, {
+      ...guest,
+      memberId: 'm1',
+    });
+    store.refreshState();
+    fixture.detectChanges();
+
+    const memberCodes = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.handoff .big-code'),
+    ).map((code) => code.textContent?.trim());
+    expect(memberCodes).toEqual(['2260']);
+  });
+
   it('garde tout le roster affiché et marque chaque membre selon son état', () => {
     const { fixture } = setup([
       { id: 'p1', name: 'Jean Dubois', status: 'PRESENT', code: '4821', memberId: 'm1' },

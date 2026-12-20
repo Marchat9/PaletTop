@@ -66,6 +66,14 @@ describe('ConnectionPage', () => {
     expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training', 'PALET-LYON', '6195']);
   });
 
+  it('leads a guest straight into the session', async () => {
+    const { routerMock } = await setup(PLAYER_TRAINING_CONNECTION, {
+      closedValue: { sessionCode: '123456', participantCode: '2260' },
+    });
+
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/player/training/guest', '123456', '2260']);
+  });
+
   it('goes back home when the popup is cancelled', async () => {
     const { routerMock } = await setup(SPECTATOR_TRAINING_CONNECTION);
 

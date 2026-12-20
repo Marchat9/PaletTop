@@ -457,6 +457,8 @@ export interface TrainingState {
   participantInformations: Nullable<TrainingParticipantSession>;
   // Club and member codes of the last club view opened, kept for the same reason.
   clubInformations: Nullable<TrainingClubAccess>;
+  // Session and guest codes of the last guest sign-in, offered again on the next one.
+  guestInformations: Nullable<TrainingParticipantSession>;
   /** The club view of the signed-in member: its sessions and their own part in each. */
   clubView: ApiCall<Nullable<TrainingClubViewDto>>;
   /** Codes and time of the club view in memory: pages reuse it instead of asking again. */

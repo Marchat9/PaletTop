@@ -1,4 +1,9 @@
-<nav class="detail-tabs" role="tablist">
+<nav
+  class="detail-tabs"
+  role="tablist"
+  [class.fill-on-small]="fillOnSmall()"
+  [class.mute-inactive]="muteInactive()"
+>
   @for (tab of tabViews(); track tab.id) {
     <div
       class="detail-tab"
