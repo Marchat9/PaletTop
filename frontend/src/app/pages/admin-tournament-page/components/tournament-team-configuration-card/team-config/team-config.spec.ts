@@ -9,7 +9,7 @@ import { TeamImportWizard, TeamImportWizardResult } from './team-import-wizard/t
 
 function buildTournament(
   teams: TounamentTeamDto[],
-  overrides: { maxTeamCapacity?: number; competitionMode?: string } = {},
+  overrides: { maxTeamCapacity?: number; competitionMode?: string; teamDisplay?: string } = {},
 ): TournamentDto {
   return {
     id: 't1',
@@ -23,7 +23,7 @@ function buildTournament(
       rematch: false,
       matchAgainstFullSameClub: false,
       matchAgainstPartialSameClub: false,
-      teamDisplay: 'name',
+      teamDisplay: overrides.teamDisplay ?? 'name',
       competitionMode: overrides.competitionMode ?? 'standard',
       competitionConfiguration:
         overrides.competitionMode === 'championship' ? { homeClub: 'Home', awayClub: 'Away' } : {},
@@ -211,5 +211,19 @@ describe('TeamConfig', () => {
     expect(root.querySelector('.creation-column.highlighted')).not.toBeNull();
     vi.advanceTimersByTime(1600);
     expect(component.highlightCreation()).toBe(false);
+  });
+
+  it('scrolls to the first field of the form when the teams have no name field', () => {
+    const scrolled: Element[] = [];
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      value(this: Element) {
+        scrolled.push(this);
+      },
+      configurable: true,
+    });
+    const { component, root } = render(buildTournament([], { teamDisplay: 'number_players' }));
+    expect(root.querySelector('input[id$="-team-name"]')).toBeNull();
+    component.startTeamCreation();
+    expect(scrolled).toEqual([root.querySelector('.creation-column input.input-text')]);
   });
 });
