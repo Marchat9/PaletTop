@@ -223,7 +223,7 @@ describe('JoinTrainingPopup', () => {
 
       const error = fixture.nativeElement.querySelector('.error-container')?.textContent;
       expect(error).toContain(
-        'Impossible de contacter le serveur pour le moment. Réessaie dans un instant.',
+        'Impossible de contacter le serveur pour le moment. Réessayez dans un instant.',
       );
       expect(error).not.toContain('Code club ou code joueur incorrect');
     });
