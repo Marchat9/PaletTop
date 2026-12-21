@@ -207,9 +207,9 @@ export class AdminTournamentPageComponent implements OnInit {
       this.tournament()?.status === TournamentStatus.FINISHED && (this.sessions()?.length ?? 0) > 0,
   );
   public readonly isMatchesExporting = signal(false);
-  /** Drawn rounds stay correctable while the tournament runs and once it is over, not cancelled. */
+  /** Drawn rounds stay correctable while the tournament runs, the history is read-only after. */
   public readonly canEditRoundsHistory = computed(
-    () => this.tournament()?.status !== TournamentStatus.CANCELLED,
+    () => this.tournament()?.status === TournamentStatus.ACTIVE,
   );
 
   public readonly pointsPerGame = computed(() =>

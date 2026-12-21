@@ -28,7 +28,7 @@ function setup(match: Partial<TournamentMatch>, drawnRound = true) {
         {} as never,
         strategyFactory as never,
     );
-    return { service, matchRepo, isDrawnSession };
+    return { service, matchRepo, isDrawnSession, tournament };
 }
 
 const closedMatch: Partial<TournamentMatch> = {
@@ -280,5 +280,17 @@ describe('ScoreService scores of a bracket final', () => {
         await expect(service.adminUpdateScore('CODE', 'm1', 'pwd', 16, 9)).rejects.toBeInstanceOf(
             BadRequestException,
         );
+    });
+});
+
+describe('ScoreService.adminUpdateScore on a tournament that is over', () => {
+    it.each(['COMPLETED', 'CANCELLED'])('refuses any correction once %s', async (status) => {
+        const { service, matchRepo, tournament } = setup(closedMatch, true);
+        tournament.status = status;
+
+        await expect(service.adminUpdateScore('CODE', 'm1', 'pwd', 7, 13)).rejects.toThrow(
+            'Ce tournoi est terminé',
+        );
+        expect(matchRepo.update).not.toHaveBeenCalled();
     });
 });

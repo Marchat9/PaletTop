@@ -227,6 +227,15 @@ export class ScoreService {
         scoreB: number,
     ): Promise<ScoreUpdateResult> {
         const { match, tournament } = await this.findMatchWithAdminAuth(code, matchId, password);
+        // The final ranking is announced as definitive: nothing may change it any more.
+        if (
+            tournament.status === TournamentStatus.COMPLETED ||
+            tournament.status === TournamentStatus.CANCELLED
+        ) {
+            throw new BadRequestException(
+                'Ce tournoi est terminé : ses scores ne peuvent plus être corrigés.',
+            );
+        }
 
         const wasSessionClosed = match.session?.status === MatchesSessionStatus.CLOSED;
 
