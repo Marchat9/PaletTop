@@ -156,18 +156,19 @@ export class TeamConfig {
 
   /**
    * Entry point for "add a team" from elsewhere on the page: the creation sheet on mobile, the
-   * creation form (scrolled to, name field focused, briefly highlighted) on larger screens.
+   * creation form (scrolled to, first field focused, briefly highlighted) on larger screens.
    */
   public startTeamCreation(): void {
     if (this.isMobile()) {
       this.openCreationSheet();
       return;
     }
-    const nameField = this.host.nativeElement.querySelector(
-      '.creation-column input[id$="-team-name"]',
+    // The first field depends on the display mode of the teams: the name field is not always there.
+    const firstField = this.host.nativeElement.querySelector(
+      '.creation-column input.input-text',
     ) as HTMLInputElement | null;
-    nameField?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    nameField?.focus({ preventScroll: true });
+    firstField?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    firstField?.focus({ preventScroll: true });
     this.flashCreationHighlight();
   }
 
