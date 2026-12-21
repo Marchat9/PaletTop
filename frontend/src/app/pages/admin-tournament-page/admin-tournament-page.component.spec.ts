@@ -272,10 +272,12 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
   it('does not offer to correct a score in the history of a finished tournament', () => {
     const finished = setup({ status: TournamentStatus.FINISHED }).fixture.componentInstance;
     expect(finished.roundsHistoryDescription()).not.toContain('corriger');
+    expect(finished.canEditRoundsHistory()).toBe(false);
     TestBed.resetTestingModule();
 
     const ongoing = setup({ status: TournamentStatus.ACTIVE }).fixture.componentInstance;
     expect(ongoing.roundsHistoryDescription()).toContain('corriger un score');
+    expect(ongoing.canEditRoundsHistory()).toBe(true);
   });
 
   it('offers the ranking PDF only once the tournament is finished and ranked', () => {
