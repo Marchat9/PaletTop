@@ -28,7 +28,7 @@ export function championshipStartBlocker(tournament: TournamentDto | null): stri
     return null;
   }
 
-  const split = `${homeCount} équipe(s) pour ${homeClub}, ${awayCount} pour ${awayClub}`;
+  const split = `${homeCount} ${homeCount > 1 ? 'équipes' : 'équipe'} pour ${homeClub}, ${awayCount} pour ${awayClub}`;
   const others = otherCount > 0 ? ` et ${otherCount} sans club du championnat` : '';
   return `Un championnat se joue à ${CHAMPIONSHIP_TEAMS_PER_CLUB} équipes contre ${CHAMPIONSHIP_TEAMS_PER_CLUB} : ${split}${others}.`;
 }
