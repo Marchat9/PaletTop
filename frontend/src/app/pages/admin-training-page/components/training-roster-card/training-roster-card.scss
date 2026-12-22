@@ -45,6 +45,11 @@
       flex: 1 1 14rem;
     }
 
+    // Stays on the right once wrapped under the field.
+    app-button {
+      margin-left: auto;
+    }
+
     // Blinks three times when the guide sends the admin to the field.
     position: relative;
 
