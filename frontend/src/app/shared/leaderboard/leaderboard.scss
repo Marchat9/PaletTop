@@ -105,6 +105,27 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow: hidden;
+    container-type: inline-size;
+
+    // A panel sharing the screen: tighter numbers, so that the names keep their room.
+    @container (width < 40rem) {
+      .rank-table.rank-table {
+        th,
+        td {
+          padding-left: 0.3rem;
+          padding-right: 0.3rem;
+        }
+
+        th {
+          font-size: 0.68rem;
+          letter-spacing: 0.02em;
+        }
+
+        .col-stat {
+          width: 2.4rem;
+        }
+      }
+    }
 
     .rank-table {
       font-size: 1.05rem;
