@@ -183,6 +183,11 @@
   .gauge-example-sizes {
     display: flex;
     gap: 0.4rem;
+
+    // Phone: one size per line, on the whole width.
+    @media (width < 480px) {
+      flex-direction: column;
+    }
   }
 
   .gauge-example-row {

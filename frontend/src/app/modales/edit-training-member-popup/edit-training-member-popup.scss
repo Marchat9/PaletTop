@@ -124,8 +124,13 @@
       flex-direction: column-reverse;
       align-items: stretch;
 
-      .main-actions app-button {
-        flex: 1;
+      .main-actions {
+        flex-wrap: wrap-reverse;
+
+        app-button {
+          flex: 1;
+          min-width: 9rem;
+        }
       }
     }
   }
