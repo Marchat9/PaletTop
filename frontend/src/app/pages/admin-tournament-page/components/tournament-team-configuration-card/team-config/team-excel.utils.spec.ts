@@ -57,7 +57,7 @@ describe('team Excel import', () => {
       maxTeamsPerImport: 9,
     });
 
-    expect(rows[0].name).toHaveLength(50);
+    expect(rows[0].name).toHaveLength(120);
     expect(rows[0].players[0].name).toHaveLength(100);
     expect(rows[0].players[0].club).toHaveLength(150);
     expect(rows[0].errors).toEqual([]);

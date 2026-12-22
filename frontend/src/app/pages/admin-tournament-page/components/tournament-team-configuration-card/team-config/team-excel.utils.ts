@@ -21,7 +21,7 @@ export interface TeamImportLimits {
 
 const TEAM_NAME_COLUMN_INDEX = 0;
 // The longest names the API accepts: an import shortens what exceeds them instead of being refused.
-const MAX_TEAM_NAME_LENGTH = 50;
+const MAX_TEAM_NAME_LENGTH = 120;
 const MAX_PLAYER_NAME_LENGTH = 100;
 const MAX_CLUB_NAME_LENGTH = 150;
 const PLAYER_NAME_HEADER_REGEX = /^nom joueur\s*(\d+)$/i;

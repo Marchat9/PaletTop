@@ -4,7 +4,7 @@
  * frontend inputs.
  */
 export const MAX_NAME_LENGTH = 100;
-export const MAX_TEAM_NAME_LENGTH = 50;
+export const MAX_TEAM_NAME_LENGTH = 120;
 export const MAX_CLUB_LENGTH = 150;
 export const MAX_DESCRIPTION_LENGTH = 1000;
 

@@ -6,7 +6,7 @@
       icon="groups"
       [value]="teamName()"
       placeholder="Facultatif"
-      [maxLength]="50"
+      [maxLength]="120"
       [invalid]="!!nameError()"
       [describedBy]="nameError() ? nameErrorId : null"
       (valueChange)="updateTeamName($event)"
