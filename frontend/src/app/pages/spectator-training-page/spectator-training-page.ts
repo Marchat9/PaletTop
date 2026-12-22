@@ -42,6 +42,7 @@ import {
 import {
   selectCurrentTrainingSessionData,
   selectCurrentTrainingSessionError,
+  selectCurrentTrainingSessionErrorStatus,
   selectCurrentTrainingSessionIsLoading,
   selectTrainingClubLeaderboard,
   selectTrainingClubLeaderboardError,
@@ -59,6 +60,7 @@ import {
   toClubLeaderboard,
   toSessionLeaderboard,
 } from 'src/app/utils/leaderboard.util';
+import { isServerUnreachable } from 'src/app/utils/api-call.utils';
 import { onResyncRequested } from 'src/app/utils/resync-on-reconnect.util';
 import {
   orderForBoard,
@@ -121,6 +123,8 @@ export class SpectatorTrainingPage {
   private readonly sessionLoading = this.store.selectSignal(selectCurrentTrainingSessionIsLoading);
   public readonly isLoading = computed(() => !this.session() && this.sessionLoading());
   public readonly error = this.store.selectSignal(selectCurrentTrainingSessionError);
+  private readonly errorStatus = this.store.selectSignal(selectCurrentTrainingSessionErrorStatus);
+  public readonly isUnreachable = computed(() => isServerUnreachable(this.errorStatus()));
 
   private readonly rounds = this.store.selectSignal(selectTrainingRounds);
   public readonly currentRound = computed(
@@ -309,6 +313,10 @@ export class SpectatorTrainingPage {
 
   public showTab(tab: SpectatorTrainingTab): void {
     this.mobileTab.set(tab);
+  }
+
+  public retry(): void {
+    this.reload();
   }
 
   /** Wrong code: let the spectator type it again instead of leaving them on a dead end. */

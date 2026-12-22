@@ -79,3 +79,11 @@ function computeHumanTextError(statusCode: number): Nullable<string> {
       return null;
   }
 }
+
+/**
+ * Whether a failed read says nothing about the code asked for: the server could not be reached or
+ * could not answer. Only a 404 or a 400 mean that the code is wrong.
+ */
+export function isServerUnreachable(status: number | null): boolean {
+  return status !== null && status !== 404 && status !== 400;
+}

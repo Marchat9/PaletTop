@@ -10,7 +10,16 @@
     (podiumChange)="togglePodium($event)"
   />
 
-  @if (error()) {
+  @if (error() && isUnreachable() && !tournament()) {
+    <app-page-state
+      tone="error"
+      message="Impossible de contacter le serveur pour le moment."
+      description="Réessayez dans un instant."
+    >
+      <app-button title="Réessayer" icon="refresh" (clicked)="retry()" />
+      <app-button title="Retour à l'accueil" icon="home" variant="secondary" (clicked)="goHome()" />
+    </app-page-state>
+  } @else if (error() && !isUnreachable()) {
     <app-page-state
       tone="error"
       message="Tournoi introuvable."

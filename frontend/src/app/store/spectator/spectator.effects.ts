@@ -31,7 +31,12 @@ export class SpectatorEffects {
             loadSpectatorTournamentSuccess({ tournament, sessions, ranking }),
           ),
           catchError((error) =>
-            of(loadSpectatorTournamentFailure({ error: convertErrorToString(error) })),
+            of(
+              loadSpectatorTournamentFailure({
+                error: convertErrorToString(error),
+                status: error.status,
+              }),
+            ),
           ),
         ),
       ),

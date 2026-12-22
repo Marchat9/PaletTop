@@ -178,6 +178,10 @@ export const selectCurrentTrainingSessionIsLoading = createSelector(
   selectTrainingState,
   (state) => state.currentSession.isLoading,
 );
+export const selectCurrentTrainingSessionErrorStatus = createSelector(
+  selectTrainingState,
+  (state) => state.currentSessionErrorStatus,
+);
 export const selectCurrentTrainingSessionError = createSelector(
   selectTrainingState,
   (state) => state.currentSession.error,

@@ -49,7 +49,7 @@ export const loadTrainingSessionPublicSuccess = createAction(
 );
 export const loadTrainingSessionPublicFailure = createAction(
   '[Training] Load Training Session Public Failure',
-  props<{ error: string }>(),
+  props<{ error: string; status?: number }>(),
 );
 // -------------------------------------------------------
 

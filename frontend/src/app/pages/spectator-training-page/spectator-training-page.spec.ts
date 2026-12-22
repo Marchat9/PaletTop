@@ -21,6 +21,7 @@ import { TrainingRoundDto, TrainingSessionPublicDto } from 'src/app/store/traini
 import {
   selectCurrentTrainingSessionData,
   selectCurrentTrainingSessionError,
+  selectCurrentTrainingSessionErrorStatus,
   selectCurrentTrainingSessionIsLoading,
   selectTrainingClubLeaderboard,
   selectTrainingClubLeaderboardError,
@@ -68,6 +69,7 @@ function setup(
     code?: string;
     session?: TrainingSessionPublicDto | null;
     rounds?: TrainingRoundDto[];
+    errorStatus?: number;
     error?: string | null;
   } = {},
 ) {
@@ -90,6 +92,10 @@ function setup(
           { selector: selectCurrentTrainingSessionData, value: options.session ?? null },
           { selector: selectCurrentTrainingSessionIsLoading, value: false },
           { selector: selectCurrentTrainingSessionError, value: options.error ?? null },
+          {
+            selector: selectCurrentTrainingSessionErrorStatus,
+            value: options.errorStatus ?? null,
+          },
           { selector: selectTrainingRounds, value: options.rounds ?? [] },
           { selector: selectTrainingRoundsIsLoading, value: false },
           { selector: selectTrainingLeaderboard, value: [] },
@@ -335,6 +341,15 @@ describe('SpectatorTrainingPage', () => {
     const { fixture } = setup({ session: session({ code: '999999' }) });
 
     expect(fixture.componentInstance.session()).toBeNull();
+  });
+
+  it('propose de réessayer quand le serveur est injoignable, sans accuser le code', () => {
+    const { fixture } = setup({ error: 'Http failure', errorStatus: 0 });
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain('Impossible de contacter le serveur');
+    expect(element.textContent).toContain('Réessayer');
+    expect(element.textContent).not.toContain('Séance introuvable.');
   });
 
   it('propose de ressaisir le code quand la séance est introuvable', () => {

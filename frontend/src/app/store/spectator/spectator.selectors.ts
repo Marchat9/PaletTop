@@ -18,6 +18,11 @@ export const selectSpectatorTournamentError = createSelector(
   (state) => state.tournament.error,
 );
 
+export const selectSpectatorTournamentErrorStatus = createSelector(
+  selectSpectatorState,
+  (state) => state.tournamentErrorStatus,
+);
+
 export const selectSpectatorSessions = createSelector(
   selectSpectatorState,
   (state) => state.sessions,

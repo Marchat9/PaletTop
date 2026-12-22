@@ -201,6 +201,7 @@ export const initialTrainingState: TrainingState = {
   lastRequestedCode: null,
   sessions: { data: [], isLoading: false, error: null },
   currentSession: { data: null, isLoading: false, error: null },
+  currentSessionErrorStatus: null,
   previousSessionSettings: { data: null, isLoading: false, error: null },
   lastCheckedInParticipant: null,
   checkinBaseline: null,
@@ -727,14 +728,16 @@ export const trainingReducer = createReducer(
   ),
   on(loadTrainingSessionPublic, (state) => ({
     ...state,
+    currentSessionErrorStatus: null,
     currentSession: { ...state.currentSession, isLoading: true, error: null },
   })),
   on(loadTrainingSessionPublicSuccess, (state, { session }) => ({
     ...state,
     currentSession: { data: session, isLoading: false, error: null },
   })),
-  on(loadTrainingSessionPublicFailure, (state, { error }) => ({
+  on(loadTrainingSessionPublicFailure, (state, { error, status }) => ({
     ...state,
+    currentSessionErrorStatus: status ?? null,
     currentSession: { ...state.currentSession, isLoading: false, error },
   })),
 
