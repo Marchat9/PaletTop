@@ -34,6 +34,10 @@
     background: transparent;
     box-shadow: none;
     outline: none;
+    // A popup taller than the screen scrolls, so that its buttons stay reachable.
+    max-height: calc(100dvh - 2rem);
+    overflow-y: auto;
+    border-radius: 0.8rem;
   }
 
   .cdk-dialog-container:focus,
