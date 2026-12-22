@@ -3,8 +3,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
+    width: min(2rem, 11vw);
+    height: min(2rem, 11vw);
     border: 0;
     border-radius: 999px;
     background: var(--color-surface-container-high);
