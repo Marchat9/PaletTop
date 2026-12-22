@@ -142,6 +142,7 @@
         <div class="match-card__action">
           <app-button
             title="Démarrer le match"
+            [titleCanWrap]="true"
             icon="play_arrow"
             [loading]="startLoading()"
             (clicked)="startMatch.emit()"

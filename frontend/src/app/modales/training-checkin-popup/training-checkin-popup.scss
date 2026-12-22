@@ -163,6 +163,11 @@
       app-input-text {
         flex: 1 1 14rem;
       }
+
+      // Stays on the right once wrapped under the field.
+      app-button {
+        margin-left: auto;
+      }
     }
   }
 
@@ -249,6 +254,7 @@
 
   .actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
 
     @media (width < 600px) {

@@ -134,7 +134,8 @@
 
   .gauge-stepper {
     display: flex;
-    flex: 1 1 14rem;
+    flex: 1 1 min(14rem, 100%);
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.6rem;
@@ -182,6 +183,11 @@
   .gauge-example-sizes {
     display: flex;
     gap: 0.4rem;
+
+    // Phone: one size per line, on the whole width.
+    @media (width < 480px) {
+      flex-direction: column;
+    }
   }
 
   .gauge-example-row {
@@ -194,6 +200,15 @@
     background: var(--color-surface-container-high);
     font-size: 0.88rem;
     color: var(--color-on-surface);
+
+    // Phone: the byes go under the range instead of squeezing it to one word a line.
+    @media (width < 480px) {
+      grid-template-columns: auto minmax(0, 1fr);
+
+      > :last-child {
+        grid-column: 2;
+      }
+    }
 
     .muted {
       font-size: 0.82rem;

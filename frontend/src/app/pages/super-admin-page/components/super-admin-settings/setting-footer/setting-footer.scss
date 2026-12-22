@@ -11,10 +11,18 @@
     margin: 0;
     font-size: 0.8rem;
     color: var(--color-on-surface-variant);
+    // An environment variable name is one long word.
+    overflow-wrap: anywhere;
   }
 
   .setting-actions {
     display: flex;
     gap: 0.5rem;
+
+    // Phone: one button per line, on the whole width.
+    @media (width < 480px) {
+      flex-direction: column;
+      width: 100%;
+    }
   }
 }

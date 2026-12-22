@@ -12,7 +12,7 @@
 
   @media (width < 1024px) {
     gap: 0.75rem;
-    padding: 1rem;
+    padding: 1rem min(1rem, 5vw);
   }
 
   // The brand gives way first: it is the one that shrinks when the bar is tight, never the
@@ -47,7 +47,7 @@
     text-overflow: ellipsis;
 
     @media (width < 1024px) {
-      font-size: 1.05rem;
+      font-size: min(1.05rem, 5.5vw);
     }
 
     @media (width < 320px) {
@@ -138,8 +138,8 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
+    width: min(2rem, 11vw);
+    height: min(2rem, 11vw);
     border: 0;
     border-radius: 999px;
     background: var(--color-surface-container-high);

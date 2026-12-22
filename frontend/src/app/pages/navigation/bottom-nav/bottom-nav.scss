@@ -27,8 +27,8 @@
     flex-direction: column;
     align-items: center;
     gap: 0.2rem;
-    min-width: 3.75rem;
-    padding: 0.3rem 0.55rem;
+    min-width: 0;
+    padding: 0.3rem min(0.55rem, 2.8vw);
     border-radius: 0.65rem;
     color: var(--color-on-surface);
     opacity: 0.75;
@@ -45,7 +45,10 @@
 
   .label {
     font-family: var(--font-label);
-    font-size: 0.62rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: min(0.62rem, 3.1vw);
     text-transform: uppercase;
     letter-spacing: 0.12em;
     text-align: center;

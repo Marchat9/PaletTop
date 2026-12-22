@@ -107,6 +107,7 @@
   // Every action at the bottom: the destructive one apart on the left, cancel / save on the right.
   .actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
@@ -123,8 +124,13 @@
       flex-direction: column-reverse;
       align-items: stretch;
 
-      .main-actions app-button {
-        flex: 1;
+      .main-actions {
+        flex-wrap: wrap-reverse;
+
+        app-button {
+          flex: 1;
+          min-width: 9rem;
+        }
       }
     }
   }

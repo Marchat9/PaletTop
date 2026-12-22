@@ -31,7 +31,8 @@
     .title {
       margin: 0;
       font-family: var(--font-headline);
-      font-size: 1.8rem;
+      // Capped by the screen: enlarged text must not cut the title in the middle of a word.
+      font-size: min(1.8rem, 9vw);
       line-height: 1;
     }
   }
@@ -86,6 +87,10 @@
   // Each table keeps its own height: stretched to the longer one, its rows would grow taller.
   align-items: start;
   gap: 1.5rem;
+
+  @media (max-width: 480px) {
+    overflow-x: auto;
+  }
 
   // A rule in the middle of the gap separates the two tables.
   &.two-columns {
@@ -276,6 +281,10 @@
 
   // Small phones: numeric columns shrink to their content so the name keeps ~150px.
   @media (max-width: 480px) {
+    // With enlarged text the table outgrows the screen and scrolls, rather than leaving the name
+    // no width at all.
+    min-width: 13rem;
+
     th,
     td {
       padding: 0.45rem 0.25rem;

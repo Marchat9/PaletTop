@@ -111,6 +111,7 @@
 
     .meta {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 0.6rem;
       font-family: var(--font-label);
@@ -169,6 +170,12 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+
+        // Phone: the page scrolls, so a long name is shown whole.
+        @media (width < 768px) {
+          overflow-wrap: anywhere;
+          white-space: normal;
+        }
       }
 
       .score {
