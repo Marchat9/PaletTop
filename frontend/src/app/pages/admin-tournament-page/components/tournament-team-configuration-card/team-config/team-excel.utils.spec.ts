@@ -42,6 +42,28 @@ describe('team Excel import', () => {
     expect(result.foundHeaders).toEqual(['Equipe', 'Truc']);
   });
 
+  it('shortens the names the server would refuse, and says so', { timeout: 60_000 }, async () => {
+    const { utils, write } = await import('xlsx');
+    const sheet = utils.aoa_to_sheet([
+      getTemplateHeaders(1),
+      ['A'.repeat(130), 'B'.repeat(130), 'C'.repeat(200)],
+    ]);
+    const workbook = utils.book_new();
+    utils.book_append_sheet(workbook, sheet, 'Équipes');
+    const file = new File([write(workbook, { type: 'array', bookType: 'xlsx' })], 'e.xlsx');
+
+    const { rows } = await parseTeamsExcelFile(file, {
+      maxPlayersPerTeam: 2,
+      maxTeamsPerImport: 9,
+    });
+
+    expect(rows[0].name).toHaveLength(120);
+    expect(rows[0].players[0].name).toHaveLength(100);
+    expect(rows[0].players[0].club).toHaveLength(150);
+    expect(rows[0].errors).toEqual([]);
+    expect(rows[0].warnings).toHaveLength(3);
+  });
+
   it('lists the template headers', () => {
     expect(getTemplateHeaders(2)).toEqual([
       'Nom Équipe (optionnel)',

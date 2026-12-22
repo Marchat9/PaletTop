@@ -20,6 +20,10 @@ export interface TeamImportLimits {
 }
 
 const TEAM_NAME_COLUMN_INDEX = 0;
+// The longest names the API accepts: an import shortens what exceeds them instead of being refused.
+const MAX_TEAM_NAME_LENGTH = 120;
+const MAX_PLAYER_NAME_LENGTH = 100;
+const MAX_CLUB_NAME_LENGTH = 150;
 const PLAYER_NAME_HEADER_REGEX = /^nom joueur\s*(\d+)$/i;
 // The template writes "Nom Club N" (same wording as "Nom Joueur N"); a bare "Club N" is accepted too.
 const CLUB_HEADER_REGEX = /^(?:nom\s+)?club\s*(\d+)$/i;
@@ -102,6 +106,15 @@ export function downloadBlob(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** The value cut to what the API accepts, with the warning that says so. */
+function fitLength(value: string, max: number, label: string, warnings: string[]): string {
+  if (value.length <= max) {
+    return value;
+  }
+  warnings.push(`${label} raccourci à ${max} caractères.`);
+  return value.slice(0, max).trim();
+}
+
 export async function parseTeamsExcelFile(
   file: File,
   limits: TeamImportLimits,
@@ -166,9 +179,11 @@ export async function parseTeamsExcelFile(
 
   dataRows.forEach((rowValues, index) => {
     const rowIndex = index + 2; // +1 pour l'en-tête, +1 car les lignes Excel sont 1-based
-    const name = (rowValues[TEAM_NAME_COLUMN_INDEX] ?? '').trim() || undefined;
     const errors: string[] = [];
     const warnings: string[] = [];
+    const typedName = (rowValues[TEAM_NAME_COLUMN_INDEX] ?? '').trim();
+    const name =
+      fitLength(typedName, MAX_TEAM_NAME_LENGTH, "Nom de l'équipe", warnings) || undefined;
     const players: { name: string; club?: string }[] = [];
 
     for (const playerNumber of sortedPlayerNumbers) {
@@ -184,7 +199,11 @@ export async function parseTeamsExcelFile(
         warnings.push(`Club "${club}" ignoré (nom du joueur ${playerNumber} manquant).`);
         continue;
       }
-      players.push({ name: playerName, club: club || undefined });
+      const label = `du joueur ${playerNumber}`;
+      players.push({
+        name: fitLength(playerName, MAX_PLAYER_NAME_LENGTH, `Nom ${label}`, warnings),
+        club: fitLength(club, MAX_CLUB_NAME_LENGTH, `Club ${label}`, warnings) || undefined,
+      });
     }
 
     if (!name && players.length === 0 && warnings.length === 0) {
