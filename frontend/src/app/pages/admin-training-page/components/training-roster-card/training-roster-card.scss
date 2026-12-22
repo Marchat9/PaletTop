@@ -95,6 +95,10 @@
   .member-chip {
     display: inline-flex;
     align-items: center;
+    // A long name without a space wraps inside its chip, the trailing menu icon stays visible.
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: left;
     gap: 0.45rem;
     padding: 0.4rem 0.45rem 0.4rem 0.65rem;
     border-radius: 10rem;

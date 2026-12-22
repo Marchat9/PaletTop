@@ -60,12 +60,12 @@
     background: var(--color-hover-surface-soft);
     border: 1px solid var(--color-border-subtle);
 
-    // Phone: the code gets a row of its own under the name.
+    // Phone: the name keeps the whole first row, the badge and the code go under it.
     @media (width < 768px) {
-      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-columns: auto minmax(0, 1fr) auto;
       grid-template-areas:
-        'avatar name origin menu'
-        'code code code code';
+        'avatar name menu'
+        'origin code code';
       column-gap: 0.6rem;
     }
 
