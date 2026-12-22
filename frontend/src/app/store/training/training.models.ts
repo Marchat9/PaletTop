@@ -474,6 +474,8 @@ export interface TrainingState {
 
   sessions: ApiCall<TrainingSessionSummaryDto[]>;
   currentSession: ApiCall<Nullable<TrainingSessionAdminDto | TrainingSessionPublicDto>>;
+  /** HTTP status of the failed public load: tells a wrong code from an unreachable server. */
+  currentSessionErrorStatus: number | null;
   // Settings of the last session of the group, read to offer them again on the creation page. Kept
   // out of `currentSession`, which always holds the session being run.
   previousSessionSettings: ApiCall<Nullable<TrainingSessionAdminDto>>;

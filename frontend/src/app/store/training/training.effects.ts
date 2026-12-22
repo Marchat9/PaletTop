@@ -509,7 +509,12 @@ export class TrainingEffects {
         this.trainingService.getSessionPublic(sessionCode).pipe(
           switchMap((session) => of(loadTrainingSessionPublicSuccess({ session }))),
           catchError((error) =>
-            of(loadTrainingSessionPublicFailure({ error: convertErrorToString(error) })),
+            of(
+              loadTrainingSessionPublicFailure({
+                error: convertErrorToString(error),
+                status: error.status,
+              }),
+            ),
           ),
         ),
       ),

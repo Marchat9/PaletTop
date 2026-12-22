@@ -17,7 +17,7 @@ export const loadSpectatorTournamentSuccess = createAction(
 );
 export const loadSpectatorTournamentFailure = createAction(
   '[Spectator] Load Spectator Tournament Failure',
-  props<{ error: string }>(),
+  props<{ error: string; status?: number }>(),
 );
 
 export const resetSpectator = createAction('[Spectator] Reset Spectator');

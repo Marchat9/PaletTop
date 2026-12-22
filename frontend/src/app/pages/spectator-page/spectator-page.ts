@@ -41,6 +41,7 @@ import {
   selectSpectatorRanking,
   selectSpectatorTournamentData,
   selectSpectatorTournamentError,
+  selectSpectatorTournamentErrorStatus,
   selectSpectatorTournamentIsLoading,
 } from 'src/app/store/spectator/spectator.selectors';
 import { AutoPager } from 'src/app/utils/auto-pager.util';
@@ -49,6 +50,7 @@ import {
   pageRankLabel,
   toTournamentLeaderboard,
 } from 'src/app/utils/leaderboard.util';
+import { classifyReadFailure } from 'src/app/utils/api-call.utils';
 import { onResyncRequested } from 'src/app/utils/resync-on-reconnect.util';
 import {
   orderForBoard,
@@ -104,6 +106,8 @@ export class SpectatorPageComponent {
     () => !this.tournament() && this.store.selectSignal(selectSpectatorTournamentIsLoading)(),
   );
   public readonly error = this.store.selectSignal(selectSpectatorTournamentError);
+  private readonly errorStatus = this.store.selectSignal(selectSpectatorTournamentErrorStatus);
+  public readonly failure = computed(() => classifyReadFailure(this.errorStatus()));
   public readonly currentSession = this.store.selectSignal(selectSpectatorCurrentSession);
   private readonly ranking = this.store.selectSignal(selectSpectatorRanking);
   /** The podium can be turned off: the ranking is then a plain table, from the first place. */
@@ -247,6 +251,12 @@ export class SpectatorPageComponent {
 
   public showTab(tab: SpectatorTab): void {
     this.mobileTab.set(tab);
+  }
+
+  public retry(): void {
+    if (this.tournamentCode) {
+      this.store.dispatch(loadSpectatorTournament({ tournamentCode: this.tournamentCode }));
+    }
   }
 
   /** Wrong code: let the spectator type it again instead of leaving them on a dead end. */

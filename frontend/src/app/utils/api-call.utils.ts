@@ -1,4 +1,4 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Nullable } from '../models/nullable.model';
 
 export const GENERIC_ERROR_MESSAGE = 'Une erreur est survenue. Veuillez réessayer.';
@@ -78,4 +78,26 @@ function computeHumanTextError(statusCode: number): Nullable<string> {
     default:
       return null;
   }
+}
+
+/**
+ * Why a read by code failed:
+ * - `not-found`: the server answered that nothing has this code;
+ * - `unreachable`: the server could not be reached or cannot answer for now;
+ * - `unexpected`: anything else, which says nothing about the code either.
+ */
+export type ReadFailure = 'not-found' | 'unreachable' | 'unexpected';
+
+/** Only a 404 may blame the code typed by the user. */
+export function classifyReadFailure(status: number | null): ReadFailure {
+  if (status === HttpStatusCode.NotFound) {
+    return 'not-found';
+  }
+  const unreachable =
+    status !== null &&
+    (status === 0 ||
+      status === HttpStatusCode.RequestTimeout ||
+      status === HttpStatusCode.TooManyRequests ||
+      status >= HttpStatusCode.InternalServerError);
+  return unreachable ? 'unreachable' : 'unexpected';
 }

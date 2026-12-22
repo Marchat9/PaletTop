@@ -17,6 +17,7 @@ import { SpectatorState } from './spectator.models';
 
 export const initialSpectatorState: SpectatorState = {
   tournament: { data: null, isLoading: false, error: null },
+  tournamentErrorStatus: null,
   sessions: [],
   ranking: [],
 };
@@ -31,12 +32,14 @@ export const spectatorReducer = createReducer(
   on(loadSpectatorTournamentSuccess, (state, { tournament, sessions, ranking }) => ({
     ...state,
     tournament: { data: tournament, isLoading: false, error: null },
+    tournamentErrorStatus: null,
     sessions,
     ranking,
   })),
-  on(loadSpectatorTournamentFailure, (state, { error }) => ({
+  on(loadSpectatorTournamentFailure, (state, { error, status }) => ({
     ...state,
     tournament: { ...state.tournament, isLoading: false, error },
+    tournamentErrorStatus: status ?? null,
   })),
   on(resetSpectator, () => initialSpectatorState),
 

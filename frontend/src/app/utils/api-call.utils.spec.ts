@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
-import { convertErrorToString, GENERIC_ERROR_MESSAGE } from './api-call.utils';
+import { classifyReadFailure, convertErrorToString, GENERIC_ERROR_MESSAGE } from './api-call.utils';
 
 describe('convertErrorToString', () => {
   it('returns a string error as is', () => {
@@ -57,5 +57,19 @@ describe('convertErrorToString', () => {
     expect(convertErrorToString(new Error('boom'))).toBe(GENERIC_ERROR_MESSAGE);
     expect(convertErrorToString({ some: 'object' })).toBe(GENERIC_ERROR_MESSAGE);
     expect(convertErrorToString(undefined)).toBe(GENERIC_ERROR_MESSAGE);
+  });
+});
+
+describe('classifyReadFailure', () => {
+  it('blames the code on a 404 only', () => {
+    expect(classifyReadFailure(404)).toBe('not-found');
+  });
+
+  it.each([0, 408, 429, 500, 502, 503, 504])('says the server is unreachable on %i', (status) => {
+    expect(classifyReadFailure(status)).toBe('unreachable');
+  });
+
+  it.each([null, 400, 401, 403, 409, 418])('does not guess on %s', (status) => {
+    expect(classifyReadFailure(status)).toBe('unexpected');
   });
 });

@@ -24,6 +24,8 @@ export interface SpectatorTournamentDto {
 
 export interface SpectatorState {
   tournament: ApiCall<Nullable<SpectatorTournamentDto>>;
+  /** HTTP status of the failed load: tells a wrong code from an unreachable server. */
+  tournamentErrorStatus: number | null;
   sessions: MatchesSessionDto[];
   ranking: GlobalRankingEntry[];
 }
