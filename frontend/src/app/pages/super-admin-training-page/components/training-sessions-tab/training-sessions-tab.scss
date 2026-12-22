@@ -52,6 +52,11 @@
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
+
+        @media (width < 600px) {
+          flex-direction: column;
+          width: 100%;
+        }
       }
     }
 
