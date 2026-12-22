@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import { By } from '@angular/platform-browser';
 import { TeamConfig } from './team-config/team-config';
+import { CARD_EXPAND_MS } from 'src/app/shared/card-collapsible/card-collapsible';
 import { TournamentTeamConfigurationCard } from './tournament-team-configuration-card';
 import { TounamentTeamDto, TournamentDto } from 'src/app/store/tournament/tournament.models';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
@@ -165,8 +166,11 @@ describe('TournamentTeamConfigurationCard', () => {
       wasInert = element.querySelector('[inert]') !== null;
     });
 
+    vi.useFakeTimers();
     card.startTeamCreation();
-    await fixture.whenStable();
+    fixture.detectChanges();
+    vi.advanceTimersByTime(CARD_EXPAND_MS);
+    vi.useRealTimers();
 
     expect(wasInert).toBe(false);
   });
