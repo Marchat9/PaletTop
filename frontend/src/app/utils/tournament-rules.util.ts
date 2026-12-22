@@ -69,7 +69,7 @@ function buildStructuredRules(config: StructuredTournamentConfig): TournamentRul
   if (config.numberOfQualifyingRounds) {
     rules.push({
       icon: 'format_list_numbered',
-      label: `${config.numberOfQualifyingRounds} parties qualificatives`,
+      label: `${config.numberOfQualifyingRounds} ${config.numberOfQualifyingRounds > 1 ? 'parties qualificatives' : 'partie qualificative'}`,
     });
   }
   if (config.consolationCount) {
@@ -102,7 +102,10 @@ function buildStructuredRules(config: StructuredTournamentConfig): TournamentRul
 function buildUpDownRules(config: UpDownTournamentConfig): TournamentRule[] {
   const rules: TournamentRule[] = [
     config.numberOfRound
-      ? { icon: 'format_list_numbered', label: `${config.numberOfRound} parties` }
+      ? {
+          icon: 'format_list_numbered',
+          label: `${config.numberOfRound} ${config.numberOfRound > 1 ? 'parties' : 'partie'}`,
+        }
       : { icon: 'all_inclusive', label: 'Parties illimitées' },
   ];
   // Absent on the tournaments created before the choice: the backend pairs them at random.

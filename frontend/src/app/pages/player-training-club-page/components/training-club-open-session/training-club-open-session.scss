@@ -26,7 +26,10 @@
       font-family: var(--font-headline);
       font-size: 1.05rem;
       overflow-wrap: anywhere;
-      text-transform: capitalize;
+
+      &::first-letter {
+        text-transform: uppercase;
+      }
     }
 
     .participants {

@@ -100,7 +100,9 @@ export class TrainingClubHero {
 
   protected readonly formTooltip = FORM_TOOLTIP;
 
-  public readonly initial = computed(() => this.memberName().trim().charAt(0).toUpperCase());
+  public readonly initial = computed(() =>
+    (Array.from(this.memberName().trim())[0] ?? '').toUpperCase(),
+  );
 
   public readonly rankLabel = computed(() => {
     const stats = this.stats();

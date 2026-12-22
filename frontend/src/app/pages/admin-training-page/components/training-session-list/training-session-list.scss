@@ -117,7 +117,10 @@
       font-family: var(--font-label);
       font-size: 0.9rem;
       letter-spacing: 0.04em;
-      text-transform: capitalize;
+
+      &::first-letter {
+        text-transform: uppercase;
+      }
     }
 
     .name + .date {

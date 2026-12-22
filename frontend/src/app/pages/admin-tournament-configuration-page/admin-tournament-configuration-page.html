@@ -29,8 +29,8 @@
       <app-card class="display-card">
         <span class="display-title">Affichage des équipes</span>
         <p class="display-note">
-          Le tournoi est démarré : seul l'affichage des équipes reste modifiable. Les autres
-          réglages sont figés.
+          Le tournoi est {{ isOver() ? 'terminé' : 'démarré' }} : seul l'affichage des équipes reste
+          modifiable. Les autres réglages sont figés.
         </p>
         <app-input-card-radio
           [columns]="2"
