@@ -15,6 +15,8 @@ import { TrainingParticipantAdminDto } from 'src/app/store/training/training.mod
 export class SessionParticipants {
   public readonly participants = input<TrainingParticipantAdminDto[]>([]);
   public readonly newParticipantId = input<string | null>(null);
+  /** Closed or cancelled session: nobody signs in or registers any more. */
+  public readonly finished = input<boolean>(false);
 
   protected readonly present = computed(() =>
     this.participants().filter((participant) => participant.status === 'PRESENT'),

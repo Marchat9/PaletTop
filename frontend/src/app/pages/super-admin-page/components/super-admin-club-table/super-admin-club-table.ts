@@ -56,13 +56,22 @@ export class SuperAdminClubTableComponent {
     return computeSortState(sortBy, sortDir);
   });
 
+  /** Clubs of the last merge asked for: the selection is dropped once one of them is gone. */
+  private mergingIds: string[] = [];
+
   constructor() {
     // Keeps the selection limited to ids still present in the current list —
     // covers page/search/sort changes and a row being deleted individually
     // in one place, instead of clearing selectedIds by hand in every action.
     effect(() => {
       const currentIds = this.list().items.map((item) => item.id);
-      this.selectedIds.update((selected) => pruneSelection(selected, currentIds));
+      const merged = this.mergingIds.some((id) => !currentIds.includes(id));
+      if (merged) {
+        this.mergingIds = [];
+      }
+      this.selectedIds.update((selected) =>
+        merged ? new Set<string>() : pruneSelection(selected, currentIds),
+      );
     });
   }
 
@@ -110,6 +119,7 @@ export class SuperAdminClubTableComponent {
 
   mergeSelection(): void {
     if (!this.canMerge()) return;
-    this.mergeSelectionRequested.emit(Array.from(this.selectedIds()));
+    this.mergingIds = Array.from(this.selectedIds());
+    this.mergeSelectionRequested.emit(this.mergingIds);
   }
 }

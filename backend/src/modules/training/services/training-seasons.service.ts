@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+    BadRequestException,
+    ConflictException,
+    Injectable,
+    Logger,
+    NotFoundException,
+} from '@nestjs/common';
 import { Training } from 'src/entities/training.entity';
 import { TrainingManualSeason } from 'src/entities/training-manual-season.entity';
 import { TrainingManualSeasonRepository } from '../repositories/training-manual-season.repository';
@@ -101,6 +107,7 @@ export class TrainingSeasonsService {
     ): Promise<TrainingSeasonDto[]> {
         const training = await this.trainingAuthService.findWithAdminAuth(code, password);
         this.assertPeriod(input);
+        await this.assertNameFree(training, input.name);
         const season = this.manualSeasonRepo.create({ training, ...input });
         await this.manualSeasonRepo.save(season);
         this.clubRankingCache.invalidate(training.id);
@@ -124,6 +131,7 @@ export class TrainingSeasonsService {
         const training = await this.trainingAuthService.findWithAdminAuth(code, password);
         const season = await this.findCustomSeason(training, seasonId);
         this.assertPeriod(input);
+        await this.assertNameFree(training, input.name, seasonId);
         Object.assign(season, input);
         await this.manualSeasonRepo.save(season);
         this.clubRankingCache.invalidate(training.id);
@@ -153,6 +161,22 @@ export class TrainingSeasonsService {
             seasonId,
         });
         return this.seasonDtosOf(training);
+    }
+
+    private async assertNameFree(training: Training, name: string, ownId?: string): Promise<void> {
+        const normalize = (value: string) => value.trim().toLocaleLowerCase('fr');
+        const seasons = await this.manualSeasonsOf(training);
+        const taken = seasons.some(
+            (season) => season.id !== ownId && normalize(season.name) === normalize(name),
+        );
+        if (taken) {
+            this.logger.warn({
+                event: 'season.refused',
+                message: 'Season refused: name already used',
+                reason: 'name_taken',
+            });
+            throw new ConflictException('Une saison porte déjà ce nom.');
+        }
     }
 
     private assertPeriod(input: SeasonInput): void {

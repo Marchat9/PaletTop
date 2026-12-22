@@ -14,7 +14,7 @@
     [max]="max()"
     [step]="step()"
     [disabled]="disabled()"
-    (input)="onInput($any($event.target).value)"
+    (input)="onInput($any($event.target).value, $any($event.target))"
     (blur)="onBlur($any($event.target).value)"
   />
 

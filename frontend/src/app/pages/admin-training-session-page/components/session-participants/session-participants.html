@@ -7,10 +7,12 @@
         <span class="count"> ({{ countLabel() }}) </span>
       </span>
     </div>
-    <span class="header-description">
-      Les membres se connectent avec leur code club. Un invité se connecte avec le code de la séance
-      et le code affiché sur sa ligne.
-    </span>
+    @if (!finished()) {
+      <span class="header-description">
+        Les membres se connectent avec leur code club. Un invité se connecte avec le code de la
+        séance et le code affiché sur sa ligne.
+      </span>
+    }
   </div>
 
   <div content class="participants-content">
@@ -63,8 +65,13 @@
         </div>
         <p class="help">
           <app-icon name="info" iconClass="help-icon" [ariaHidden]="true" />
-          Leurs résultats restent au classement. S'ils reviennent, un clic sur leur nom depuis «
-          Inscrire un joueur » les réinscrit, avec un nouveau code.
+          <span>
+            Leurs résultats restent au classement.
+            @if (!finished()) {
+              S'ils reviennent, un clic sur leur nom depuis « Inscrire un joueur » les réinscrit,
+              avec un nouveau code.
+            }
+          </span>
         </p>
       </div>
     }

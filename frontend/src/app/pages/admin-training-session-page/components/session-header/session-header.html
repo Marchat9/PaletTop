@@ -9,10 +9,12 @@
   [statuses]="statuses()"
   [infos]="infos()"
 >
-  <app-inline-notice
-    >Chaque joueur se connecte avec ce code, suivi de son code personnel à quatre
-    chiffres.</app-inline-notice
-  >
+  @if (!finished()) {
+    <app-inline-notice
+      >Chaque joueur se connecte avec ce code, suivi de son code personnel à quatre
+      chiffres.</app-inline-notice
+    >
+  }
 
   <app-rule-pills [rules]="rules()" />
 </app-admin-page-header>

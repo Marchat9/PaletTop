@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+  output,
+} from '@angular/core';
 import { Button } from 'src/app/shared/button/button';
 import { CardCollapsible } from 'src/app/shared/card-collapsible/card-collapsible';
 import { Icon } from 'src/app/shared/icon/icon';
@@ -26,7 +33,12 @@ export class TrainingRosterCard {
   public readonly addMember = output<string>();
   public readonly memberSelected = output<TrainingMemberDto>();
 
-  protected readonly newMemberName = signal('');
+  /** Emptied once the member has joined the list: a refused name stays, to be corrected. */
+  protected readonly newMemberName = linkedSignal<number, string>({
+    source: () => this.members().length,
+    computation: (count, previous) =>
+      previous && count > previous.source ? '' : (previous?.value ?? ''),
+  });
   protected readonly canAdd = computed(() => this.newMemberName().trim().length > 0);
   protected readonly staggerKey = computed(() => this.members().length);
 
@@ -35,10 +47,9 @@ export class TrainingRosterCard {
   }
 
   protected onAdd(): void {
-    if (!this.canAdd()) {
+    if (!this.canAdd() || this.addLoading()) {
       return;
     }
     this.addMember.emit(this.newMemberName().trim());
-    this.newMemberName.set('');
   }
 }
