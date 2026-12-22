@@ -106,7 +106,7 @@ export class TournamentCreatePageComponent {
   public readonly tournamentForm = signal<Nullable<TournamentConfigurationForm>>(null);
   public readonly invalidFieldNames = signal<Nullable<string[]>>(null);
   public readonly userHasSubmitted = signal(false);
-  /** The list of invalid fields waits for a first edit: a blank form is not an error yet. */
+  /** Until a first edit the missing fields are a hint: a blank form is not an error yet. */
   public readonly formEdited = signal(false);
   private invalidFieldsReports = 0;
   /** Increases with each request: the reducer keeps the result of the latest one only. */

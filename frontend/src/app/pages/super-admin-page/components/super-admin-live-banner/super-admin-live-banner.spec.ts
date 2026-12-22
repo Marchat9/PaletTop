@@ -85,6 +85,19 @@ describe('SuperAdminLiveBannerComponent', () => {
     expect(selected).toEqual([OPEN_SESSION]);
   });
 
+  it('shows the first six cards, then all of them on demand', () => {
+    const live = Array.from({ length: 9 }, (_, index) => ({ ...OPEN_SESSION, id: `s-${index}` }));
+    const { fixture, element } = setup(dashboardState(live));
+
+    expect(element.querySelectorAll('.live-card')).toHaveLength(6);
+    expect(element.textContent).toContain('Voir les 9 en cours');
+
+    fixture.componentInstance.toggleAll();
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('.live-card')).toHaveLength(9);
+  });
+
   it('shows an empty state when nothing is live', () => {
     const { element } = setup(dashboardState([]));
 

@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { Nullable } from 'src/app/models/nullable.model';
 import {
   SuperAdminDashboardDto,
   SuperAdminLiveItemDto,
   SuperAdminLiveItemKind,
 } from 'src/app/services/super-admin-dashboard.service';
+import { Button } from 'src/app/shared/button/button';
 import { Icon } from 'src/app/shared/icon/icon';
 import { ProgressBar, ProgressBarTone } from 'src/app/shared/progress-bar/progress-bar';
 import { SuperAdminDashboardState } from 'src/app/store/superadmin-dashboard/superadmin-dashboard.reducer';
@@ -52,10 +53,13 @@ function toCard(item: SuperAdminLiveItemDto, now: Date): LiveCardView {
   };
 }
 
+/** Cards shown before the list is unfolded: more would push the rest of the page far down. */
+const VISIBLE_CARDS = 6;
+
 /** « En direct maintenant »: one card per running tournament or open training session. */
 @Component({
   selector: 'app-super-admin-live-banner',
-  imports: [Icon, ProgressBar],
+  imports: [Button, Icon, ProgressBar],
   templateUrl: './super-admin-live-banner.html',
   styleUrl: './super-admin-live-banner.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,8 +78,20 @@ export class SuperAdminLiveBannerComponent {
     return (this.data()?.live ?? []).map((item) => toCard(item, now));
   });
   public readonly liveCount = computed(() => this.cards().length);
+  public readonly showAll = signal(false);
+  public readonly visibleCards = computed(() =>
+    this.showAll() ? this.cards() : this.cards().slice(0, VISIBLE_CARDS),
+  );
+  public readonly foldable = computed(() => this.liveCount() > VISIBLE_CARDS);
+  public readonly toggleLabel = computed(() =>
+    this.showAll() ? 'Réduire la liste' : `Voir les ${this.liveCount()} en cours`,
+  );
   public readonly isFirstLoad = computed(() => this.dashboard().isLoading && !this.data());
   public readonly error = computed(() => this.dashboard().error);
+
+  toggleAll(): void {
+    this.showAll.update((value) => !value);
+  }
 
   onSelect(card: LiveCardView): void {
     this.itemSelected.emit(card.item);

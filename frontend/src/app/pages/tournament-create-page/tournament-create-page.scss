@@ -167,6 +167,11 @@
     color: var(--color-error);
     font-size: 0.82rem;
 
+    &.is-hint {
+      border-color: var(--color-outline-variant);
+      color: var(--color-on-surface-variant);
+    }
+
     p {
       margin: 0 0 0.4rem;
       font-weight: 600;

@@ -9,6 +9,42 @@ import {
   connectSuperAdminFailure,
   connectSuperAdminSuccess,
 } from './superadmin.actions';
+import { addNotification } from '../app-config/app-config.actions';
+import {
+  deleteSuperAdminClubsSuccess,
+  mergeSuperAdminClubsSuccess,
+  renameSuperAdminClubSuccess,
+} from '../superadmin-clubs/superadmin-clubs.actions';
+import {
+  changeSuperAdminTournamentsStatusSuccess,
+  deleteSuperAdminTournamentsSuccess,
+  resetSuperAdminTournamentPasswordSuccess,
+} from '../superadmin-tournaments/superadmin-tournaments.actions';
+import {
+  cancelSuperAdminSessionSuccess,
+  forceCloseSuperAdminSessionSuccess,
+  restoreSuperAdminSessionSuccess,
+} from '../superadmin-training-detail/superadmin-training-detail.actions';
+import {
+  deleteSuperAdminTrainingsSuccess,
+  resetSuperAdminTrainingPasswordSuccess,
+} from '../superadmin-trainings/superadmin-trainings.actions';
+import { newId } from 'src/app/utils/unique-id.util';
+
+/** What the super-admin reads once the server has confirmed an action. */
+const DONE_MESSAGES: Record<string, string> = {
+  [renameSuperAdminClubSuccess.type]: 'Club renommé.',
+  [deleteSuperAdminClubsSuccess.type]: 'Suppression effectuée.',
+  [mergeSuperAdminClubsSuccess.type]: 'Clubs fusionnés.',
+  [changeSuperAdminTournamentsStatusSuccess.type]: 'Statut modifié.',
+  [deleteSuperAdminTournamentsSuccess.type]: 'Suppression effectuée.',
+  [resetSuperAdminTournamentPasswordSuccess.type]: 'Mot de passe réinitialisé.',
+  [deleteSuperAdminTrainingsSuccess.type]: 'Suppression effectuée.',
+  [resetSuperAdminTrainingPasswordSuccess.type]: 'Mot de passe réinitialisé.',
+  [cancelSuperAdminSessionSuccess.type]: 'Session annulée.',
+  [forceCloseSuperAdminSessionSuccess.type]: 'Session clôturée.',
+  [restoreSuperAdminSessionSuccess.type]: 'Session rétablie.',
+};
 
 @Injectable()
 export class SuperAdminEffects {
@@ -38,6 +74,35 @@ export class SuperAdminEffects {
             return of(connectSuperAdminFailure({ error: message }));
           }),
         ),
+      ),
+    ),
+  );
+
+  confirmAction$ = createEffect(() =>
+    this.actions$.pipe(
+      ofType(
+        renameSuperAdminClubSuccess,
+        deleteSuperAdminClubsSuccess,
+        mergeSuperAdminClubsSuccess,
+        changeSuperAdminTournamentsStatusSuccess,
+        deleteSuperAdminTournamentsSuccess,
+        resetSuperAdminTournamentPasswordSuccess,
+        deleteSuperAdminTrainingsSuccess,
+        resetSuperAdminTrainingPasswordSuccess,
+        cancelSuperAdminSessionSuccess,
+        forceCloseSuperAdminSessionSuccess,
+        restoreSuperAdminSessionSuccess,
+      ),
+      map(({ type }) =>
+        addNotification({
+          notification: {
+            id: newId(),
+            message: DONE_MESSAGES[type],
+            typeIcon: 'success',
+            type: 'Super-admin',
+            createdAt: Date.now(),
+          },
+        }),
       ),
     ),
   );

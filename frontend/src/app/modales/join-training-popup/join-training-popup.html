@@ -30,6 +30,8 @@
         [digitCount]="sessionCodeLength"
         [initialCode]="sessionCode()"
         (codeChange)="onSessionCodeChange($event)"
+        (completed)="guestCodeInput.focus()"
+        (overflow)="guestCodeInput.fill($event)"
       ></app-code-number-input>
       <p class="field-help">
         <app-icon name="info" [ariaHidden]="true" />
@@ -40,6 +42,7 @@
     <div class="field-group">
       <label class="field-label">Code invité</label>
       <app-code-number-input
+        #guestCodeInput
         [digitCount]="4"
         [initialCode]="guestCode()"
         (codeChange)="onGuestCodeChange($event)"

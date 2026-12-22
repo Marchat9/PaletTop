@@ -8,7 +8,7 @@
   </div>
 
   @if (lastCreated(); as created) {
-    <p class="created-banner" role="status">
+    <p #createdBanner class="created-banner" role="status">
       <app-icon name="check_circle" [ariaHidden]="true" />
       <span class="created-banner-text"
         >{{ created.name }} créée

@@ -17,7 +17,7 @@
   } @else {
     @if (liveCount() > 0) {
       <div class="live-grid">
-        @for (card of cards(); track card.item.id) {
+        @for (card of visibleCards(); track card.item.id) {
           <button
             type="button"
             class="live-card"
@@ -40,6 +40,9 @@
           </button>
         }
       </div>
+      @if (foldable()) {
+        <app-button [title]="toggleLabel()" variant="secondary" (clicked)="toggleAll()" />
+      }
     } @else {
       <p class="live-empty">Aucun tournoi ni entraînement en cours pour le moment.</p>
     }
