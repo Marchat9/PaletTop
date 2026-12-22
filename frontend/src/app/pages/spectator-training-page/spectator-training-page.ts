@@ -60,7 +60,7 @@ import {
   toClubLeaderboard,
   toSessionLeaderboard,
 } from 'src/app/utils/leaderboard.util';
-import { isServerUnreachable } from 'src/app/utils/api-call.utils';
+import { classifyReadFailure } from 'src/app/utils/api-call.utils';
 import { onResyncRequested } from 'src/app/utils/resync-on-reconnect.util';
 import {
   orderForBoard,
@@ -124,7 +124,7 @@ export class SpectatorTrainingPage {
   public readonly isLoading = computed(() => !this.session() && this.sessionLoading());
   public readonly error = this.store.selectSignal(selectCurrentTrainingSessionError);
   private readonly errorStatus = this.store.selectSignal(selectCurrentTrainingSessionErrorStatus);
-  public readonly isUnreachable = computed(() => isServerUnreachable(this.errorStatus()));
+  public readonly failure = computed(() => classifyReadFailure(this.errorStatus()));
 
   private readonly rounds = this.store.selectSignal(selectTrainingRounds);
   public readonly currentRound = computed(

@@ -10,22 +10,26 @@
     (podiumChange)="togglePodium($event)"
   />
 
-  @if (error() && isUnreachable() && !session()) {
-    <app-page-state
-      tone="error"
-      message="Impossible de contacter le serveur pour le moment."
-      description="Réessayez dans un instant."
-    >
-      <app-button title="Réessayer" icon="refresh" (clicked)="retry()" />
-      <app-button title="Retour à l'accueil" icon="home" variant="secondary" (clicked)="goHome()" />
-    </app-page-state>
-  } @else if (error() && !isUnreachable()) {
+  @if (error() && failure() === 'not-found') {
     <app-page-state
       tone="error"
       message="Séance introuvable."
       description="Veuillez vérifier le code de la séance ou contacter le référent d'entraînement pour plus d'informations."
     >
       <app-button title="Ressaisir le code" icon="edit" (clicked)="retypeCode()" />
+      <app-button title="Retour à l'accueil" icon="home" variant="secondary" (clicked)="goHome()" />
+    </app-page-state>
+  } @else if (error() && !session()) {
+    <app-page-state
+      tone="error"
+      [message]="
+        failure() === 'unreachable'
+          ? 'Impossible de contacter le serveur pour le moment.'
+          : 'Une erreur est survenue.'
+      "
+      description="Réessayez dans un instant."
+    >
+      <app-button title="Réessayer" icon="refresh" (clicked)="retry()" />
       <app-button title="Retour à l'accueil" icon="home" variant="secondary" (clicked)="goHome()" />
     </app-page-state>
   } @else if (isLoading()) {

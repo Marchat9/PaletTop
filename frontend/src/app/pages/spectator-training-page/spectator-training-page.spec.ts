@@ -352,8 +352,17 @@ describe('SpectatorTrainingPage', () => {
     expect(element.textContent).not.toContain('Séance introuvable.');
   });
 
+  it('n’accuse pas le code sur une erreur inattendue', () => {
+    const { fixture } = setup({ error: 'Http failure', errorStatus: 409 });
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.textContent).toContain('Une erreur est survenue.');
+    expect(element.textContent).toContain('Réessayer');
+    expect(element.textContent).not.toContain('Séance introuvable.');
+  });
+
   it('propose de ressaisir le code quand la séance est introuvable', () => {
-    const { fixture } = setup({ error: 'Session introuvable' });
+    const { fixture } = setup({ error: 'Session introuvable', errorStatus: 404 });
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.textContent).toContain('Séance introuvable.');

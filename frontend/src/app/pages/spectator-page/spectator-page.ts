@@ -50,7 +50,7 @@ import {
   pageRankLabel,
   toTournamentLeaderboard,
 } from 'src/app/utils/leaderboard.util';
-import { isServerUnreachable } from 'src/app/utils/api-call.utils';
+import { classifyReadFailure } from 'src/app/utils/api-call.utils';
 import { onResyncRequested } from 'src/app/utils/resync-on-reconnect.util';
 import {
   orderForBoard,
@@ -107,7 +107,7 @@ export class SpectatorPageComponent {
   );
   public readonly error = this.store.selectSignal(selectSpectatorTournamentError);
   private readonly errorStatus = this.store.selectSignal(selectSpectatorTournamentErrorStatus);
-  public readonly isUnreachable = computed(() => isServerUnreachable(this.errorStatus()));
+  public readonly failure = computed(() => classifyReadFailure(this.errorStatus()));
   public readonly currentSession = this.store.selectSignal(selectSpectatorCurrentSession);
   private readonly ranking = this.store.selectSignal(selectSpectatorRanking);
   /** The podium can be turned off: the ranking is then a plain table, from the first place. */
