@@ -298,7 +298,7 @@ export class AdminTournamentPageComponent implements OnInit {
       case TournamentStatus.DRAFT:
         return "Le tournoi n'a pas encore démarré : les rounds apparaîtront ici une fois lancé depuis la carte « Prochaine étape ».";
       case TournamentStatus.FINISHED:
-        return '🎉 Le tournoi est terminé, félicitation à tout le monde. 🎉';
+        return '🎉 Le tournoi est terminé, félicitations à tout le monde. 🎉';
       case TournamentStatus.CANCELLED:
         return "Le tournoi est annulé. Contactez l'administrateur pour plus d'informations.";
       default:

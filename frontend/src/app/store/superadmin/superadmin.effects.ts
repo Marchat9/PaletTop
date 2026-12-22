@@ -32,7 +32,7 @@ export class SuperAdminEffects {
                 message = 'Mot de passe invalide';
                 break;
               default:
-                message = 'Erreur inconue';
+                message = 'Erreur inconnue';
                 break;
             }
             return of(connectSuperAdminFailure({ error: message }));
