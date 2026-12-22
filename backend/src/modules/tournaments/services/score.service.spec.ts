@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { describe, expect, it, vi } from 'vitest';
-import { MatchStatus, MatchesSessionStatus } from 'src/enum/status.enum';
+import { MatchStatus, MatchesSessionStatus, TournamentStatus } from 'src/enum/status.enum';
 import { TournamentMatch } from 'src/entities/tounament-match.entity';
 import { ScoreService } from './score.service';
 
@@ -115,6 +115,33 @@ describe('ScoreService.validateMatch against a stale score', () => {
         ).rejects.toBeInstanceOf(ConflictException);
         expect(matchRepo.updateIfStatus).not.toHaveBeenCalled();
     });
+});
+
+describe('ScoreService.validateMatch on a finished tournament', () => {
+    it.each([TournamentStatus.COMPLETED, TournamentStatus.CANCELLED])(
+        'refuses the validation of a %s tournament',
+        async (status) => {
+            const matchRepo = {
+                findByIdInTournament: vi.fn(async () => ({ id: 'm1', status: MatchStatus.ENDED })),
+                updateIfStatus: vi.fn(),
+            };
+            const service = new ScoreService(
+                { findByCode: vi.fn(async () => ({ id: 'T1', status })) } as never,
+                matchRepo as never,
+                {} as never,
+                {} as never,
+                {} as never,
+                {} as never,
+                {} as never,
+                {} as never,
+            );
+
+            await expect(
+                service.validateMatch('CODE', 'm1', 'AAAA', 'BBBB'),
+            ).rejects.toBeInstanceOf(BadRequestException);
+            expect(matchRepo.updateIfStatus).not.toHaveBeenCalled();
+        },
+    );
 });
 
 describe('ScoreService.validateMatch racing a score change', () => {

@@ -142,6 +142,14 @@ export class ScoreService {
         const match = await this.matchRepo.findByIdInTournament(matchId, tournament.id);
         if (!match) throw new NotFoundException('Match introuvable.');
 
+        // The super-admin may close or cancel a tournament while a score still waits to be validated.
+        if (
+            tournament.status === TournamentStatus.COMPLETED ||
+            tournament.status === TournamentStatus.CANCELLED
+        ) {
+            throw new BadRequestException("Le tournoi n'est pas en cours.");
+        }
+
         if (match.status !== MatchStatus.ENDED) {
             throw new BadRequestException("Le match doit être terminé avant d'être validé.");
         }
