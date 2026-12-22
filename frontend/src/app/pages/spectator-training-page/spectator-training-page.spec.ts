@@ -259,6 +259,18 @@ describe('SpectatorTrainingPage', () => {
     );
   });
 
+  it('empile les deux classements sous 1024 px, sans les découper en pages', () => {
+    const width = window.innerWidth;
+    window.innerWidth = 800;
+    const { fixture } = setup({ session: session({ status: 'CLOSED' }), rounds: [round(1)] });
+    window.innerWidth = width;
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('.spectator-page.stacked .board:not(.split)')).not.toBeNull();
+    expect(element.querySelectorAll('.board app-leaderboard.fill')).toHaveLength(0);
+    expect(element.querySelector('.board app-page-progress')).toBeNull();
+  });
+
   it('explique le cumul dans l’onglet club, l’ordre du classement restant dans la légende', () => {
     const { fixture } = setup({ session: session({ status: 'CLOSED' }), rounds: [round(1)] });
     fixture.componentInstance.isMobile.set(true);

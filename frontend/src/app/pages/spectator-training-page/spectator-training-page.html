@@ -1,4 +1,4 @@
-<div class="spectator-page">
+<div class="spectator-page" [class.stacked]="isStacked() && !isMobile()">
   <app-spectator-header
     kind="Entraînement"
     [title]="session() ? (session()!.date | date: 'EEEE d MMMM y') : null"
@@ -110,7 +110,7 @@
         }
       }
     } @else {
-      <div class="board" [class.split]="phase() !== 'break'">
+      <div class="board" [class.split]="phase() !== 'break' && !isStacked()">
         @if (phase() === 'live') {
           <section class="panel matches">
             <h2 class="panel-title">Matchs du round</h2>
@@ -134,20 +134,22 @@
             [table]="leaderboardTable()"
             [isLoading]="leaderboardLoading()"
             [framed]="false"
-            [fillHeight]="true"
+            [fillHeight]="!isStacked()"
             [showPodium]="showPodium()"
             [listColumns]="rankingColumns()"
-            [pageStart]="rankingPager.start()"
-            [pageSize]="rankingPageSize()"
+            [pageStart]="isStacked() ? 0 : rankingPager.start()"
+            [pageSize]="isStacked() ? null : rankingPageSize()"
             emptyLabel="Aucun match validé pour l'instant."
             (capacityChange)="rankingPageSize.set($event)"
           />
-          <app-page-progress
-            [page]="rankingPager.page()"
-            [pageCount]="rankingPager.pageCount()"
-            [intervalMs]="rankingPageMsProgress"
-            [label]="rankingPageLabel()"
-          />
+          @if (!isStacked()) {
+            <app-page-progress
+              [page]="rankingPager.page()"
+              [pageCount]="rankingPager.pageCount()"
+              [intervalMs]="rankingPageMsProgress"
+              [label]="rankingPageLabel()"
+            />
+          }
         </section>
         @if (phase() === 'finished') {
           <section class="panel club">
@@ -160,18 +162,20 @@
               [isLoading]="clubLeaderboardLoading()"
               [error]="clubLeaderboardError()"
               [framed]="false"
-              [fillHeight]="true"
-              [pageStart]="clubPager.start()"
-              [pageSize]="clubPageSize()"
+              [fillHeight]="!isStacked()"
+              [pageStart]="isStacked() ? 0 : clubPager.start()"
+              [pageSize]="isStacked() ? null : clubPageSize()"
               emptyLabel="Aucun membre du club n'a encore de match validé (les invités ne sont pas comptés)."
               (capacityChange)="clubPageSize.set($event)"
             />
-            <app-page-progress
-              [page]="clubPager.page()"
-              [pageCount]="clubPager.pageCount()"
-              [intervalMs]="rankingPageMsProgress"
-              [label]="clubPageLabel()"
-            />
+            @if (!isStacked()) {
+              <app-page-progress
+                [page]="clubPager.page()"
+                [pageCount]="clubPager.pageCount()"
+                [intervalMs]="rankingPageMsProgress"
+                [label]="clubPageLabel()"
+              />
+            }
           </section>
         }
       </div>

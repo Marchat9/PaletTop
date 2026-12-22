@@ -125,16 +125,16 @@
         width: 4rem;
       }
 
+      // One line when the name fits, two otherwise: both hold in the height of a row.
       .max-two-lines {
-        display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        -webkit-line-clamp: unset;
+        line-height: 1.15;
+        overflow-wrap: anywhere;
       }
 
       .col-name {
         max-width: 0;
+        padding-top: 0.1rem;
+        padding-bottom: 0.1rem;
       }
 
       // Same line as the name: the rows keep their height.
