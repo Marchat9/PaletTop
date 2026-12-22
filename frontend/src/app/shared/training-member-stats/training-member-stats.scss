@@ -127,11 +127,14 @@
     max-width: 0;
     font-weight: 500;
 
+    // On a second line rather than cut.
     .name {
-      display: block;
+      display: -webkit-box;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
     }
   }
 
@@ -163,6 +166,17 @@
         display: block;
         height: 100%;
         background: var(--color-primary);
+      }
+    }
+  }
+
+  // On a phone the win rate is its figure alone: the room of its bar goes to the name.
+  @media (width < 480px) {
+    .col-stat.col-rate {
+      width: 3.5rem;
+
+      .rate-bar {
+        display: none;
       }
     }
   }
