@@ -5,7 +5,7 @@
     >
     <app-input-text
       id="tournament-home-team"
-      placeholder="Ex: Club de la Boule d'Or"
+      placeholder="Ex : Club de la Boule d'Or"
       [formControl]="group().controls.homeTeam"
     ></app-input-text>
   </div>
@@ -16,7 +16,7 @@
     >
     <app-input-text
       id="tournament-away-team"
-      placeholder="Ex: Club du Cochonnet Fringant"
+      placeholder="Ex : Club du Cochonnet Fringant"
       [formControl]="group().controls.awayTeam"
     ></app-input-text>
     @if (group().controls.awayTeam.errors?.['sameClub']) {
