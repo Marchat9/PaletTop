@@ -61,7 +61,10 @@ function goalSentence(goal: ClubGoal): string {
     case 'catch-up':
       return `Plus que ${plural(goal.winsGap, 'victoire', 'victoires')} pour passer ${target}`;
     case 'goal-average':
-      return `Plus que ${plural(goal.pointsGap, "point d'écart", "points d'écart")} pour passer ${target}`;
+      // Same wins and goal average: only the points scored keep them ahead.
+      return goal.pointsGap <= 0
+        ? `À égalité avec le ${target} : marquez plus de points pour passer devant`
+        : `Plus que ${plural(goal.pointsGap, "point d'écart", "points d'écart")} pour passer ${target}`;
     case 'lead':
       return goal.winsGap === 0
         ? `À égalité de victoires avec le ${target}, devant au goal-average`
@@ -77,6 +80,9 @@ function goalTooltip(goal: ClubGoal, wins: number, targetWins: number): string {
     case 'catch-up':
       return `La barre compare vos victoires à celles du ${target} : ${figures}. Elle est pleine quand vous l'avez rattrapé.`;
     case 'goal-average':
+      if (goal.pointsGap <= 0) {
+        return `Vous avez autant de victoires (${wins}) et le même goal-average que le ${target} : il vous devance aux points marqués.`;
+      }
       return `Vous avez autant de victoires que le ${target} (${wins}). Il vous départage au goal-average, la différence entre points marqués et encaissés : il vous en manque ${goal.pointsGap}.`;
     case 'lead':
       return `Vous êtes 1er. La barre compare vos victoires à celles du ${target} : ${figures}.`;

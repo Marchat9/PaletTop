@@ -23,7 +23,7 @@ describe('championshipStartBlocker', () => {
 
   it('explains an uneven split', () => {
     expect(championshipStartBlocker(championship(clubs(3, 5)))).toContain(
-      '3 équipe(s) pour Home, 5 pour Away',
+      '3 équipes pour Home, 5 pour Away',
     );
   });
 

@@ -9,7 +9,10 @@ import {
   PodiumStepView,
 } from 'src/app/shared/leaderboard-podium/leaderboard-podium';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
-import { championshipStartBlocker } from 'src/app/utils/championship-start.util';
+import {
+  CHAMPIONSHIP_TEAMS_PER_CLUB,
+  championshipStartBlocker,
+} from 'src/app/utils/championship-start.util';
 import { registeredTeamsLabel, registrationCapacity } from 'src/app/utils/team-capacity.util';
 import {
   TournamentGuidedStep,
@@ -220,9 +223,10 @@ export class TournamentNextStep {
     return this.step() === 'play' && !!limit && !!round && round >= limit;
   });
 
-  public readonly prepareSay = computed(
-    () =>
-      `Inscrivez chaque équipe une par une, ou envoyez un fichier avec toutes les équipes d'un coup. Il en faut au moins ${MIN_TEAMS_TO_START} pour démarrer.`,
+  public readonly prepareSay = computed(() =>
+    this.tournament()?.configuration.competitionMode === 'championship'
+      ? `Inscrivez chaque équipe une par une. Un championnat se joue à ${CHAMPIONSHIP_TEAMS_PER_CLUB} équipes contre ${CHAMPIONSHIP_TEAMS_PER_CLUB}.`
+      : `Inscrivez chaque équipe une par une, ou envoyez un fichier avec toutes les équipes d'un coup. Il en faut au moins ${MIN_TEAMS_TO_START} pour démarrer.`,
   );
 
   public readonly pdfNote = PDF_NOTE;

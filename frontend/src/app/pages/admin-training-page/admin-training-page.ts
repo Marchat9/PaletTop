@@ -202,7 +202,9 @@ export class AdminTrainingPage implements OnInit {
     const day = formatDate(open.date, 'EEEE dd/MM/yyyy', this.locale);
     const label = day.charAt(0).toUpperCase() + day.slice(1);
     const count = open.participantsCount;
-    return `${label} · ${count} ${count > 1 ? 'participants' : 'participant'}`;
+    // Two sessions may be open the same day: its name, else its code, tells which one this is.
+    const session = open.name ? `« ${open.name} »` : `code ${open.code}`;
+    return `${label} · ${session} · ${count} ${count > 1 ? 'participants' : 'participant'}`;
   });
   // Most recent date, whatever the order of the list (a session can be created for a past date).
   public readonly lastSessionDate = computed(

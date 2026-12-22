@@ -389,7 +389,9 @@ describe('AdminTrainingPage guide', () => {
     const { fixture } = connected([session('S1', 'OPEN')]);
 
     // The tests run in the default locale: the day name is not checked.
-    expect(fixture.componentInstance.openSessionLabel()).toMatch(/ 18\/12\/2026 · 8 participants$/);
+    expect(fixture.componentInstance.openSessionLabel()).toMatch(
+      / 18\/12\/2026 · (« .+ »|code \w+) · 8 participants$/,
+    );
   });
 
   it('keeps the choice of the club it was made for', () => {
