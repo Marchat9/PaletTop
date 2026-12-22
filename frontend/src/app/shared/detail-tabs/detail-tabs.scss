@@ -15,11 +15,12 @@
 
   // The tabs that are not open fade back, so that the open one stands out (a popup's mode switch).
   &.mute-inactive .detail-tab:not(.active) app-button {
-    opacity: 0.55;
+    // Faded, but still readable: more would make the other choice look disabled.
+    opacity: 0.8;
     transition: opacity 0.15s ease;
 
     &:hover {
-      opacity: 0.85;
+      opacity: 0.9;
     }
   }
 
