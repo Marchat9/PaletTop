@@ -19,6 +19,10 @@ export class CardCollapsible implements OnInit {
     this.isExpanded.set(this.defaultExpanded());
   }
 
+  expand(): void {
+    this.isExpanded.set(true);
+  }
+
   toggleExpanded(): void {
     this.isExpanded.update((value) => !value);
   }

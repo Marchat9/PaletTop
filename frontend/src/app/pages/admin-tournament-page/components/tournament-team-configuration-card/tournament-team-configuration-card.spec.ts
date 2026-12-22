@@ -153,6 +153,24 @@ describe('TournamentTeamConfigurationCard', () => {
     expect(searchSpy).toHaveBeenCalledWith('Pal');
   });
 
+  it('opens a collapsed card before starting the creation of a team', async () => {
+    const { fixture, card } = render();
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('.card-collapsible-header') as HTMLElement).click();
+    fixture.detectChanges();
+    const teamConfig = fixture.debugElement.query(By.directive(TeamConfig))
+      .componentInstance as TeamConfig;
+    let wasInert: boolean | null = null;
+    vi.spyOn(teamConfig, 'startTeamCreation').mockImplementation(() => {
+      wasInert = element.querySelector('[inert]') !== null;
+    });
+
+    card.startTeamCreation();
+    await fixture.whenStable();
+
+    expect(wasInert).toBe(false);
+  });
+
   it('opens the import wizard of the team configuration on startTeamImport()', () => {
     const fixture = TestBed.createComponent(TournamentTeamConfigurationCard);
     fixture.componentRef.setInput('tournament', buildTournament([]));

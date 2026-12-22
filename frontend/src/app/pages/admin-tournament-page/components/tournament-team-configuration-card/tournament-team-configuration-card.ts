@@ -1,8 +1,10 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   inject,
+  Injector,
   input,
   output,
   signal,
@@ -44,11 +46,15 @@ export class TournamentTeamConfigurationCard {
   public readonly isExporting = signal(false);
 
   private readonly teamConfig = viewChild(TeamConfig);
+  private readonly card = viewChild.required(CardCollapsible);
+  private readonly injector = inject(Injector);
   private readonly pdfExport = inject(PdfExportService);
 
   /** "Add a team" asked from the next-step card. */
   public startTeamCreation(): void {
-    this.teamConfig()?.startTeamCreation();
+    this.card().expand();
+    // A collapsed content is inert: its fields only take the focus once the card is rendered open.
+    afterNextRender(() => this.teamConfig()?.startTeamCreation(), { injector: this.injector });
   }
 
   /** "Import from Excel" asked from the next-step card. */
