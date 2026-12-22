@@ -6,4 +6,19 @@
 
 .spectator-page {
   @include spectator.page;
+
+  // Closed session on a narrow screen: the page takes the height of its two leaderboards.
+  &.stacked {
+    flex: 0 0 auto;
+    overflow: visible;
+
+    .board,
+    .board .panel {
+      flex: 0 0 auto;
+    }
+
+    .board .panel {
+      overflow: visible;
+    }
+  }
 }

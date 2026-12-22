@@ -73,6 +73,8 @@ import { environment } from 'src/environments/environment';
 const MATCH_PAGE_MS = 10_000;
 /** Time a page of a leaderboard stays on screen. */
 const RANKING_PAGE_MS = 12_000;
+/** Below this width the two leaderboards of a closed session go one below the other. */
+const SIDE_BY_SIDE_MIN_PX = 1024;
 
 /** Tab shown on mobile, where nothing turns on its own: the spectator scrolls. */
 export type SpectatorTrainingTab = 'ranking' | 'matches' | 'club';
@@ -260,6 +262,10 @@ export class SpectatorTrainingPage {
 
   // ======= Layout =======
   public readonly isMobile = signal(false);
+  /** Too narrow for the two leaderboards of a closed session to share the width. */
+  private readonly isNarrow = signal(false);
+  /** The leaderboards one below the other, each in full: the page scrolls instead of paging. */
+  public readonly isStacked = computed(() => this.phase() === 'finished' && this.isNarrow());
   /** Side by side with the matches or the club leaderboard, one column; alone on screen, two. */
   public readonly rankingColumns = computed<1 | 2>(() => (this.phase() === 'break' ? 2 : 1));
   /** During a round the matches come first, otherwise the session leaderboard. */
@@ -288,7 +294,10 @@ export class SpectatorTrainingPage {
 
     this.destroyRef.onDestroy(() => this.store.dispatch(leaveTrainingSession()));
 
-    const setMode = () => this.isMobile.set(window.innerWidth < environment.limitMobileSizePx);
+    const setMode = () => {
+      this.isMobile.set(window.innerWidth < environment.limitMobileSizePx);
+      this.isNarrow.set(window.innerWidth < SIDE_BY_SIDE_MIN_PX);
+    };
     setMode();
     window.addEventListener('resize', setMode);
     this.destroyRef.onDestroy(() => window.removeEventListener('resize', setMode));
