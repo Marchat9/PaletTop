@@ -195,7 +195,7 @@ export class AdminTrainingSessionPage implements OnInit, OnDestroy {
   private readonly adminPassword = computed(() => this.adminSession()?.password ?? null);
   public readonly isSessionOpen = computed(() => this.session()?.status === 'OPEN');
   /** Closed or cancelled. */
-  private readonly isSessionFinished = computed(() => {
+  protected readonly isSessionFinished = computed(() => {
     const status = this.session()?.status;
     return !!status && isSessionFinished(status);
   });

@@ -56,6 +56,7 @@
     <app-session-participants
       [participants]="session()?.participants ?? []"
       [newParticipantId]="lastCheckedIn()?.id ?? null"
+      [finished]="isSessionFinished()"
     />
 
     <app-session-teams

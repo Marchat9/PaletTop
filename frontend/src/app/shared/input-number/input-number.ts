@@ -83,7 +83,7 @@ export class InputNumber implements ControlValueAccessor {
   // 6 would travel all the way to the API and come back as a 400.
   // The minimum is only enforced on blur: while typing, "1" on the way to "123" must not jump to a
   // min of 2 (which would give "223"). The form's own min validator flags the value meanwhile.
-  onInput(value: string): void {
+  onInput(value: string, field?: HTMLInputElement): void {
     const nextValue = Number(value);
     if (Number.isNaN(nextValue)) {
       return;
@@ -91,7 +91,16 @@ export class InputNumber implements ControlValueAccessor {
     // An empty field is not a value yet: left as it is, so it can be retyped without the bounds
     // jumping in.
     const max = this.max();
-    this.emitValue(value !== '' && max != null && nextValue > max ? max : nextValue);
+    if (value !== '' && max != null && nextValue > max) {
+      // The bound value may already be the maximum, in which case the binding would not rewrite
+      // the field and it would keep showing what was typed.
+      if (field) {
+        field.value = String(max);
+      }
+      this.emitValue(max);
+      return;
+    }
+    this.emitValue(nextValue);
   }
 
   onBlur(value: string): void {

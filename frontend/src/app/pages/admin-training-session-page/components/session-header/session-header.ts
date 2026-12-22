@@ -7,6 +7,7 @@ import {
   LOCALE_ID,
 } from '@angular/core';
 import { formatDate } from '@angular/common';
+import { isSessionFinished } from 'src/app/store/training/training.models';
 import { Nullable } from 'src/app/models/nullable.model';
 import { AdminPageHeader } from 'src/app/shared/admin-page-header/admin-page-header';
 import {
@@ -29,6 +30,10 @@ import {
 })
 export class SessionHeader {
   public readonly session = input<Nullable<TrainingSessionAdminDto>>(null);
+  protected readonly finished = computed(() => {
+    const status = this.session()?.status;
+    return !!status && isSessionFinished(status);
+  });
   /** Key information of the session (present players, round…), computed by the page. */
   public readonly infos = input<AdminHeaderInfo[]>([]);
 
