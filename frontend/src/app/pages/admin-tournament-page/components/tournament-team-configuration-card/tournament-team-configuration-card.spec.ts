@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import { By } from '@angular/platform-browser';
 import { TeamConfig } from './team-config/team-config';
+import { CARD_EXPAND_MS } from 'src/app/shared/card-collapsible/card-collapsible';
 import { TournamentTeamConfigurationCard } from './tournament-team-configuration-card';
 import { TounamentTeamDto, TournamentDto } from 'src/app/store/tournament/tournament.models';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
@@ -151,6 +152,27 @@ describe('TournamentTeamConfigurationCard', () => {
 
     teamConfig.clubSearchRequested.emit('Pal');
     expect(searchSpy).toHaveBeenCalledWith('Pal');
+  });
+
+  it('opens a collapsed card before starting the creation of a team', async () => {
+    const { fixture, card } = render();
+    const element = fixture.nativeElement as HTMLElement;
+    (element.querySelector('.card-collapsible-header') as HTMLElement).click();
+    fixture.detectChanges();
+    const teamConfig = fixture.debugElement.query(By.directive(TeamConfig))
+      .componentInstance as TeamConfig;
+    let wasInert: boolean | null = null;
+    vi.spyOn(teamConfig, 'startTeamCreation').mockImplementation(() => {
+      wasInert = element.querySelector('[inert]') !== null;
+    });
+
+    vi.useFakeTimers();
+    card.startTeamCreation();
+    fixture.detectChanges();
+    vi.advanceTimersByTime(CARD_EXPAND_MS);
+    vi.useRealTimers();
+
+    expect(wasInert).toBe(false);
   });
 
   it('opens the import wizard of the team configuration on startTeamImport()', () => {

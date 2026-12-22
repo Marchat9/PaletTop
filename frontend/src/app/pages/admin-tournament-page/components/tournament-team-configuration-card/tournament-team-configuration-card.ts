@@ -12,7 +12,7 @@ import { Nullable } from 'src/app/models/nullable.model';
 import { TeamConfigEvent } from 'src/app/models/team-config.model';
 import { TournamentStatus } from 'src/app/models/tournament-status.enum';
 import { PdfExportService } from 'src/app/services/pdf-export.service';
-import { CardCollapsible } from 'src/app/shared/card-collapsible/card-collapsible';
+import { CARD_EXPAND_MS, CardCollapsible } from 'src/app/shared/card-collapsible/card-collapsible';
 import { Icon } from 'src/app/shared/icon/icon';
 import { Notification } from 'src/app/store/app-config/app-config.model';
 import { TournamentDto } from 'src/app/store/tournament/tournament.models';
@@ -44,11 +44,19 @@ export class TournamentTeamConfigurationCard {
   public readonly isExporting = signal(false);
 
   private readonly teamConfig = viewChild(TeamConfig);
+  private readonly card = viewChild.required(CardCollapsible);
   private readonly pdfExport = inject(PdfExportService);
 
   /** "Add a team" asked from the next-step card. */
   public startTeamCreation(): void {
-    this.teamConfig()?.startTeamCreation();
+    if (this.card().isExpanded()) {
+      this.teamConfig()?.startTeamCreation();
+      return;
+    }
+    this.card().expand();
+    // A collapsed content is inert and has no height: the field takes the focus and is scrolled to
+    // once the card has finished unfolding.
+    setTimeout(() => this.teamConfig()?.startTeamCreation(), CARD_EXPAND_MS);
   }
 
   /** "Import from Excel" asked from the next-step card. */
