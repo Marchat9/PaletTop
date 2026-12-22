@@ -41,9 +41,9 @@ const DONE_MESSAGES: Record<string, string> = {
   [resetSuperAdminTournamentPasswordSuccess.type]: 'Mot de passe réinitialisé.',
   [deleteSuperAdminTrainingsSuccess.type]: 'Suppression effectuée.',
   [resetSuperAdminTrainingPasswordSuccess.type]: 'Mot de passe réinitialisé.',
-  [cancelSuperAdminSessionSuccess.type]: 'Séance annulée.',
-  [forceCloseSuperAdminSessionSuccess.type]: 'Séance clôturée.',
-  [restoreSuperAdminSessionSuccess.type]: 'Séance rétablie.',
+  [cancelSuperAdminSessionSuccess.type]: 'Session annulée.',
+  [forceCloseSuperAdminSessionSuccess.type]: 'Session clôturée.',
+  [restoreSuperAdminSessionSuccess.type]: 'Session rétablie.',
 };
 
 @Injectable()
