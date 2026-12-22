@@ -171,13 +171,21 @@
   }
 
   // On a phone the win rate is its figure alone: the room of its bar goes to the name.
+  // Each statistic shrinks to its content, for the same reason.
   @media (width < 480px) {
-    .col-stat.col-rate {
-      width: 3.5rem;
+    th,
+    td {
+      padding-left: 0.3rem;
+      padding-right: 0.3rem;
+    }
 
-      .rate-bar {
-        display: none;
-      }
+    .col-stat,
+    .col-stat.col-rate {
+      width: 1%;
+    }
+
+    .rate .rate-bar {
+      display: none;
     }
   }
 
