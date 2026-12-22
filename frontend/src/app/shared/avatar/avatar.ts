@@ -6,6 +6,11 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
  *
  * Decorative - the full name is always shown next to it, so the pill is hidden from screen readers.
  */
+/** First whole character of a word, upper-cased: an emoji is one, not its first half. */
+function firstCharacter(word: string): string {
+  return (Array.from(word)[0] ?? '').toUpperCase();
+}
+
 @Component({
   selector: 'app-avatar',
   imports: [],
@@ -25,12 +30,12 @@ export class Avatar {
       return '?';
     }
 
-    const first = words[0].charAt(0).toUpperCase();
+    const first = firstCharacter(words[0]);
     if (this.maxLetters() === 1 || words.length === 1) {
       return first;
     }
 
     // First and last word: "Jean-Pierre Martin" gives JM, not JP.
-    return first + words[words.length - 1].charAt(0).toUpperCase();
+    return first + firstCharacter(words[words.length - 1]);
   });
 }

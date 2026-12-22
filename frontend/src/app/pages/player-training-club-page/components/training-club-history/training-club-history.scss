@@ -81,7 +81,10 @@
         .label {
           margin: 0;
           overflow-wrap: anywhere;
-          text-transform: capitalize;
+
+          &::first-letter {
+            text-transform: uppercase;
+          }
         }
 
         .figures {

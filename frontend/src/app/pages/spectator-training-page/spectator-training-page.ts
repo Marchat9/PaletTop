@@ -173,7 +173,10 @@ export class SpectatorTrainingPage {
       case 'waiting':
         return { label: 'Séance pas encore commencée', tone: 'draft' };
       case 'finished':
-        return { label: `Séance terminée · ${this.roundCount()} rounds`, tone: 'success' };
+        return {
+          label: `Séance terminée · ${this.roundCount()} ${this.roundCount() > 1 ? 'rounds' : 'round'}`,
+          tone: 'success',
+        };
       default:
         return { label: 'Séance en cours', tone: 'ongoing' };
     }

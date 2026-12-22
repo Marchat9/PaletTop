@@ -65,7 +65,9 @@
           overflow-wrap: anywhere;
 
           &.capitalize {
-            text-transform: capitalize;
+            &::first-letter {
+              text-transform: uppercase;
+            }
           }
         }
       }

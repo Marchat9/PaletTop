@@ -1,3 +1,4 @@
+import { byeLabelOf } from '../bye-label.util';
 import { TeamRosters } from 'src/app/models/team-roster.model';
 import { rostersOfTournament, teamDisplayOfTournament } from 'src/app/utils/team-roster.util';
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces';
@@ -43,7 +44,7 @@ function matchRow(
         number: a.number,
         hideName: a.hideName,
       }),
-      { text: 'Exempté', italics: true, alignment: 'center', color: '#666666' },
+      { text: byeLabelOf(match), italics: true, alignment: 'center', color: '#666666' },
       '',
     ];
   }
