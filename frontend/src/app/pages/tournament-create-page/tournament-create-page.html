@@ -43,9 +43,15 @@
         {{ creationError() }}
       </p>
     }
-    @if (formEdited() && !!invalidFieldNames()) {
-      <div class="validation-error">
-        <p>Les champs suivants sont requis ou invalides :</p>
+    @if (invalidFieldNames()) {
+      <div class="validation-error" [class.is-hint]="!formEdited()">
+        <p>
+          {{
+            formEdited()
+              ? 'Les champs suivants sont requis ou invalides :'
+              : 'Pour créer le tournoi, renseignez :'
+          }}
+        </p>
         <ul>
           @for (field of invalidFieldNames(); track field) {
             <li>{{ field }}</li>

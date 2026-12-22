@@ -4,10 +4,12 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { registrationCapacity } from 'src/app/utils/team-capacity.util';
 import { Nullable } from 'src/app/models/nullable.model';
@@ -94,7 +96,14 @@ export class TeamCreationPanel {
     return team ? { name: teamDisplayName(team), code: team.code ?? null } : null;
   });
 
+  private readonly createdBanner = viewChild<ElementRef<HTMLElement>>('createdBanner');
+
   constructor() {
+    // jsdom has no scrollIntoView: the call is optional.
+    effect(() => {
+      this.lastCreated();
+      this.createdBanner()?.nativeElement.scrollIntoView?.({ block: 'nearest' });
+    });
     effect(() => {
       const pending = this.pendingCreation();
       if (!pending) {
