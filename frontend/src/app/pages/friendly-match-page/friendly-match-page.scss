@@ -6,9 +6,37 @@
   max-width: 800px;
   margin: 0 auto;
 
+  .intro,
+  .explanation {
+    color: var(--color-on-surface-variant);
+
+    h1,
+    h2 {
+      margin: 0 0 0.5rem;
+      font-family: var(--font-headline);
+      color: var(--color-on-surface);
+    }
+
+    h1 {
+      font-size: 1.4rem;
+    }
+
+    h2 {
+      font-size: 1.2rem;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
   // On a phone the score pads are what people tap during the game: they come first, the names
   // and the target (set once) below them.
   @media (width < 768px) {
+    .intro {
+      order: -2;
+    }
+
     app-friendly-match-score {
       order: -1;
     }
