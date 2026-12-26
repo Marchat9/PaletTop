@@ -1,4 +1,5 @@
-import { Dialog } from '@angular/cdk/dialog';
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
+import { Overlay } from '@angular/cdk/overlay';
 import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { environment } from '@environment';
 import { first } from 'rxjs';
@@ -20,6 +21,8 @@ export class PwaInstallService {
   private readonly installed = signal(false);
 
   private readonly dialog = inject(Dialog);
+  private readonly overlay = inject(Overlay);
+  private banner: DialogRef<unknown, InstallPwaPopupComponent> | null = null;
 
   constructor() {
     // No window at build time.
@@ -82,19 +85,28 @@ export class PwaInstallService {
   }
 
   public displayInstallPopUp(): void {
-    this.dialog
-      .open(InstallPwaPopupComponent, {
-        panelClass: 'dialog-panel',
-        backdropClass: 'dialog-backdrop',
-      })
-      .closed.pipe(first())
-      .subscribe(() => {
-        // Covers backdrop click / Escape (which bypass InstallPwaPopupComponent.close())
-        // and a cancelled native install prompt — both must still start the dismiss
-        // cooldown. Redundant with the explicit close() button's own dismiss() call,
-        // which is harmless since dismiss() just overwrites a timestamp.
-        this.dismiss();
-      });
+    if (this.banner) {
+      return;
+    }
+    // A banner and not a popup: the page stays usable and the visitor keeps the focus.
+    const banner = this.dialog.open(InstallPwaPopupComponent, {
+      hasBackdrop: false,
+      ariaModal: false,
+      autoFocus: false,
+      restoreFocus: false,
+      closeOnNavigation: false,
+      // Above the bottom navigation of the phones.
+      positionStrategy: this.overlay.position().global().bottom('5.5rem').centerHorizontally(),
+    });
+    this.banner = banner;
+    banner.closed.pipe(first()).subscribe(() => {
+      this.banner = null;
+      // Covers Escape (which bypasses InstallPwaPopupComponent.close())
+      // and a cancelled native install prompt — both must still start the dismiss
+      // cooldown. Redundant with the explicit close() button's own dismiss() call,
+      // which is harmless since dismiss() just overwrites a timestamp.
+      this.dismiss();
+    });
   }
 
   private isStandalone(): boolean {
