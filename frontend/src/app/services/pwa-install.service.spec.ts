@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
 import { PwaInstallService } from './pwa-install.service';
 import { environment } from '@environment';
@@ -99,6 +100,18 @@ describe('PwaInstallService', () => {
       Date.now() - environment.pwa.delayRepromptInDay * 24 * 60 * 60 * 1000 - 1000;
     localStorage.setItem('pwa-install-dismissed-at', overNDaysAgo.toString());
     expect(service.shouldShowPrompt()).toBe(true);
+  });
+
+  it('offers the install as a banner that leaves the page usable', () => {
+    const open = vi.spyOn(TestBed.inject(Dialog), 'open');
+    const service = TestBed.inject(PwaInstallService);
+
+    service.displayInstallPopUp();
+    service.displayInstallPopUp();
+
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(open.mock.calls[0][1]).toMatchObject({ hasBackdrop: false, autoFocus: false });
+    TestBed.inject(Dialog).closeAll();
   });
 
   it('marks the app installed on appinstalled and stops showing the prompt', () => {
