@@ -1,10 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { DialogRef } from '@angular/cdk/dialog';
 import { InstallPwaPopupComponent } from './install-pwa-popup';
 import { PwaInstallService } from 'src/app/services/pwa-install.service';
 
 function setup(platform: 'android' | 'ios' | 'unsupported') {
-  const dialogRefMock = { close: vi.fn() };
   const pwaInstallServiceMock = {
     platform: () => platform,
     dismiss: vi.fn(),
@@ -13,15 +11,14 @@ function setup(platform: 'android' | 'ios' | 'unsupported') {
 
   TestBed.configureTestingModule({
     imports: [InstallPwaPopupComponent],
-    providers: [
-      { provide: DialogRef, useValue: dialogRefMock },
-      { provide: PwaInstallService, useValue: pwaInstallServiceMock },
-    ],
+    providers: [{ provide: PwaInstallService, useValue: pwaInstallServiceMock }],
   });
 
   const fixture = TestBed.createComponent(InstallPwaPopupComponent);
+  const closed = vi.fn();
+  fixture.componentInstance.closed.subscribe(closed);
   fixture.detectChanges();
-  return { fixture, dialogRefMock, pwaInstallServiceMock };
+  return { fixture, closed, pwaInstallServiceMock };
 }
 
 describe('InstallPwaPopupComponent', () => {
@@ -40,21 +37,21 @@ describe('InstallPwaPopupComponent', () => {
     expect(compiled.querySelector('app-button')).not.toBeNull();
   });
 
-  it('dismisses via the service and closes the dialog on close()', () => {
-    const { fixture, dialogRefMock, pwaInstallServiceMock } = setup('android');
+  it('dismisses via the service and closes the banner on close()', () => {
+    const { fixture, closed, pwaInstallServiceMock } = setup('android');
 
     fixture.componentInstance.close();
 
     expect(pwaInstallServiceMock.dismiss).toHaveBeenCalled();
-    expect(dialogRefMock.close).toHaveBeenCalled();
+    expect(closed).toHaveBeenCalled();
   });
 
-  it('triggers the native prompt and closes the dialog on install()', () => {
-    const { fixture, dialogRefMock, pwaInstallServiceMock } = setup('android');
+  it('triggers the native prompt and closes the banner on install()', () => {
+    const { fixture, closed, pwaInstallServiceMock } = setup('android');
 
     fixture.componentInstance.install();
 
     expect(pwaInstallServiceMock.promptInstall).toHaveBeenCalled();
-    expect(dialogRefMock.close).toHaveBeenCalled();
+    expect(closed).toHaveBeenCalled();
   });
 });

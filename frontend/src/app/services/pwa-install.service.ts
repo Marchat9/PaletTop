@@ -1,8 +1,8 @@
-import { Dialog, DialogRef } from '@angular/cdk/dialog';
-import { Overlay } from '@angular/cdk/overlay';
+import { Overlay, OverlayRef } from '@angular/cdk/overlay';
+import { ComponentPortal } from '@angular/cdk/portal';
 import { DOCUMENT, Injectable, computed, inject, signal } from '@angular/core';
 import { environment } from '@environment';
-import { first } from 'rxjs';
+import { filter } from 'rxjs';
 import { InstallPwaPopupComponent } from 'src/app/modales/install-pwa-popup/install-pwa-popup';
 
 export type PwaInstallPlatform = 'android' | 'ios' | 'unsupported';
@@ -20,9 +20,8 @@ export class PwaInstallService {
   private readonly deferredPrompt = signal<BeforeInstallPromptEvent | null>(null);
   private readonly installed = signal(false);
 
-  private readonly dialog = inject(Dialog);
   private readonly overlay = inject(Overlay);
-  private banner: DialogRef<unknown, InstallPwaPopupComponent> | null = null;
+  private banner: OverlayRef | null = null;
 
   constructor() {
     // No window at build time.
@@ -88,25 +87,25 @@ export class PwaInstallService {
     if (this.banner) {
       return;
     }
-    // A banner and not a popup: the page stays usable and the visitor keeps the focus.
-    const banner = this.dialog.open(InstallPwaPopupComponent, {
-      hasBackdrop: false,
-      ariaModal: false,
-      autoFocus: false,
-      restoreFocus: false,
-      closeOnNavigation: false,
+    // A bare overlay and not a dialog: a dialog takes the focus and keeps the Tab key inside it,
+    // while the page must stay usable.
+    const banner = this.overlay.create({
       // Above the bottom navigation of the phones.
       positionStrategy: this.overlay.position().global().bottom('5.5rem').centerHorizontally(),
     });
     this.banner = banner;
-    banner.closed.pipe(first()).subscribe(() => {
-      this.banner = null;
-      // Covers Escape (which bypasses InstallPwaPopupComponent.close())
-      // and a cancelled native install prompt — both must still start the dismiss
-      // cooldown. Redundant with the explicit close() button's own dismiss() call,
-      // which is harmless since dismiss() just overwrites a timestamp.
+    const close = () => {
+      // Also starts the cooldown after the install button: the native prompt may be cancelled.
       this.dismiss();
-    });
+      banner.dispose();
+      this.banner = null;
+    };
+    banner.attach(new ComponentPortal(InstallPwaPopupComponent)).instance.closed.subscribe(close);
+    // The close cross cannot be reached with the keyboard.
+    banner
+      .keydownEvents()
+      .pipe(filter((event) => event.key === 'Escape'))
+      .subscribe(close);
   }
 
   private isStandalone(): boolean {
