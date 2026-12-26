@@ -1,4 +1,3 @@
-import { Dialog } from '@angular/cdk/dialog';
 import { TestBed } from '@angular/core/testing';
 import { PwaInstallService } from './pwa-install.service';
 import { environment } from '@environment';
@@ -102,16 +101,22 @@ describe('PwaInstallService', () => {
     expect(service.shouldShowPrompt()).toBe(true);
   });
 
-  it('offers the install as a banner that leaves the page usable', () => {
-    const open = vi.spyOn(TestBed.inject(Dialog), 'open');
+  it('offers the install as a single banner that does not take the focus', () => {
     const service = TestBed.inject(PwaInstallService);
+    const focused = document.activeElement;
 
     service.displayInstallPopUp();
     service.displayInstallPopUp();
+    TestBed.tick();
 
-    expect(open).toHaveBeenCalledTimes(1);
-    expect(open.mock.calls[0][1]).toMatchObject({ hasBackdrop: false, autoFocus: false });
-    TestBed.inject(Dialog).closeAll();
+    const banners = document.querySelectorAll('.install-modal');
+    expect(banners.length).toBe(1);
+    expect(document.querySelector('.cdk-overlay-backdrop')).toBeNull();
+    expect(document.activeElement).toBe(focused);
+
+    banners[0].querySelector<HTMLElement>('.button-icon')!.click();
+    expect(document.querySelector('.install-modal')).toBeNull();
+    expect(service.shouldShowPrompt()).toBe(false);
   });
 
   it('marks the app installed on appinstalled and stops showing the prompt', () => {
