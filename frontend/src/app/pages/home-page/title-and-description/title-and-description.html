@@ -9,10 +9,19 @@
   </div>
   <div class="background-section">
     <div class="background-clip">
+      <!-- A plain image: ngSrcset needs an image loader, and these files are static. The faded
+           background is given less than its displayed width on phones, to weigh less. -->
       <img
         class="image"
-        ngSrc="assets/images/palet_sombre.webp"
-        priority
+        src="assets/images/palet_sombre.webp"
+        srcset="
+          assets/images/palet_sombre-640.webp   640w,
+          assets/images/palet_sombre-960.webp   960w,
+          assets/images/palet_sombre-1280.webp 1280w,
+          assets/images/palet_sombre.webp      1536w
+        "
+        sizes="(width < 600px) 28rem, 37rem"
+        fetchpriority="high"
         alt="Gros plan de palets en laiton"
         width="1200"
         height="800"
