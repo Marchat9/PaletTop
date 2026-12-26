@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Store } from '@ngrx/store';
 import {
   resetFriendlyMatch,
@@ -28,7 +29,7 @@ import { initialFriendlyMatchState } from 'src/app/store/friendly-match/friendly
 
 @Component({
   selector: 'app-friendly-match-page',
-  imports: [FriendlyMatchConfig, FriendlyMatchScore, FriendlyMatchHistory],
+  imports: [FriendlyMatchConfig, FriendlyMatchScore, FriendlyMatchHistory, RouterLink],
   templateUrl: './friendly-match-page.html',
   styleUrl: './friendly-match-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

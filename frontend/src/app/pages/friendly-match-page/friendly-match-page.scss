@@ -28,6 +28,10 @@
     p {
       margin: 0;
     }
+
+    a {
+      color: var(--color-primary);
+    }
   }
 
   // On a phone the score pads are what people tap during the game: they come first, the names

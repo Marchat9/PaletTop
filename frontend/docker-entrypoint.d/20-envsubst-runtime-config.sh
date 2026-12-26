@@ -14,7 +14,8 @@ mv /tmp/env.js "$HTML_DIR/assets/env.js"
 # to window.location.origin at runtime.
 # Files are rewritten in place (cat >), not renamed: the nginx user owns them but not their
 # root-owned folder, where it cannot create or rename a file.
-for page in index.csr.html accueil/index.html friendly-match/index.html; do
+for page in index.csr.html accueil/index.html friendly-match/index.html regles-palet-breton/index.html \
+    regles-palet-vendeen/index.html organiser-concours-palet/index.html; do
     [ -f "$HTML_DIR/$page" ] || continue
 
     if [ -n "${SITE_URL:-}" ]; then
