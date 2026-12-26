@@ -1,0 +1,41 @@
+.guide-page {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 6rem;
+  color: var(--color-on-surface-variant);
+  line-height: 1.6;
+
+  h1,
+  h2 {
+    font-family: var(--font-headline);
+    color: var(--color-on-surface);
+    line-height: 1.2;
+  }
+
+  h1 {
+    margin: 0 0 1rem;
+    font-size: clamp(1.6rem, 6vw, 2.4rem);
+  }
+
+  h2 {
+    margin: 2rem 0 0.5rem;
+    font-size: 1.3rem;
+  }
+
+  p,
+  ul {
+    margin: 0 0 0.75rem;
+  }
+
+  ul {
+    padding-left: 1.25rem;
+  }
+
+  a {
+    color: var(--color-primary);
+  }
+
+  .sources {
+    font-size: 0.85rem;
+  }
+}

@@ -185,6 +185,42 @@ export const routes: Routes = [
       ),
   },
   {
+    path: 'regles-palet-breton',
+    title: 'Règles du palet breton sur planche | PaletTop',
+    data: {
+      description:
+        'Les règles du palet breton sur planche : matériel, distance de lancer, déroulement d’une mène et comptage des points.',
+    },
+    loadComponent: () =>
+      import('./pages/guide-pages/breton-rules-page/breton-rules-page').then(
+        (m) => m.BretonRulesPage,
+      ),
+  },
+  {
+    path: 'regles-palet-vendeen',
+    title: 'Règles du palet vendéen sur plomb | PaletTop',
+    data: {
+      description:
+        'Les règles du palet vendéen : plaque de plomb, palets en fonte ou en laiton, distances, équipes et points.',
+    },
+    loadComponent: () =>
+      import('./pages/guide-pages/vendeen-rules-page/vendeen-rules-page').then(
+        (m) => m.VendeenRulesPage,
+      ),
+  },
+  {
+    path: 'organiser-concours-palet',
+    title: 'Organiser un concours de palet | PaletTop',
+    data: {
+      description:
+        'Préparer un concours de palet : matériel, formules, classement des équipes et tenue des scores en ligne.',
+    },
+    loadComponent: () =>
+      import('./pages/guide-pages/contest-guide-page/contest-guide-page').then(
+        (m) => m.ContestGuidePage,
+      ),
+  },
+  {
     path: 'super-admin/tournament/:id',
     canActivate: [superAdminConnectedGuard],
     loadComponent: () =>
