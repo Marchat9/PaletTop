@@ -22,8 +22,16 @@ describe('SectionGuide', () => {
       'Suivre les entraînements de votre club de palet',
       'Compter les points au palet',
       'Une application de palet gratuite',
+      'Qui édite PaletTop ?',
       'Questions fréquentes',
     ]);
+  });
+
+  it('signe la page avec le contact et le code source', () => {
+    const links = Array.from(element.querySelectorAll<HTMLAnchorElement>('a'), (a) => a.href);
+
+    expect(links).toContain(`mailto:${environment.about.contactEmail}`);
+    expect(links).toContain(environment.githubRepoUrl);
   });
 
   it('propose de faire un don', () => {

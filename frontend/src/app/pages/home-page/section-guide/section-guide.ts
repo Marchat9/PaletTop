@@ -12,4 +12,6 @@ import { Card } from 'src/app/shared/card/card';
 })
 export class SectionGuide {
   public readonly donationUrl = environment.about.donationUrl;
+  public readonly contactEmail = environment.about.contactEmail;
+  public readonly githubRepoUrl = environment.githubRepoUrl;
 }
