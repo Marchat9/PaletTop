@@ -81,19 +81,32 @@
         "inLanguage": "fr",
         "description": "Application gratuite de gestion de tournois de palet et de suivi des entraînements de club.",
         "isAccessibleForFree": true,
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" }
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "url": "${SITE_URL}/accueil",
+        "image": "${SITE_URL}/assets/images/og-image.jpg",
+        "sameAs": "https://github.com/Marchat9/PaletTop",
+        "author": {
+          "@type": "Person",
+          "name": "Mathieu",
+          "affiliation": { "@type": "SportsClub", "name": "Les Biquetaux du Laiton" }
+        },
+        "featureList": [
+          "Poules de qualification et tableaux d'élimination",
+          "Montante-descendante",
+          "Championnat entre clubs",
+          "Suivi des entraînements",
+          "Classement en PDF"
+        ]
       }
     </script>
     <script>
       (function () {
         // Outside a Docker build the placeholder is left as-is: fall back to the current origin.
         // ('$' + '{' rather than the placeholder itself, so the build never rewrites this test.)
-        var element = document.getElementById('schema-sitename');
-        var schema = JSON.parse(element.text);
-        if (schema.url.indexOf('$' + '{') === 0) {
-          schema.url = window.location.origin + '/';
-          element.text = JSON.stringify(schema);
-        }
+        var placeholder = '$' + '{SITE_URL}';
+        document.querySelectorAll('script[type="application/ld+json"]').forEach(function (element) {
+          element.text = element.text.split(placeholder).join(window.location.origin);
+        });
       })();
     </script>
   </head>
