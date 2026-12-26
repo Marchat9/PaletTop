@@ -1,7 +1,7 @@
 <div class="nav-shell">
   <app-top-bar
     [title]="appName"
-    [titleIsHeading]="activeNavKey() !== 'home'"
+    [titleIsHeading]="titleIsHeading()"
     [links]="navItems"
     [activeKey]="activeNavKey()"
     [showLinks]="isMobile() !== true"

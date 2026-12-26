@@ -175,6 +175,10 @@ export const routes: Routes = [
   {
     path: 'friendly-match',
     title: 'Compter les points au palet | PaletTop',
+    data: {
+      description:
+        'Compteur de points gratuit pour le palet : nommez les équipes, choisissez le score à atteindre et suivez la partie, sans compte à créer.',
+    },
     loadComponent: () =>
       import('./pages/friendly-match-page/friendly-match-page').then(
         (m) => m.FriendlyMatchPageComponent,
