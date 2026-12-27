@@ -433,7 +433,7 @@ export class PlayerTeamMatchPageComponent {
           // Same route with other params: go through the home page so the page is rebuilt (it
           // reads its codes once, from the route snapshot).
           void this.router
-            .navigateByUrl('/accueil', { skipLocationChange: true })
+            .navigateByUrl('/', { skipLocationChange: true })
             .then(() =>
               this.router.navigate(['/player/tournament', codes.tournamentCode, codes.teamCode]),
             );
@@ -450,7 +450,7 @@ export class PlayerTeamMatchPageComponent {
   }
 
   public goHome(): void {
-    void this.router.navigate(['/accueil']);
+    void this.router.navigate(['/']);
   }
 }
 

@@ -101,6 +101,24 @@ describe('PwaInstallService', () => {
     expect(service.shouldShowPrompt()).toBe(true);
   });
 
+  it('offers the install as a single banner that does not take the focus', () => {
+    const service = TestBed.inject(PwaInstallService);
+    const focused = document.activeElement;
+
+    service.displayInstallPopUp();
+    service.displayInstallPopUp();
+    TestBed.tick();
+
+    const banners = document.querySelectorAll('.install-modal');
+    expect(banners.length).toBe(1);
+    expect(document.querySelector('.cdk-overlay-backdrop')).toBeNull();
+    expect(document.activeElement).toBe(focused);
+
+    banners[0].querySelector<HTMLElement>('.button-icon')!.click();
+    expect(document.querySelector('.install-modal')).toBeNull();
+    expect(service.shouldShowPrompt()).toBe(false);
+  });
+
   it('marks the app installed on appinstalled and stops showing the prompt', () => {
     const service = TestBed.inject(PwaInstallService);
     dispatchBeforeInstallPrompt();

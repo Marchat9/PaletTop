@@ -14,15 +14,17 @@ mv /tmp/env.js "$HTML_DIR/assets/env.js"
 # to window.location.origin at runtime.
 # Files are rewritten in place (cat >), not renamed: the nginx user owns them but not their
 # root-owned folder, where it cannot create or rename a file.
-for page in index.csr.html accueil/index.html; do
+for page in index.csr.html index.html friendly-match/index.html regles-palet-breton/index.html \
+    regles-palet-vendeen/index.html organiser-concours-palet/index.html; do
     [ -f "$HTML_DIR/$page" ] || continue
 
     if [ -n "${SITE_URL:-}" ]; then
         export SITE_URL
         envsubst '${SITE_URL}' < "$HTML_DIR/$page" > /tmp/page.html
-        # The canonical address is the home page only: the other routes have their own content.
+        # A public page is its own canonical address. The other routes share index.csr.html.
         if [ "$page" != "index.csr.html" ] && ! grep -q 'rel="canonical"' /tmp/page.html; then
-            sed -i "s#</head>#<link rel=\"canonical\" href=\"${SITE_URL}/accueil\"></head>#" /tmp/page.html
+            path="${page%index.html}"
+            sed -i "s#</head>#<link rel=\"canonical\" href=\"${SITE_URL}/${path%/}\"></head>#" /tmp/page.html
         fi
     else
         sed -e '/property="og:image/d' -e '/name="twitter:card"/d' "$HTML_DIR/$page" > /tmp/page.html

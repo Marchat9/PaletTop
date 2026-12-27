@@ -3,7 +3,7 @@ import { findActiveNavKey, isNavItemActive } from './navigation.utils';
 import { NavItem } from './nav-item.entity';
 
 const items: NavItem[] = [
-  { key: 'home', label: 'Accueil', route: '/accueil', matchPrefixes: ['/accueil'] },
+  { key: 'home', label: 'Accueil', route: '/', matchPrefixes: ['/'] },
   {
     key: 'tournament',
     label: 'Tournoi',
@@ -56,7 +56,7 @@ describe('navigation.utils', () => {
     });
 
     it('ignore les paramètres de requête et les ancres', () => {
-      expect(isNavItemActive(items[0], '/accueil?from=qr')).toBe(true);
+      expect(isNavItemActive(items[0], '/?from=qr')).toBe(true);
       expect(isNavItemActive(items[3], '/friendly-match#score')).toBe(true);
     });
   });

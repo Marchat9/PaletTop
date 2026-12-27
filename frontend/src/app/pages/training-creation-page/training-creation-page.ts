@@ -94,6 +94,6 @@ export class TrainingCreationPage {
   }
 
   public cancel(): void {
-    this.router.navigate(['/accueil']);
+    this.router.navigate(['/']);
   }
 }

@@ -19,6 +19,7 @@ import { NgOptimizedImage } from '@angular/common';
 export class TopBarComponent {
   // Input
   readonly title = input.required<string>();
+  readonly titleIsHeading = input<boolean>(true);
   readonly links = input<NavItem[]>([]);
   readonly activeKey = input<string | null>(null);
   readonly showLinks = input<boolean>(true);

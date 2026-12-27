@@ -10,7 +10,12 @@
       alt=""
     />
 
-    <h1 class="title">{{ title() }}</h1>
+    <!-- On the home page the heading of the page says what the app is: the brand is not one. -->
+    @if (titleIsHeading()) {
+      <h1 class="title">{{ title() }}</h1>
+    } @else {
+      <span class="title">{{ title() }}</span>
+    }
   </a>
 
   @if (showLinks()) {

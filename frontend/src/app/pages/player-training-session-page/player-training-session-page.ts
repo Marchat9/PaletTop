@@ -586,7 +586,7 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
   }
 
   public goHome(): void {
-    void this.router.navigate(['/accueil']);
+    void this.router.navigate(['/']);
   }
 
   // ========= Actions =========

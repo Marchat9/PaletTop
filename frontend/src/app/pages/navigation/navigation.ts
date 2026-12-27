@@ -15,6 +15,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { environment } from '@environment';
+import { PUBLIC_PAGES } from 'src/app/app-public-pages';
 import { Store } from '@ngrx/store';
 import { filter, first } from 'rxjs';
 import { ThemeMode } from 'src/app/models/theme-mode.model';
@@ -52,7 +53,7 @@ export class Navigation {
   // Organised by universe, like the home page: the role is chosen afterwards. Entries with sub-
   // destinations open a menu instead of navigating.
   readonly navItems: NavItem[] = [
-    { key: 'home', label: 'Accueil', route: '/accueil', icon: 'home', matchPrefixes: ['/accueil'] },
+    { key: 'home', label: 'Accueil', route: '/', icon: 'home', matchPrefixes: ['/'] },
     {
       key: 'tournament',
       label: 'Tournoi',
@@ -99,6 +100,11 @@ export class Navigation {
       matchPrefixes: ['/friendly-match'],
     },
   ];
+  /** The public pages have their own heading: the brand is one on the other pages only. */
+  readonly titleIsHeading = computed(
+    () => !PUBLIC_PAGES.includes(this.currentRoute().split(/[?#]/)[0].replace(/^\//, '')),
+  );
+
   readonly burgerMenuItem: Signal<BurgerMenuItem[]> = computed(() =>
     generateBurgerMenuItem(
       this.theme(),

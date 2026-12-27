@@ -161,12 +161,14 @@ const trainingRoutes: Routes = [
 ];
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'accueil' },
   {
-    path: 'accueil',
+    path: '',
+    pathMatch: 'full',
     title: HOME_TITLE,
     loadComponent: () => import('./pages/home-page/home-page').then((m) => m.HomePageComponent),
   },
+  // The former address of the home page: kept for the bookmarks and the installed applications.
+  { path: 'accueil', redirectTo: '' },
 
   // Training first: `spectateur/training` must not be read as `spectateur/:tournamentCode`.
   ...trainingRoutes,
@@ -175,9 +177,49 @@ export const routes: Routes = [
   {
     path: 'friendly-match',
     title: 'Compter les points au palet | PaletTop',
+    data: {
+      description:
+        'Compteur de points gratuit pour le palet : nommez les équipes, choisissez le score à atteindre et suivez la partie, sans compte à créer.',
+    },
     loadComponent: () =>
       import('./pages/friendly-match-page/friendly-match-page').then(
         (m) => m.FriendlyMatchPageComponent,
+      ),
+  },
+  {
+    path: 'regles-palet-breton',
+    title: 'Règles du palet breton sur planche | PaletTop',
+    data: {
+      description:
+        'Les règles du palet breton sur planche : matériel, distance de lancer, déroulement d’une mène et comptage des points.',
+    },
+    loadComponent: () =>
+      import('./pages/guide-pages/breton-rules-page/breton-rules-page').then(
+        (m) => m.BretonRulesPage,
+      ),
+  },
+  {
+    path: 'regles-palet-vendeen',
+    title: 'Règles du palet vendéen sur plomb | PaletTop',
+    data: {
+      description:
+        'Les règles du palet vendéen : plaque de plomb, palets en fonte ou en laiton, distances, équipes et points.',
+    },
+    loadComponent: () =>
+      import('./pages/guide-pages/vendeen-rules-page/vendeen-rules-page').then(
+        (m) => m.VendeenRulesPage,
+      ),
+  },
+  {
+    path: 'organiser-concours-palet',
+    title: 'Organiser un concours de palet | PaletTop',
+    data: {
+      description:
+        'Préparer un concours de palet : matériel, formules, classement des équipes et tenue des scores en ligne.',
+    },
+    loadComponent: () =>
+      import('./pages/guide-pages/contest-guide-page/contest-guide-page').then(
+        (m) => m.ContestGuidePage,
       ),
   },
   {
@@ -201,5 +243,5 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/super-admin-page/super-admin-page').then((m) => m.SuperAdminPageComponent),
   },
-  { path: '**', redirectTo: 'accueil' },
+  { path: '**', redirectTo: '' },
 ];

@@ -93,7 +93,7 @@ npm run format:check   # check-only (used in CI-style checks)
 - Only page components read the store and dispatch actions; sub-components use
   `input()` / `output()`.
 - Routes are defined in `src/app/app-routes.ts`:
-  - `/accueil` — home
+  - `/` — home
   - Tournament: `/admin/tournament-creation`, `/admin/tournament[/:tournamentCode]`,
     `/player/tournament[/:tournamentCode/:teamCode]`, `/spectateur[/:tournamentCode]`
   - Training: `/admin/training-creation`, `/admin/training[/:trainingCode]`,

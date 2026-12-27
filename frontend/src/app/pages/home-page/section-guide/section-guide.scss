@@ -22,10 +22,13 @@
     padding-left: 1.25rem;
   }
 
+  a {
+    color: var(--color-primary);
+  }
+
   .donate-link {
     display: inline-block;
     margin-top: 0.5rem;
-    color: var(--color-primary);
   }
 
   details {

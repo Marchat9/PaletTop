@@ -32,6 +32,15 @@
     </section>
 
     <section>
+      <h2>Les règles du palet</h2>
+      <ul>
+        <li><a routerLink="/regles-palet-breton">Règles du palet breton sur planche</a></li>
+        <li><a routerLink="/regles-palet-vendeen">Règles du palet vendéen</a></li>
+        <li><a routerLink="/organiser-concours-palet">Organiser un concours de palet</a></li>
+      </ul>
+    </section>
+
+    <section>
       <h2>Une application de palet gratuite</h2>
       <p>
         PaletTop est gratuit et sans compte à créer pour les joueurs. Les dons sont acceptés pour
@@ -42,6 +51,25 @@
           Faire un don via PayPal
         </a>
       }
+    </section>
+
+    <section>
+      <h2>Qui édite PaletTop ?</h2>
+      <p>
+        Je suis Mathieu, membre du club Les Biquetaux du Laiton. Sur mon temps libre, je développe
+        PaletTop pour simplifier l'organisation des tournois et les entraînements de palet. Un bug
+        ou une idée ? Faites-le-moi savoir.
+      </p>
+      <ul>
+        @if (contactEmail) {
+          <li>
+            M'écrire : <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a>
+          </li>
+        }
+        <li>
+          <a [href]="githubRepoUrl" target="_blank" rel="noopener">Code source sur GitHub</a>
+        </li>
+      </ul>
     </section>
 
     <section>

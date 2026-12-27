@@ -11,6 +11,14 @@ describe('routes', () => {
     expect(indexOf('spectateur/training')).toBeLessThan(indexOf('spectateur/:tournamentCode'));
   });
 
+  it('serves the home page at the root and redirects its former address', () => {
+    const route = (path: string) => routes.find((candidate) => candidate.path === path);
+
+    expect(route('')?.loadComponent).toBeDefined();
+    expect(route('accueil')?.redirectTo).toBe('');
+    expect(route('**')?.redirectTo).toBe('');
+  });
+
   describe('player training', () => {
     /** Paths of the routes a URL matches, a `:param` taking any segment (the `**` fallback left out). */
     const matchingPaths = (url: string) => {

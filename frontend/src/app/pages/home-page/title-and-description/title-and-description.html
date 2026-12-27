@@ -1,17 +1,30 @@
 <div class="title-and-description">
   <div class="text-section">
+    <h1 class="headline">
+      PaletTop : organiser un tournoi de palet et gérer les entraînements de votre club
+    </h1>
     <h2 class="title">L'art du <span class="palet">palet</span></h2>
     <p class="description">
-      Rejoignez les challengers dans les tournois de palet. Apprenez à maîtriser les roulettes et
-      forgez vos culbutes durant les entraînements. L'application est gratuite.
+      Une application web gratuite pour vos tournois et pour tout le suivi du club : séances
+      d'entraînement, résultats, classement et progression de chaque joueur. Les joueurs n'ont qu'un
+      code à saisir, sans créer de compte.
     </p>
   </div>
   <div class="background-section">
     <div class="background-clip">
+      <!-- A plain image: ngSrcset needs an image loader, and these files are static. The faded
+           background is given less than its displayed width on phones, to weigh less. -->
       <img
         class="image"
-        ngSrc="assets/images/palet_sombre.webp"
-        priority
+        src="assets/images/palet_sombre.webp"
+        srcset="
+          assets/images/palet_sombre-640.webp   640w,
+          assets/images/palet_sombre-960.webp   960w,
+          assets/images/palet_sombre-1280.webp 1280w,
+          assets/images/palet_sombre.webp      1536w
+        "
+        sizes="(width < 600px) 28rem, 37rem"
+        fetchpriority="high"
         alt="Gros plan de palets en laiton"
         width="1200"
         height="800"

@@ -44,6 +44,7 @@ USER 101
 
 COPY --from=build --chown=nginx:nginx /app/dist/PaletTop/browser /usr/share/nginx/html
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chown=nginx:nginx security-headers.conf /etc/nginx/snippets/security-headers.conf
 
 # Backend URL is resolved at container startup, not baked into the build — see
 # docker-entrypoint.d/20-envsubst-runtime-config.sh and src/assets/env.js.
