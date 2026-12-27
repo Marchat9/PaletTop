@@ -9,6 +9,7 @@ describe('TitleAndDescription', () => {
 
     expect(element.querySelector('h1')?.textContent).toContain('PaletTop');
     expect(element.querySelector('h1')?.textContent).toContain('tournoi de palet');
+    expect(element.querySelector('h1')?.textContent).toContain('entraînements');
     expect(element.querySelector('h2')?.textContent).toContain("L'art du");
   });
 });
