@@ -77,7 +77,7 @@ describe('ConnectionPage', () => {
   it('goes back home when the popup is cancelled', async () => {
     const { routerMock } = await setup(SPECTATOR_TRAINING_CONNECTION);
 
-    expect(routerMock.navigate).toHaveBeenCalledWith(['/accueil']);
+    expect(routerMock.navigate).toHaveBeenCalledWith(['/']);
   });
 
   it('skips the popup when the admin access is already known', async () => {

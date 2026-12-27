@@ -161,12 +161,14 @@ const trainingRoutes: Routes = [
 ];
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'accueil' },
   {
-    path: 'accueil',
+    path: '',
+    pathMatch: 'full',
     title: HOME_TITLE,
     loadComponent: () => import('./pages/home-page/home-page').then((m) => m.HomePageComponent),
   },
+  // The former address of the home page: kept for the bookmarks and the installed applications.
+  { path: 'accueil', redirectTo: '' },
 
   // Training first: `spectateur/training` must not be read as `spectateur/:tournamentCode`.
   ...trainingRoutes,
@@ -241,5 +243,5 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/super-admin-page/super-admin-page').then((m) => m.SuperAdminPageComponent),
   },
-  { path: '**', redirectTo: 'accueil' },
+  { path: '**', redirectTo: '' },
 ];

@@ -4,7 +4,7 @@
  * docker-entrypoint.d.
  */
 export const PUBLIC_PAGES: readonly string[] = [
-  'accueil',
+  '',
   'friendly-match',
   'regles-palet-breton',
   'regles-palet-vendeen',

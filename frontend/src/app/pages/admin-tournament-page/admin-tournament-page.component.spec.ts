@@ -552,7 +552,7 @@ describe('AdminTournamentPageComponent', { timeout: 15_000 }, () => {
 
       fixture.componentInstance.backHome();
 
-      expect(routerMock.navigate).toHaveBeenCalledWith(['/accueil']);
+      expect(routerMock.navigate).toHaveBeenCalledWith(['/']);
     });
 
     describe('finishing', () => {

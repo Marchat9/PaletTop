@@ -197,7 +197,7 @@ describe('SuperAdminTournamentPageComponent', () => {
   it('clears the super-admin password when leaving the super-admin area', () => {
     const page = setup();
 
-    destroyWhileNavigatingTo(page, '/accueil');
+    destroyWhileNavigatingTo(page, '/');
 
     expect(page.dispatchSpy).toHaveBeenCalledWith(clearSuperAdminSession());
     expect(page.dispatchSpy).toHaveBeenCalledWith(clearSuperAdminTournamentDetail());

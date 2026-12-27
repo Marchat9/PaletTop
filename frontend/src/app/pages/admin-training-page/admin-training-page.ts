@@ -271,7 +271,7 @@ export class AdminTrainingPage implements OnInit {
     // Leave the page first: cleared while still on screen, the session makes the page ask for the
     // admin login again, and that navigation won over the one to the home page.
     void this.router
-      .navigate(['/accueil'])
+      .navigate(['/'])
       .then(() => this.store.dispatch(disconnectTrainingAdministrator()));
   }
 

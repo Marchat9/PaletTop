@@ -68,7 +68,8 @@ docker compose up --build        # From the repo root: PostgreSQL + backend + fr
 - Store structure: `src/app/store/{feature}/{feature}.actions/reducer/effects/selectors.ts`
 - Effects call services (`src/app/services/`) which hit the backend API
 - Routes defined in `src/app/app-routes.ts`, grouped by universe:
-  - `/accueil` — home page (create/join a tournament or a training)
+  - `/` — home page (create/join a tournament or a training); `/accueil`, its former address,
+    redirects to it
   - Tournament: `/admin/tournament-creation`, `/admin/tournament[/:tournamentCode]`,
     `/player/tournament[/:tournamentCode/:teamCode]`, `/spectateur[/:tournamentCode]`
   - Training: `/admin/training-creation`, `/admin/training[/:trainingCode]`,
@@ -82,7 +83,7 @@ docker compose up --build        # From the repo root: PostgreSQL + backend + fr
 - Only page components read the store and dispatch actions; sub-components communicate through `input()`/`output()`
 - Shared UI components in `src/app/shared/`; modals in `src/app/modales/`
 - Environment config in `src/environments/environment.base.ts` (extended by dev/prod)
-- The home page (`/accueil`) is prerendered at build time for search engines (`app-routes.server.ts`);
+- The home page (`/`) is prerendered at build time for search engines (`app-routes.server.ts`);
   every other route is served from `index.csr.html`. NgRx effects and the service worker are only
   provided in the browser (`browserConfig`), so dispatching needs no check. Do not add `typeof
   window` checks: reach browser APIs from an effect or `afterNextRender`; the one check in `app.ts`

@@ -27,7 +27,7 @@ describe('isNavigatingWithinSuperAdmin', () => {
   });
 
   it('is false when the navigation leaves the super-admin area', () => {
-    expect(isNavigatingWithinSuperAdmin(routerNavigatingTo('/accueil'))).toBe(false);
+    expect(isNavigatingWithinSuperAdmin(routerNavigatingTo('/'))).toBe(false);
   });
 
   it('is false for a route that only shares the prefix', () => {

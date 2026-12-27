@@ -53,7 +53,7 @@ export class Navigation {
   // Organised by universe, like the home page: the role is chosen afterwards. Entries with sub-
   // destinations open a menu instead of navigating.
   readonly navItems: NavItem[] = [
-    { key: 'home', label: 'Accueil', route: '/accueil', icon: 'home', matchPrefixes: ['/accueil'] },
+    { key: 'home', label: 'Accueil', route: '/', icon: 'home', matchPrefixes: ['/'] },
     {
       key: 'tournament',
       label: 'Tournoi',

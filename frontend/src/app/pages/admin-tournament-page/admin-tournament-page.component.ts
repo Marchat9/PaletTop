@@ -446,7 +446,7 @@ export class AdminTournamentPageComponent implements OnInit {
     // Leave the page first: cleared while still on screen, the session makes the page ask for the
     // admin login again, and that navigation won over the one to the home page.
     void this.router
-      .navigate(['/accueil'])
+      .navigate(['/'])
       .then(() => this.store.dispatch(disconnectTournamentAdministrator()));
   }
   private reconnectAsAdmin(): void {
@@ -457,7 +457,7 @@ export class AdminTournamentPageComponent implements OnInit {
   }
 
   public backHome(): void {
-    void this.router.navigate(['/accueil']);
+    void this.router.navigate(['/']);
   }
 
   /** The configuration has a page of its own. */
