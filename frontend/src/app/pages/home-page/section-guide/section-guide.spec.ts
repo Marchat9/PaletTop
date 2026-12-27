@@ -32,6 +32,8 @@ describe('SectionGuide', () => {
 
     expect(links).toContain(`mailto:${environment.about.contactEmail}`);
     expect(links).toContain(environment.githubRepoUrl);
+    // Readable without a mail application: the address can be copied.
+    expect(element.textContent).toContain(environment.about.contactEmail);
   });
 
   it('propose de faire un don', () => {

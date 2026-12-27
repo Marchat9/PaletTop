@@ -47,18 +47,19 @@
     <section>
       <h2>Qui édite PaletTop ?</h2>
       <p>
-        PaletTop est développé par Mathieu, membre du club Les Biquetaux du Laiton, sur son temps
-        libre.
+        Je suis Mathieu, membre du club Les Biquetaux du Laiton. Sur mon temps libre, je développe
+        PaletTop pour simplifier l'organisation des tournois et les entraînements de palet. Un bug ou
+        une idée ? Faites-le-moi savoir.
       </p>
       <ul>
         @if (contactEmail) {
-          <li><a [href]="'mailto:' + contactEmail">Me contacter</a></li>
+          <li>M'écrire : <a [href]="'mailto:' + contactEmail">{{ contactEmail }}</a></li>
         }
         <li>
           <a [href]="githubRepoUrl" target="_blank" rel="noopener">Code source sur GitHub</a>
         </li>
       </ul>
-      <p class="updated">Page mise à jour en <time datetime="2026-12">décembre 2026</time>.</p>
+      <p class="updated">Texte de cette page revu en <time datetime="2026-12">décembre 2026</time>.</p>
     </section>
 
     <section>
