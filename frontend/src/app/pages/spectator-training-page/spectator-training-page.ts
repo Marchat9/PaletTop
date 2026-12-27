@@ -330,14 +330,14 @@ export class SpectatorTrainingPage {
         if (codes) {
           // Same route with another code: go through the home page so the page is rebuilt.
           void this.router
-            .navigateByUrl('/accueil', { skipLocationChange: true })
+            .navigateByUrl('/', { skipLocationChange: true })
             .then(() => this.router.navigate(['/spectateur/training', codes.sessionCode]));
         }
       });
   }
 
   public goHome(): void {
-    void this.router.navigate(['/accueil']);
+    void this.router.navigate(['/']);
   }
 
   private reload(): void {

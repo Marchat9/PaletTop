@@ -244,7 +244,7 @@ describe('SuperAdminPageComponent', () => {
 
   it('clears the super-admin password when leaving the super-admin area', () => {
     const { fixture, store, routerMock } = setup('secret');
-    routerMock.currentNavigation.mockReturnValue(navigationTo('/accueil'));
+    routerMock.currentNavigation.mockReturnValue(navigationTo('/'));
     (store.dispatch as unknown as { mockClear: () => void }).mockClear();
 
     fixture.destroy();

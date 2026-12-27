@@ -49,7 +49,7 @@ export class ConnectionPage {
         takeUntilDestroyed(),
       )
       .subscribe((result) => {
-        void this.router.navigate(result ? config.target(result) : ['/accueil']);
+        void this.router.navigate(result ? config.target(result) : ['/']);
       });
   }
 }
