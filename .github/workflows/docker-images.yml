@@ -1,8 +1,10 @@
 name: Docker Images
 
 on:
-    push:
-        tags: ['v*'] # ex: v1.4.2
+    # A stable release, published directly or promoted from a pre-release, ex: v1.4.2.
+    # Publishing a pre-release or pushing a tag alone builds nothing.
+    release:
+        types: [released]
     pull_request:
         branches: [main]
 
@@ -10,7 +12,7 @@ env:
     REGISTRY: ghcr.io
 
 # Cancel superseded runs on a PR (new push to the same branch obsoletes the previous
-# build). Never cancel a tag push — a release build always runs to completion.
+# build). Never cancel a release build: it always runs to completion.
 concurrency:
     group: docker-images-${{ github.ref }}
     cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -22,7 +24,7 @@ permissions:
 jobs:
     # Detects which project(s) a PR actually touches, so a PR that only changes
     # `frontend/` doesn't also spend CI minutes building an unchanged backend image (and
-    # vice versa). Always runs (even on tag pushes) to keep the "Build and push" step's
+    # vice versa). Always runs (even on releases) to keep the "Build and push" step's
     # `if` simple — its output is only consulted for pull_request events, see below.
     changes:
         runs-on: ubuntu-latest
@@ -36,6 +38,7 @@ jobs:
                   persist-credentials: false
 
             - name: Detect changed projects
+              if: github.event_name == 'pull_request'
               uses: ./.github/actions/detect-changes
               id: detect
 
@@ -56,13 +59,13 @@ jobs:
                     - name: frontend
                       context: ./frontend
         # On a PR, skip a project's image entirely if nothing under its directory
-        # changed. Tag pushes (releases) always build+push both, so a version tag never
+        # changed. Releases always build+push both, so a version tag never
         # publishes just one half of the app. Computed once here — a job-level `env:`
         # (unlike a job-level `if:`) has access to `matrix`/`needs` — and reused as
         # `env.SHOULD_BUILD` in every step's `if:` below.
         env:
             SHOULD_BUILD: ${{ github.event_name != 'pull_request' || (matrix.name == 'backend' && needs.changes.outputs.backend == 'true') || (matrix.name == 'frontend' && needs.changes.outputs.frontend == 'true') }}
-            # Overwritten below on a tag push — stays at this placeholder for PR builds,
+            # Overwritten below on a release — stays at this placeholder for PR builds,
             # matching the frontend's own committed default (see environment.version.ts).
             APP_VERSION: '0.0.0'
         steps:
@@ -104,7 +107,7 @@ jobs:
                   tags: |
                       type=semver,pattern={{version}}
                       type=sha
-                      type=raw,value=latest,enable=${{ github.event_name == 'push' }}
+                      type=raw,value=latest,enable=${{ github.event_name == 'release' }}
 
             - name: Build and push
               if: env.SHOULD_BUILD == 'true'
@@ -130,7 +133,7 @@ jobs:
                   # `ignore-error=true`: the GHA cache backend occasionally returns a
                   # transient 5xx on export (seen in the wild as "failed to parse error
                   # response 504") — without this flag that turns a flaky cache write into
-                  # a failed build. cache-to is skipped entirely on PRs so only tag pushes
+                  # a failed build. cache-to is skipped entirely on PRs so only releases
                   # (which is what we actually want warm) touch the cache export path.
                   cache-from: type=gha,scope=${{ matrix.name }}
                   cache-to: ${{ github.event_name != 'pull_request' && format('type=gha,scope={0},mode=max,ignore-error=true', matrix.name) || '' }}

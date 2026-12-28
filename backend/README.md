@@ -94,7 +94,7 @@ a `production` target (`npm ci --omit=dev` + `node dist/main.js`, no dev depende
 TypeScript source in the final image).
 [`.github/workflows/docker-images.yml`](../.github/workflows/docker-images.yml) validates it still
 builds on every PR, and builds **and publishes** it to GitHub Container Registry as
-`ghcr.io/<owner>/<repo>-backend:<version>` (plus a `latest` tag) whenever a `vX.Y.Z` tag is pushed.
+`ghcr.io/<owner>/<repo>-backend:<version>` (plus a `latest` tag) whenever a `vX.Y.Z` release is published or promoted from a pre-release.
 Build it yourself with `docker build --target production .`.
 
 To run that published image against a fresh PostgreSQL instance without building anything

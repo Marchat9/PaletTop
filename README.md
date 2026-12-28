@@ -69,7 +69,7 @@ GitHub Actions runs on every pull request against `main`:
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | [`lint.yml`](.github/workflows/lint.yml)                           | ESLint (backend) / Prettier check (frontend) — only for the project(s) the PR actually touches                              |
 | [`tests.yml`](.github/workflows/tests.yml)                         | Runs each project's test suite, same touched-project detection                                                              |
-| [`docker-images.yml`](.github/workflows/docker-images.yml)         | Validates the Docker image(s) a PR touches still build; builds **and publishes** both to GHCR when a `vX.Y.Z` tag is pushed |
+| [`docker-images.yml`](.github/workflows/docker-images.yml)         | Validates the Docker image(s) a PR touches still build; builds **and publishes** both to GHCR when a `vX.Y.Z` release is published or promoted from a pre-release |
 | [`labels.yml`](.github/workflows/labels.yml)                       | Auto-labels the PR `frontend` / `backend` / `ci` based on the paths it touches                                              |
 | [`codeql.yml`](.github/workflows/codeql.yml)                       | Static security analysis (JavaScript/TypeScript), plus a weekly scheduled scan                                              |
 | [`dependency-review.yml`](.github/workflows/dependency-review.yml) | Flags newly introduced vulnerable or license-incompatible dependencies                                                      |
