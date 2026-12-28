@@ -55,7 +55,7 @@ a `production` target — an Nginx image serving the static production build
 (`dist/PaletTop/browser`), with SPA-aware routing (see `nginx.conf`).
 [`.github/workflows/docker-images.yml`](../.github/workflows/docker-images.yml) validates it still
 builds on every PR, and builds **and publishes** it to GitHub Container Registry as
-`ghcr.io/<owner>/<repo>-frontend:<version>` (plus a `latest` tag) whenever a `vX.Y.Z` release is published or promoted from a pre-release.
+`ghcr.io/<owner>/<repo>-frontend:<version>` (plus a `latest` tag) whenever a `vX.Y.Z` release is published or promoted from a pre-release. A pre-release publishes the `candidate` tag instead.
 
 The backend API URL is baked into the build (see `src/environments/environment.prod.ts`). Override
 it at build time for your own deployment instead of editing the file:

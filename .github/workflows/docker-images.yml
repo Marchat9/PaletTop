@@ -1,10 +1,12 @@
 name: Docker Images
 
 on:
-    # A stable release, published directly or promoted from a pre-release, ex: v1.4.2.
-    # Publishing a pre-release or pushing a tag alone builds nothing.
+    # A pre-release publishes the `candidate` images. A stable release, published directly or
+    # promoted from a pre-release, publishes the version and `latest`. A tag alone builds nothing.
+    # `published` is only kept for pre-releases (see the `if` of the `changes` job):
+    # `prereleased` does not fire for a pre-release published from a draft.
     release:
-        types: [released]
+        types: [published, released]
     pull_request:
         branches: [main]
 
@@ -27,6 +29,9 @@ jobs:
     # vice versa). Always runs (even on releases) to keep the "Build and push" step's
     # `if` simple — its output is only consulted for pull_request events, see below.
     changes:
+        # A stable release fires both `published` and `released`: only the second one builds.
+        # `build` needs this job, so it is skipped with it.
+        if: github.event_name != 'release' || github.event.action == 'released' || github.event.release.prerelease
         runs-on: ubuntu-latest
         outputs:
             backend: ${{ steps.detect.outputs.backend }}
@@ -105,9 +110,10 @@ jobs:
               with:
                   images: ${{ env.REGISTRY }}/${{ env.IMAGE_REPO }}-${{ matrix.name }}
                   tags: |
-                      type=semver,pattern={{version}}
+                      type=semver,pattern={{version}},enable=${{ github.event.action == 'released' }}
                       type=sha
-                      type=raw,value=latest,enable=${{ github.event_name == 'release' }}
+                      type=raw,value=latest,enable=${{ github.event.action == 'released' }}
+                      type=raw,value=candidate,enable=${{ github.event.release.prerelease == true }}
 
             - name: Build and push
               if: env.SHOULD_BUILD == 'true'
