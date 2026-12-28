@@ -69,7 +69,8 @@ GitHub Actions runs on every pull request against `main`:
 | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | [`lint.yml`](.github/workflows/lint.yml)                           | ESLint (backend) / Prettier check (frontend) — only for the project(s) the PR actually touches                              |
 | [`tests.yml`](.github/workflows/tests.yml)                         | Runs each project's test suite, same touched-project detection                                                              |
-| [`docker-images.yml`](.github/workflows/docker-images.yml)         | Validates the Docker image(s) a PR touches still build; builds **and publishes** both to GHCR: as `candidate` for a pre-release, as `X.Y.Z` and `latest` for a `vX.Y.Z` release (published or promoted) |
+| [`docker-check.yml`](.github/workflows/docker-check.yml)           | Validates that the Docker image(s) a PR touches still build |
+| [`docker-publish.yml`](.github/workflows/docker-publish.yml)       | On a release, builds **and publishes** both images to GHCR: `candidate` for a pre-release, `X.Y.Z` and `latest` for a `vX.Y.Z` release |
 | [`labels.yml`](.github/workflows/labels.yml)                       | Auto-labels the PR `frontend` / `backend` / `ci` based on the paths it touches                                              |
 | [`codeql.yml`](.github/workflows/codeql.yml)                       | Static security analysis (JavaScript/TypeScript), plus a weekly scheduled scan                                              |
 | [`dependency-review.yml`](.github/workflows/dependency-review.yml) | Flags newly introduced vulnerable or license-incompatible dependencies                                                      |

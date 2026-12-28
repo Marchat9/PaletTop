@@ -1,0 +1,77 @@
+name: Docker Check
+
+# Validates that the production images a PR touches still build. Nothing is published:
+# see docker-publish.yml.
+on:
+    pull_request:
+        branches: [main]
+
+# A new push to the same branch obsoletes the previous build.
+concurrency:
+    group: docker-check-${{ github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    # Detects which project(s) the PR actually touches, so that a PR which only changes
+    # `frontend/` doesn't also spend CI minutes building an unchanged backend image (and
+    # vice versa).
+    changes:
+        runs-on: ubuntu-latest
+        outputs:
+            backend: ${{ steps.detect.outputs.backend }}
+            frontend: ${{ steps.detect.outputs.frontend }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+              with:
+                  persist-credentials: false
+
+            - name: Detect changed projects
+              uses: ./.github/actions/detect-changes
+              id: detect
+
+    build:
+        needs: changes
+        # Without an explicit `name:`, the status check context concatenates every
+        # matrix property (name, context) instead of just `name` — fragile, since
+        # editing `context` would silently change the check's name.
+        name: build (${{ matrix.name }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: backend
+                      context: ./backend
+                    - name: frontend
+                      context: ./frontend
+        # Computed once here — a job-level `env:` (unlike a job-level `if:`) has access to
+        # `matrix`/`needs` — and reused as `env.SHOULD_BUILD` in every step's `if:` below.
+        env:
+            SHOULD_BUILD: ${{ (matrix.name == 'backend' && needs.changes.outputs.backend == 'true') || (matrix.name == 'frontend' && needs.changes.outputs.frontend == 'true') }}
+        steps:
+            - name: Checkout
+              if: env.SHOULD_BUILD == 'true'
+              uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+              with:
+                  persist-credentials: false
+
+            - name: Set up Docker Buildx
+              if: env.SHOULD_BUILD == 'true'
+              uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+            - name: Build
+              if: env.SHOULD_BUILD == 'true'
+              uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+              with:
+                  context: ${{ matrix.context }}
+                  target: production
+                  push: false
+                  # The frontend's own committed default (see environment.version.ts).
+                  build-args: APP_VERSION=0.0.0
+                  # Read only: the cache is written by releases, see docker-publish.yml.
+                  cache-from: type=gha,scope=${{ matrix.name }}
