@@ -54,10 +54,10 @@ for local development but not what you'd want for a real production deployment.
 a `production` target — an Nginx image serving the static production build
 (`dist/PaletTop/browser`), with SPA-aware routing (see `nginx.conf`).
 [`docker-check.yml`](../.github/workflows/docker-check.yml) validates it still builds on every PR,
-and [`docker-publish.yml`](../.github/workflows/docker-publish.yml) builds **and publishes** it to
+and [`docker-release.yml`](../.github/workflows/docker-release.yml) builds **and publishes** it to
 GitHub Container Registry as `ghcr.io/<owner>/<repo>-frontend:<version>` (plus a `latest` tag)
-whenever a `vX.Y.Z` release is published or promoted from a pre-release. A pre-release publishes
-the `candidate` tag instead.
+whenever a `vX.Y.Z` release is published or promoted from a pre-release. On a pre-release,
+[`docker-prerelease.yml`](../.github/workflows/docker-prerelease.yml) publishes the `candidate` tag instead.
 
 The backend API URL is baked into the build (see `src/environments/environment.prod.ts`). Override
 it at build time for your own deployment instead of editing the file:

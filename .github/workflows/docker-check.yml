@@ -1,7 +1,7 @@
 name: Docker Check
 
 # Validates that the production images a PR touches still build. Nothing is published:
-# see docker-publish.yml.
+# see docker-release.yml and docker-prerelease.yml.
 on:
     pull_request:
         branches: [main]
@@ -73,5 +73,5 @@ jobs:
                   push: false
                   # The frontend's own committed default (see environment.version.ts).
                   build-args: APP_VERSION=0.0.0
-                  # Read only: the cache is written by releases, see docker-publish.yml.
+                  # Read only: the cache is written by releases and pre-releases.
                   cache-from: type=gha,scope=${{ matrix.name }}

@@ -1,16 +1,14 @@
-name: Docker Publish
+name: Docker Release
 
-# A pre-release publishes the `candidate` images. A stable release, published directly or
-# promoted from a pre-release, publishes the version and `latest`. A tag alone builds nothing.
+# A stable release, published directly or promoted from a pre-release, publishes the version and
+# `latest`. A tag alone builds nothing.
 on:
     release:
-        # `published` is only kept for pre-releases (see the `if` of the job): `prereleased`
-        # does not fire for a pre-release published from a draft.
-        types: [published, released]
+        types: [released]
 
 # A release build always runs to completion.
 concurrency:
-    group: docker-publish-${{ github.ref }}
+    group: docker-release-${{ github.ref }}
     cancel-in-progress: false
 
 permissions:
@@ -22,10 +20,8 @@ env:
 
 jobs:
     # Both images are always built: a version tag never publishes just one half of the app.
-    publish:
-        # A stable release fires both `published` and `released`: only the second one builds.
-        if: github.event.action == 'released' || github.event.release.prerelease
-        name: publish (${{ matrix.name }})
+    release:
+        name: release (${{ matrix.name }})
         runs-on: ubuntu-latest
         timeout-minutes: 15
         strategy:
@@ -67,10 +63,9 @@ jobs:
               with:
                   images: ${{ env.REGISTRY }}/${{ env.IMAGE_REPO }}-${{ matrix.name }}
                   tags: |
-                      type=semver,pattern={{version}},enable=${{ github.event.action == 'released' }}
+                      type=semver,pattern={{version}}
                       type=sha
-                      type=raw,value=latest,enable=${{ github.event.action == 'released' }}
-                      type=raw,value=candidate,enable=${{ github.event.release.prerelease }}
+                      type=raw,value=latest
 
             - name: Build and push
               uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
