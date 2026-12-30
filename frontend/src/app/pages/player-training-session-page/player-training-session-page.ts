@@ -665,7 +665,6 @@ export class PlayerTrainingSessionPage implements OnInit, OnDestroy {
       ...leaderboardDialogPlacement(
         this.overlay,
         this.breakpointObserver.isMatched(LEADERBOARD_MOBILE_QUERY),
-        'dialog-panel',
       ),
     });
   }

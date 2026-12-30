@@ -70,8 +70,6 @@ export class LeaderboardPopup {
   private readonly data = inject<LeaderboardPopupData>(DIALOG_DATA);
 
   readonly highlightedId = this.data.highlightedId;
-  /** A tournament ranking has more columns (wins, points, goal average): the popup is wider. */
-  readonly isTournament = this.data.scope === 'tournament';
   readonly showPodium = !!this.data.showPodium;
   readonly presentation = presentationOf(this.data);
 
