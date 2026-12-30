@@ -10,7 +10,8 @@
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
-    width: min(100vw - 2rem, 32rem);
+    // No wider than `.dialog-panel`, which would cut it.
+    width: min(100vw - 2rem, 30rem);
     padding: 2rem;
     border-radius: 0.8rem;
     background: var(--color-surface-container-high);
