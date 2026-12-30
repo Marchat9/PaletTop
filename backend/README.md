@@ -92,9 +92,11 @@ directly to the internet. Set real secrets, put it behind a reverse proxy/TLS, e
 `Dockerfile` is multi-stage: `docker-compose.yml` builds the `dev` target above, but there's also
 a `production` target (`npm ci --omit=dev` + `node dist/main.js`, no dev dependencies or
 TypeScript source in the final image).
-[`.github/workflows/docker-images.yml`](../.github/workflows/docker-images.yml) validates it still
-builds on every PR, and builds **and publishes** it to GitHub Container Registry as
-`ghcr.io/<owner>/<repo>-backend:<version>` (plus a `latest` tag) whenever a `vX.Y.Z` tag is pushed.
+[`docker-check.yml`](../.github/workflows/docker-check.yml) validates it still builds on every PR,
+and [`docker-release.yml`](../.github/workflows/docker-release.yml) builds **and publishes** it to
+GitHub Container Registry as `ghcr.io/<owner>/<repo>-backend:<version>` (plus a `latest` tag)
+whenever a `vX.Y.Z` release is published or promoted from a pre-release. On a pre-release,
+[`docker-prerelease.yml`](../.github/workflows/docker-prerelease.yml) publishes the `candidate` tag instead.
 Build it yourself with `docker build --target production .`.
 
 To run that published image against a fresh PostgreSQL instance without building anything

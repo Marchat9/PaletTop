@@ -1,0 +1,98 @@
+name: Docker Pre-release
+
+# A pre-release publishes the `candidate` images, for the test environment. A tag alone builds
+# nothing.
+on:
+    release:
+        # `prereleased` does not fire for a pre-release published from a draft, hence `published`
+        # and the `if` of the job.
+        types: [published]
+
+# A pre-release build always runs to completion.
+concurrency:
+    group: docker-prerelease-${{ github.ref }}
+    cancel-in-progress: false
+
+permissions:
+    contents: read
+    packages: write
+
+env:
+    REGISTRY: ghcr.io
+
+jobs:
+    # Both images are always built: a version tag never publishes just one half of the app.
+    prerelease:
+        # `published` also fires for a stable release, which docker-release.yml handles.
+        if: github.event.release.prerelease
+        name: prerelease (${{ matrix.name }})
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - name: backend
+                      context: ./backend
+                    - name: frontend
+                      context: ./frontend
+        steps:
+            - name: Checkout
+              uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+              with:
+                  persist-credentials: false
+
+            - name: Set up Docker Buildx
+              uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+            - name: Compute lowercase image repository
+              run: echo "IMAGE_REPO=${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+            # Strips the leading 'v' from the release tag (ex: v1.4.2 -> 1.4.2), matching
+            # the `type=semver,pattern={{version}}` Docker tag derived below — the app's
+            # displayed version and its image tag always agree.
+            - name: Compute app version
+              run: echo "APP_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+            - name: Log in to GitHub Container Registry
+              uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+              with:
+                  registry: ${{ env.REGISTRY }}
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Extract metadata
+              id: meta
+              uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+              with:
+                  images: ${{ env.REGISTRY }}/${{ env.IMAGE_REPO }}-${{ matrix.name }}
+                  tags: |
+                      type=sha
+                      type=raw,value=candidate
+
+            - name: Build and push
+              uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+              with:
+                  context: ${{ matrix.context }}
+                  target: production
+                  push: true
+                  tags: ${{ steps.meta.outputs.tags }}
+                  labels: ${{ steps.meta.outputs.labels }}
+                  # Both images get the same version: the backend serves it (GET /version) and
+                  # the frontend compares it with its own to detect a stale cached app.
+                  build-args: APP_VERSION=${{ env.APP_VERSION }}
+                  # No attestation manifest: keeps the pushed image a plain single-arch
+                  # image rather than an OCI index, which is what `docker run` on a
+                  # self-hosted deployment expects.
+                  provenance: false
+                  # Same backend both ways (GitHub's own cache storage, not a registry
+                  # image) so cache actually round-trips between runs, and no
+                  # `*-build-cache` package is ever created in GHCR. `mode=max` caches
+                  # the intermediate `dev`/`build` stages too, not just the final
+                  # `production` layer — those are what `npm ci`/`npm run build` land in.
+                  # `ignore-error=true`: the GHA cache backend occasionally returns a
+                  # transient 5xx on export (seen in the wild as "failed to parse error
+                  # response 504") — without this flag that turns a flaky cache write into
+                  # a failed build.
+                  cache-from: type=gha,scope=${{ matrix.name }}
+                  cache-to: type=gha,scope=${{ matrix.name }},mode=max,ignore-error=true
