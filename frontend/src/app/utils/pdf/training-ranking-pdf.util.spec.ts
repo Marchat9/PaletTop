@@ -78,10 +78,10 @@ function table(content: Content[]): ContentTable {
 }
 
 describe('buildClubRankingPdf', () => {
-  it('gives the statistic columns room for « Séances » on one line', () => {
+  it('gives the statistic columns room for « Présences » on one line', () => {
     const content = buildClubRankingPdf('Palet Club Vannetais', ranking()).content as Content[];
-    // « Séances » in bold Roboto at 10 pt measures 38.1 pt: 34 pt made it wrap as « Séance / s ».
-    expect(table(content).table.widths).toEqual([22, '*', 40, 40, 40, 40, 40]);
+    // « Présences » in bold Roboto at 10 pt measures 47 pt: narrower, it wraps.
+    expect(table(content).table.widths).toEqual([22, '*', 48, 48, 48, 48, 48]);
   });
 
   it('club ranking pdf has no QR code', () => {
@@ -147,7 +147,7 @@ describe('buildClubRankingPdf', () => {
     expect(body[0].map((cell) => cell.text)).toEqual([
       '#',
       'Membre',
-      'Séances',
+      'Présences',
       'V',
       'D',
       'GA',

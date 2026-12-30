@@ -56,7 +56,14 @@
               <th class="col-name" scope="col">{{ table().nameLabel }}</th>
               @for (column of table().columns; track column.label) {
                 <th class="col-stat" scope="col">
-                  <abbr [title]="column.title">{{ column.label }}</abbr>
+                  <abbr [title]="column.title">
+                    @if (column.shortLabel; as shortLabel) {
+                      <span class="column-label">{{ column.label }}</span
+                      ><span class="column-label-short">{{ shortLabel }}</span>
+                    } @else {
+                      {{ column.label }}
+                    }
+                  </abbr>
                 </th>
               }
               @if (selectable()) {

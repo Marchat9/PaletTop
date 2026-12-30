@@ -254,7 +254,8 @@ describe('SpectatorTrainingPage', () => {
     const clubHeaders = Array.from(element.querySelectorAll('.board .club thead th')).map((th) =>
       th.textContent?.trim(),
     );
-    expect(clubHeaders.slice(-5)).toEqual(['Séances', 'V', 'D', 'GA', 'Pts']);
+    // The first header holds its full and short forms, CSS showing one of the two.
+    expect(clubHeaders.slice(-5)).toEqual(['PrésencesPrés.', 'V', 'D', 'GA', 'Pts']);
     expect(element.querySelector('.board .club .legend')?.textContent?.trim()).toBe(
       TRAINING_RANKING_LEGEND,
     );

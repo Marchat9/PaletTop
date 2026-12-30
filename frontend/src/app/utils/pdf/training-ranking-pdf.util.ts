@@ -21,9 +21,9 @@ const MUTED = '#555555';
 
 /**
  * Content width of a statistic column (pdfmake adds the cell padding on top): its widest header,
- * « Séances » in bold Roboto at 10 pt, measures 38.1 pt and must stay on one line.
+ * « Présences » in bold Roboto at 10 pt, measures 47 pt and must stay on one line.
  */
-const STAT_WIDTH = 40;
+const STAT_WIDTH = 48;
 
 /** Name of the period ranked: its season, or « Toutes les séances ». */
 export function clubRankingSeasonName(ranking: TrainingClubRankingDto): string {

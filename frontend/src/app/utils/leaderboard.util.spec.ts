@@ -238,7 +238,14 @@ describe('toClubLeaderboard', () => {
     ]);
 
     expect(table.nameLabel).toBe('Membre');
-    expect(table.columns.map((column) => column.label)).toEqual(['Séances', 'V', 'D', 'GA', 'Pts']);
+    expect(table.columns.map((column) => column.label)).toEqual([
+      'Présences',
+      'V',
+      'D',
+      'GA',
+      'Pts',
+    ]);
+    expect(table.columns[0].shortLabel).toBe('Prés.');
     expect(table.rows[0].cells).toEqual([
       { value: '2', tone: 'neutral' },
       { value: '3', tone: 'neutral' },

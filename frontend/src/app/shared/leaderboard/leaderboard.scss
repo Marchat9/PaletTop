@@ -296,7 +296,8 @@
     }
   }
 
-  .rank-label-short {
+  .rank-label-short,
+  .column-label-short {
     display: none;
   }
 
@@ -320,11 +321,13 @@
       width: 2.4rem;
     }
 
-    .rank-label {
+    .rank-label,
+    .column-label {
       display: none;
     }
 
-    .rank-label-short {
+    .rank-label-short,
+    .column-label-short {
       display: inline;
     }
 
@@ -341,7 +344,7 @@
   }
 
   // Five numeric columns (the club ranking) leave a name only a few letters at 320px: tighter
-  // numbers, and headers small enough for « Séances » not to push the name away.
+  // numbers, and headers small enough for « Prés. » not to push the name away.
   @media (max-width: 360px) {
     th,
     td {

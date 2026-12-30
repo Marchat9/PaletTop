@@ -217,7 +217,7 @@ export function toClubLeaderboard(entries: TrainingClubLeaderboardEntryDto[]): L
   return {
     nameLabel: 'Membre',
     columns: [
-      { label: 'Séances', title: 'Séances jouées' },
+      { label: 'Présences', shortLabel: 'Prés.', title: 'Séances jouées' },
       { label: 'V', title: 'Victoires' },
       { label: 'D', title: 'Défaites' },
       { label: 'GA', title: 'Goal average' },

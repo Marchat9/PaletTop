@@ -137,7 +137,8 @@ describe('LeaderboardPopup', () => {
     const headers = Array.from(element.querySelectorAll('thead th')).map((th) =>
       th.textContent?.trim(),
     );
-    expect(headers.slice(-5)).toEqual(['Séances', 'V', 'D', 'GA', 'Pts']);
+    // The first header holds its full and short forms, CSS showing one of the two.
+    expect(headers.slice(-5)).toEqual(['PrésencesPrés.', 'V', 'D', 'GA', 'Pts']);
     expect(element.textContent).not.toContain('victoires et points additionnés');
     expect(element.querySelector('.legend')?.textContent?.trim()).toBe(TRAINING_RANKING_LEGEND);
   });

@@ -7,6 +7,8 @@ export type LeaderboardTone = 'neutral' | 'positive' | 'negative';
 export interface LeaderboardColumn {
   /** Short header shown in the table (« V », « Pts+ »...). */
   label: string;
+  /** Replaces the label on small screens; absent: the label fits everywhere. */
+  shortLabel?: string;
   /** Full name, read by screen readers and shown on hover. */
   title: string;
 }
