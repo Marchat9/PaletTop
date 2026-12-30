@@ -24,7 +24,8 @@
   background: var(--color-overlay-light) !important;
 }
 
-.dialog-panel {
+.dialog-panel,
+.leaderboard-dialog-panel {
   display: block;
   width: min(100vw - 2rem, 30rem);
 
@@ -44,6 +45,12 @@
   .cdk-dialog-container:focus-visible {
     outline: none;
   }
+}
+
+// Leaderboard tables need the room of their numeric columns on top of the names.
+.leaderboard-dialog-panel {
+  width: min(100vw - 2rem, 48rem);
+  max-width: calc(100vw - 2rem) !important;
 }
 
 .dialog-panel-large {

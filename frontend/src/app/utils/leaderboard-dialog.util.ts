@@ -14,7 +14,6 @@ export type LeaderboardDialogPlacement = Pick<
 export function leaderboardDialogPlacement(
   overlay: Overlay,
   isMobile: boolean,
-  desktopPanelClass: string,
 ): LeaderboardDialogPlacement {
   if (isMobile) {
     return {
@@ -23,5 +22,5 @@ export function leaderboardDialogPlacement(
       backdropClass: 'dialog-backdrop-light',
     };
   }
-  return { panelClass: desktopPanelClass, backdropClass: 'dialog-backdrop-light' };
+  return { panelClass: 'leaderboard-dialog-panel', backdropClass: 'dialog-backdrop-light' };
 }
