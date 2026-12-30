@@ -9,12 +9,15 @@ function promptHidden(): Promise<string> {
             output: process.stdout,
             terminal: true,
         });
-        process.stdout.write('Password: ');
-        // readline has no public "mute" option: silence its echo while the line is typed.
-        (rl as unknown as { _writeToOutput: (text: string) => void })._writeToOutput = () =>
-            undefined;
+        const prompt = 'Password : ';
+        // readline has no public "mute" option: silence its echo while the line is typed, but let
+        // the prompt through. It must go through readline: on a terminal, `question` redraws the
+        // line and would erase a prompt written straight to stdout.
+        (rl as unknown as { _writeToOutput: (text: string) => void })._writeToOutput = (text) => {
+            if (text.startsWith(prompt)) process.stdout.write(prompt);
+        };
         let answered = false;
-        rl.question('', (answer) => {
+        rl.question(prompt, (answer) => {
             answered = true;
             rl.close();
             process.stdout.write('\n');
